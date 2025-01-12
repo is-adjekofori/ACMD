@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+
+{% block css %}
+	<style>
+		.signup-form {
+			width: 100%;
+		}
+		.form-select,
+		.form-control,
+		.form-check,
+		.form-check-input {
+			border: 1px solid rgb(120, 194, 173);
+		}
+
+		.form-check {
+			padding: 0.45rem 0 0.45rem 2rem;
+		}
+		.btn {
+			width: 100%;
+		}
+	</style>
+{% endblock css %}
+{% block content %}
+<div class="row w-100 h-100 py-5">
+	<div class="col-11 col-md-4 mx-auto mt-5 shadow-lg bg-opacity-75">
+		<h1 class="py-3">Update User</h1>
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-danger" role="alert">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+		<form method="post">
+			{% csrf_token %}
+			{{ form|crispy }}
+			<button class="btn btn-success w-100 my-4">Submit</button>
+		</form>
+	</div>
+</div>
+{% endblock content %}
+<!-- <div class="pt-3">
+	 class="col-sm-11 col-md-4 mx-auto mt-5 px-3"
+</div> -->

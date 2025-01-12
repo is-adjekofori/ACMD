@@ -1,0 +1,262 @@
+{% extends "base.html" %} 
+
+{% block css %}
+    <style>
+        #stockRequestsChart,
+        #collectedItemsChart {
+            max-width: 100%; /* Ensure it fits the container */
+            max-height: 290px; /* Adjust height as needed */
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-5">
+    <!-- Header Section -->
+    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2">Welcome, {{ user.first_name }}!</h1>
+        <div class="btn-toolbar mb-2 mb-md-0">
+            <div class="btn-group me-2">
+                {% comment %} <a href="{% url 'profile_settings' %}" class="btn btn-sm btn-outline-secondary">Profile Settings</a> {% endcomment %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Overview Stats Cards -->
+    
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card shadow border-success h-100">
+                <div class="card-body text-center">
+                    <!-- Profile Image -->
+                    <img src="{{ request.user.get_profile_image_url }}" alt="Profile Image" class="rounded-circle mb-3" width="130" height="130">
+            
+                    <!-- Profile Name -->
+                    <h5 class="card-text fs-6 d-flex justify-content-between"><span>RANK: </span>{{ request.user.get_rank_display }}</h5>
+                    <h5 class="card-text fs-6 d-flex justify-content-between"><span>NAME: </span>{{ request.user.first_name }} {{ request.user.last_name }}</h5>
+                    <h5 class="card-text fs-6 d-flex justify-content-between"><span>EMAIL: </span>{{ request.user.email }}</h5>
+    
+                    <!-- Profile Update Form -->
+                    <a href="{% url 'update_profile' %}" class="btn btn-secondary mt-3">
+                        <i class="fas fa-pen"></i> Update Profile
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow border-success mb-4">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Pending Collection Requests</h5>
+                    <p class="card-text display-4">{{ pending_requests_count }}</p>
+                    <a href="{% url 'pending_requests' %}" class="btn btn-success">View Requests</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow border-success mb-4">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Completed Requests</h5>
+                    <p class="card-text display-4">{{ completed_requests_count }}</p>
+                    <a href="{% url 'approved_requests' %}" class="btn btn-info">View History</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row">
+    <!-- Stock Requests Chart -->
+        <div class="col-lg-6">
+            <div class="card shadow mb-4">
+                <div class="card-header">
+                    <h5 class="card-title">Stock Requests Overview</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="stockRequestsChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Monthly Activity Chart -->
+        <div class="col-lg-6">
+            <div class="card shadow mb-4">
+                <div class="card-header">
+                    <h5 class="card-title">Monthly Activity</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="monthlyActivityChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="card shadow border-secondary mb-4">
+                <div class="card-header">
+                    <h5 class="card-title">Items Activity This Month</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Chart for Items Collected This Month -->
+                    <canvas id="collectedItemsChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activity Table -->
+    <h3>Recent Activity</h3>
+    <div class="table-responsive">
+        <table class="table table-striped table-sm">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Action</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in recent_activity %}
+                <tr>
+                    <td>{{ log.id }}</td>
+                    <td>{{ log.action }}</td>
+                    <td>{{ log.timestamp }}</td>
+                    <td>{{ log.item }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4">No recent activity.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Quick Links Section -->
+    {% comment %} <div class="row mt-5">
+        <div class="col-md-6">
+            <div class="card shadow border-success text-center">
+                <div class="card-body">
+                    <h5 class="card-title">View My Inventory</h5>
+                    <a href="{% url 'inventory' %}" class="btn btn-info">View Inventory</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card shadow border-success text-center">
+                <div class="card-body">
+                    <h5 class="card-title">Help & Support</h5>
+                    <a href="" class="btn btn-secondary">Get Help</a>
+                </div>
+            </div>
+        </div>
+    </div> {% endcomment %}
+    <!-- Footer -->
+    <footer class="footer mt-auto py-3 bg-light">
+        <div class="container text-center">
+            <span class="text-muted">&copy; 2024 Inventory Management System</span>
+        </div>
+    </footer>
+</div>
+
+{% endblock %}
+
+{% block js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    // Stock Requests Chart
+    const stockRequestsCtx = document.getElementById('stockRequestsChart').getContext('2d');
+    const stockRequestsChart = new Chart(stockRequestsCtx, {
+        type: 'line',
+        data: {
+            labels: {{ stock_request_dates|safe }},
+            datasets: [{
+                label: 'Requests',
+                data: {{ stock_request_counts|safe }},
+                backgroundColor: 'rgba(255, 159, 64, 0.2)',
+                borderColor: 'rgba(255, 159, 64, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+
+    // Monthly Activity Chart
+    const monthlyActivityCtx = document.getElementById('monthlyActivityChart').getContext('2d');
+    const monthlyActivityChart = new Chart(monthlyActivityCtx, {
+        type: 'bar',
+        data: {
+            labels: {{ monthly_activity_dates|safe }},
+            datasets: [{
+                label: 'Activity',
+                data: {{ monthly_activity_counts|safe }},
+                backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                borderColor: 'rgba(75, 192, 192, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+    
+    const itemsData = {{ items_data|safe }};
+
+    // Extract the labels (item names) and data for collected, pending, and rejected
+    const labels = Object.keys(itemsData);
+    const collectedData = labels.map(label => itemsData[label].collected);
+    const pendingData = labels.map(label => itemsData[label].pending);
+    const rejectedData = labels.map(label => itemsData[label].rejected);
+
+    const ctx = document.getElementById('collectedItemsChart').getContext('2d');
+    const collectedItemsChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,  // The item names
+            datasets: [
+                {
+                    label: 'Collected',
+                    data: collectedData,
+                    backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                    borderColor: 'rgba(75, 192, 192, 1)',
+                    borderWidth: 1
+                },
+                {
+                    label: 'Pending',
+                    data: pendingData,
+                    backgroundColor: 'rgba(255, 205, 86, 0.2)',
+                    borderColor: 'rgba(255, 205, 86, 1)',
+                    borderWidth: 1
+                },
+                {
+                    label: 'Rejected',
+                    data: rejectedData,
+                    backgroundColor: 'rgba(255, 99, 132, 0.2)',
+                    borderColor: 'rgba(255, 99, 132, 1)',
+                    borderWidth: 1
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+</script>
+
+{% endblock %}

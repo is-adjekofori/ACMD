@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="h-100">
+	<div class="row w-100 h-100 p-5">
+		<div class="col-sm-11 col-md-4 mx-auto mt-5 px-3">
+			<h1 class="fw-light">Track and Manage Your Aircraft Inventory</h1>
+			<p class="fw-light py-2">Keep track of your Aircraft and receive quantity alerts for low inventory</p>
+
+			<div>
+				<a href="{% url 'inventory' %}" class="btn btn-success">Get Started Now!</a>
+			</div>
+		</div>
+	</div>
+</div>
+{% endblock content %}

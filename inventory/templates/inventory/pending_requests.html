@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<div class="container mt-5">
+    <h2 class="text-center mb-4">Collection Request Details</h2>
+    <!-- Alert messages -->
+    {% if messages %}
+        <div class="mb-5">
+            {% for message in messages %}
+                <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+
+    <!-- Request details card -->
+    <div class="card shadow-sm">
+        <div class="card-header">
+            <h5 class="card-title">Request Information</h5>
+        </div>
+        <div class="card-body">
+            <p class="card-text"><strong>Item:</strong> {{ collection_request.item.name }}</p>
+            <p class="card-text"><strong>Requested By:</strong></p>
+            <ul class="list-group">
+                <li class="list-group-item">
+                    <strong>Rank:</strong> {{ collection_request.user.rank }}
+                </li>
+                <li class="list-group-item">
+                    <strong>Name:</strong> {{ collection_request.user.first_name }}  {{ collection_request.user.last_name }}
+                </li>
+                <li class="list-group-item">
+                    <strong>Email:</strong> {{ collection_request.user.email }}
+                </li>
+            </ul>
+            <p class="card-text"><strong>Requested Stocks:</strong></p>
+
+            <!-- Stocks list -->
+            <ul class="list-group">
+                <li class="list-group-item">
+                    <strong>Quantity:</strong> {{ collection_request.quantity }}
+                </li>
+                <li class="list-group-item">
+                    <strong>Approval Status:</strong> {{ collection_request.get_status_display.upper }}
+                </li>
+                {% for stock in collection_request.stocks.all %}
+                    <li class="list-group-item">
+                        <strong>Serial Number:</strong> {{ stock.serial_number }} - 
+                        <strong>Item Name:</strong> {{ stock.item.name }}
+                        <strong>Warranty End Date:</strong> {{ stock.warranty_end_date }}
+                    </li>
+                {% empty %}
+                    <li class="list-group-item text-muted">No stocks available.</li>
+                {% endfor %}
+            </ul>
+
+            <p class="card-text mt-2"><strong>Authorization:</strong></p>
+            <ul class="list-group" >
+                <li class="list-group-item">
+                    <strong>Commander:</strong> {{ collection_request.commander.build_username }}
+                </li>
+                <li class="list-group-item">
+                    <strong>Commander Approval Date:</strong> {{ collection_request.commander_approval_date }}
+                </li>
+                {% if collection_request.status == 'A' or collection_request.status == 'R' %}
+                    <li class="list-group-item">
+                        <strong>Commanding Officer 27MSW:</strong> {{ collection_request.supervisor.build_username }}
+                    </li>
+                    <li class="list-group-item">
+                        <strong>Approval Date:</strong> {{ collection_request.approval_date }}
+                    </li>
+                    <li class="list-group-item">
+                        <strong>Personnel:</strong> {{ collection_request.personnel.build_username }}
+                    </li>
+                    <li class="list-group-item">
+                        <strong>Collected:</strong> {{ collection_request.collected }}
+                    </li>
+                    <li class="list-group-item">
+                        <strong>Collected Date:</strong> {{ collection_request.collected_date }}
+                    </li>
+                    <li class="list-group-item">
+                        <strong>Reason:</strong> {{ collection_request.reason }}
+                    </li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+
+    <!-- Approval/Reject form -->
+    {% if collection_request.status == 'P' and request.user.role.lower in ADMIN_ROLES %}
+        {% if request.user.role.lower == 's' and collection_request.commander or request.user.role.lower == 'c' and not collection_request.commander %}
+            <div class="mt-4 d-flex justify-content-between">
+                <form method="POST" action="{% url 'approve_request_action' collection_request.id %}" class="d-inline">
+                    {% csrf_token %}
+                    
+                    <!-- Approve button -->
+                    <button type="submit" name="action" value="approve" class="btn btn-success btn-lg me-2">
+                        <i class="bi bi-check-circle"></i> Approve
+                    </button>
+
+                    <!-- Reject button -->
+                    <button type="submit" name="action" value="reject" class="btn btn-danger btn-lg">
+                        <i class="bi bi-x-circle"></i> Reject
+                    </button>
+                </form>
+            </div>
+        {% endif %}
+    {% elif request.GET.from_checkout and collection_request.status == 'A' and request.user.role.lower == 'p' %}
+            <!-- Back Button -->
+        <div class="d-flex gap-2 flex-column my-3">
+            <a href="{% if request.GET.from_checkout %}{% url 'checkout_page' %}{% endif %}" class="btn btn-secondary">
+                Back
+            </a>
+
+            <!-- Checkout Button -->
+            <a href="{% url 'checkout_confirm' collection_request.id %}" class="btn btn-success">Checkout</a>
+        </div>
+    {% elif collection_request.status == 'A' and request.user.role.lower in STAFF_ROLES %}
+            <!-- Back Button -->
+        <div class="d-flex gap-2 flex-column my-3">
+            <a href="{% url 'preview' collection_request.id %}" class="btn btn-success btn-md">Preview</a>
+        </div>
+    {% endif %}
+</div>
+
+{% endblock %}

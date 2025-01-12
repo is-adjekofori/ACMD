@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+
+{% block css %}
+	<style>
+		.form-select,
+		.form-control {
+			border: 1px solid rgb(120, 194, 173);
+		}
+	</style>
+{% endblock css %}
+
+
+{% block content %}
+	<a href="{% url 'product-detail' product_id %}" class="btn btn-outline-success my-3 mx-4">Go Back</a>
+	{% if messages %}
+		<div>
+			{% for message in messages %}
+				<div class="{% if message.tags == 'error' %}alert alert-danger{% else %}alert alert-success{% endif %}">
+					{{ message }}
+				</div>
+			{% endfor %}
+		</div>
+  	{% endif %}
+	<div class="row d-flex justify-content-center">
+		<div class="shadow-lg p-5 w-auto border-top border-success">
+			<h1 class="mb-5">Inventory Stock</h1>
+
+			<form method="POST"  class="d-flex flex-column gap-1" enctype="multipart/form-data">
+				{% csrf_token %}
+				{{ form|crispy }}
+
+				{% if messages %}
+					<div class="messages">
+						{% for message in messages %}
+							<div class="alert {% if message.tags %}alert-{{ message.tags }}{% endif %}" role="alert">
+								{{ message }}
+							</div>
+						{% endfor %}
+					</div>
+				{% endif %}
+
+				<div class="mt-3">
+					<button class="btn btn-success w-100">Add Stock</button>
+				</div>
+			</form>
+		</div>
+
+		</div>
+	</div>
+{% endblock content %}

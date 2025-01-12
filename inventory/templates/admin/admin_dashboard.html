@@ -1,0 +1,302 @@
+{% extends 'admin/admin_base.html' %}
+
+{% block css %}
+<style>
+    #stockRequestsChart,
+    #itemsCategoryChart,
+    #collectedItemsChart,
+    #topItemsCollectedChart {
+        max-width: 100%; /* Ensure it fits the container */
+        max-height: 280px; /* Adjust height as needed */
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-5">
+    <!-- Header Section -->
+    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2">Admin Dashboard</h1>
+    </div>
+    
+    <!-- Overview Stats Cards -->
+    <div class="row mb-3">
+        <div class="col-md-4">
+            <div class="card shadow border border-success">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Active Users</h5>
+                    <p class="card-text display-4">{{ active_users_count }}</p>
+                    <a href="{% url 'supervisor_active_users' %}" class="btn btn-success">Manage Users</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow border border-success">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Pending Collection Requests</h5>
+                    <p class="card-text display-4">{{ pending_requests_count }}</p>
+                    <a href="{% url 'pending_requests' %}" class="btn btn-warning text-white">View Requests</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow border border-success">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Stocks Expiring Soon</h5>
+                    <div class="w-100 py-1">
+                    <p class="card-text fs-5 mb-0 pb-0">Expired Stock: {{ expiring_stock }}</p>
+                    <p class="card-text fs-5 mt-0 py-1">Expired Warranty: {{ expiring_warranty }}</p>
+                    </div>
+                    <a href="{% url 'expiring_stocks' %}" class="btn btn-danger py-2">View Expiring Stocks</a>
+                </div>
+            </div>
+        </div>
+        <div class="row mt-4">
+            <div class="col-md-4">
+                <div class="card shadow border-success h-100">
+                    <div class="card-body text-center">
+                        <!-- Profile Image -->
+                        <img src="{{ request.user.get_profile_image_url }}" alt="Profile Image" class="rounded-circle mb-3" width="150" height="130">
+                
+                        <!-- Profile Name -->
+                        <h5 class="card-text fs-6 d-flex justify-content-between"><span>RANK: </span>{{ request.user.get_rank_display }}</h5>
+                        <h5 class="card-text fs-6 d-flex justify-content-between"><span>NAME: </span>{{ request.user.first_name }} {{ request.user.last_name }}</h5>
+                        <h5 class="card-text fs-6 d-flex justify-content-between"><span>EMAIL: </span>{{ request.user.email }}</h5>
+        
+                        <!-- Profile Update Form -->
+                        <a href="{% url 'update_profile' %}" class="btn btn-secondary mt-3">
+                            <i class="fas fa-pen"></i> Update Profile
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                <div class="card shadow">
+                    <div class="card-header">
+                        <h5 class="card-title">Stock Requests Overview</h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- Chart for Stock Requests -->
+                        <canvas id="stockRequestsChart" width="400" height="250"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Graphs & Statistics Section -->
+    <div class="row">
+
+        <div class="col-lg-5">
+            <div class="card shadow">
+                <div class="card-header">
+                    <h5 class="card-title">Items Distribution by Category</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Chart for Items Distribution -->
+                    <canvas id="itemsCategoryChart" width="400" height="250"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card shadow border border-danger">
+                <div class="card-header">
+                    <h5 class="card-title">Top Items Collected This Month</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Chart for Top Items Collected -->
+                    <canvas id="topItemsCollectedChart" width="600" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Items Collected Per Month Section -->
+    <div class="row mb-5">
+       
+    </div>
+    <div class="row mb-5">
+        <div class="col-lg-12">
+            <div class="card shadow border border-danger mb-4">
+                <div class="card-header">
+                    <h5 class="card-title">Items Activity This Month</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Chart for Items Collected This Month -->
+                    <canvas id="collectedItemsChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+
+    <!-- Quick Links Section -->
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card border-success shadow">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Manage Categories</h5>
+                    <a href="{% url 'category-list' %}" class="btn btn-success">View Categories</a>
+                </div>
+            </div>
+        </div>
+            <!-- Expiring Stocks and Warranties Section -->
+        <div class="col-md-6">
+            <div class="card shadow border-success mb-4">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Audit Logs</h5>
+                    <a href="{% url 'audit_log' %}" class="btn btn-info text-white px-3">View Logs</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Footer -->
+<footer class="footer mt-auto py-3 bg-light">
+    <div class="container text-center">
+        <span class="text-muted">&copy; 2024 Inventory Management System</span>
+    </div>
+</footer>
+
+{% endblock %}
+{% block js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    // Generate distinct colors
+    function generateColors(count) {
+        const colors = [];
+        for (let i = 0; i < count; i++) {
+            colors.push(`hsl(${i * (360 / count)}, 70%, 70%)`);
+        }
+        return colors;
+    }
+
+    // Parse JSON data passed from Django
+    const stockRequestDates = JSON.parse('{{ stock_request_dates|safe }}');
+    const stockRequestCounts = JSON.parse('{{ stock_request_counts|safe }}');
+    
+    const itemCategories = JSON.parse('{{ item_categories|safe }}');
+    const itemCounts = JSON.parse('{{ item_counts|safe }}');
+    
+    const topItemNames = JSON.parse('{{ top_item_names|safe }}');
+    const topItemCollected = JSON.parse('{{ top_item_collected|safe }}');
+
+    // Stock Requests Chart
+    const stockRequestsCtx = document.getElementById('stockRequestsChart').getContext('2d');
+    const stockRequestsChart = new Chart(stockRequestsCtx, {
+        type: 'line',
+        data: {
+            labels: stockRequestDates,
+            datasets: [{
+                label: 'Requests',
+                data: stockRequestCounts,
+                backgroundColor: 'rgba(255, 159, 64, 0.2)',
+                borderColor: 'rgba(255, 159, 64, 1)',
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+
+    // Items Distribution by Category Chart
+    const itemsCategoryCtx = document.getElementById('itemsCategoryChart').getContext('2d');
+    const itemsCategoryChart = new Chart(itemsCategoryCtx, {
+        type: 'pie',
+        data: {
+            labels: itemCategories,
+            datasets: [{
+                label: 'Items',
+                data: itemCounts,
+                backgroundColor: generateColors(itemCategories.length),
+                borderColor: generateColors(itemCategories.length).map(color => color.replace('0.2', '1')),
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true
+        }
+    });
+
+    // Bar Graph: Top Items Collected Per Month
+    const topItemsCtx = document.getElementById('topItemsCollectedChart').getContext('2d');
+    const topItemsCollectedChart = new Chart(topItemsCtx, {
+        type: 'bar',
+        data: {
+            labels: topItemNames,
+            datasets: [{
+                label: 'Quantity Collected',
+                data: topItemCollected,
+                backgroundColor: 'rgba(153, 102, 255, 0.2)',
+                borderColor: 'rgba(153, 102, 255, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+    const itemsData = {{ items_data|safe }};
+
+    // Extract the labels (item names) and data for collected, pending, and rejected
+    const labels = Object.keys(itemsData);
+    const collectedData = labels.map(label => itemsData[label].collected);
+    const pendingData = labels.map(label => itemsData[label].pending);
+    const rejectedData = labels.map(label => itemsData[label].rejected);
+
+    const ctx = document.getElementById('collectedItemsChart').getContext('2d');
+    const collectedItemsChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,  // The item names
+            datasets: [
+                {
+                    label: 'Collected',
+                    data: collectedData,
+                    backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                    borderColor: 'rgba(75, 192, 192, 1)',
+                    borderWidth: 1
+                },
+                {
+                    label: 'Pending',
+                    data: pendingData,
+                    backgroundColor: 'rgba(255, 205, 86, 0.2)',
+                    borderColor: 'rgba(255, 205, 86, 1)',
+                    borderWidth: 1
+                },
+                {
+                    label: 'Rejected',
+                    data: rejectedData,
+                    backgroundColor: 'rgba(255, 99, 132, 0.2)',
+                    borderColor: 'rgba(255, 99, 132, 1)',
+                    borderWidth: 1
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

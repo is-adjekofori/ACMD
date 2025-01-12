@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>User Details: {{ user.email }}</h2>
+    {% if messages %}
+      <div class="alert alert-info">
+          {% for message in messages %}
+              <div>{{ message }}</div>
+          {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="row mb-4">
+        <div class="col-md-4">
+            {% if user.profile_image %}
+                <img src="{{ user.profile_image.url }}" alt="Profile Image" class="img-thumbnail" width="250" height="250">
+            {% else %}
+                <p>No profile image available.</p>
+            {% endif %}
+        </div>
+        <div class="col-md-8">
+            <p><strong>First Name:</strong> {{ user.first_name }}</p>
+            <p><strong>Last Name:</strong> {{ user.last_name }}</p>
+            <p><strong>Email:</strong> {{ user.email }}</p>
+            <p><strong>Rank:</strong> {{ user.get_rank_display }}</p>
+            <p><strong>Role:</strong> {{ user.get_role_display }}</p>
+            <p><strong>Date Joined:</strong> {{ user.date_joined }}</p>
+            <p><strong>Approved By:</strong> {{ user.approved_by }}</p>
+            <form method="post">
+                {% csrf_token %}
+                <div>
+                    <button type="submit" name="delete" class="btn btn-danger">Delete</button>
+                </div>
+                <small class="text-danger fw-bold">This action can not be reversed, proceed with caution!</small>
+                <div class="pt-3">
+                    <a href="{% url 'supervisor_active_users' %}" class="btn btn-secondary">Back to List</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

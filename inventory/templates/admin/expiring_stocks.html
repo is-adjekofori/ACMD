@@ -1,0 +1,105 @@
+{% extends 'admin/admin_base.html' %}
+
+
+{% block content %}
+<div class="container-fluid mt-5">
+    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2">Expiring Items</h1>
+    </div>
+    <!-- Mini Nav Tabs for Expiry Date and Warranty -->
+    <div class="row">
+        <div class="col-md-6">
+            <ul class="nav nav-tabs" id="expiring-tab" role="tablist">
+                <li class="nav-item">
+                    <a class="nav-link {% if active_tab == 'expiry_date' %}active{% endif %}" 
+                    href="{% url 'expiring_stocks' %}" role="tab">Expiring by Date</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if active_tab == 'warranty' %}active{% endif %}" 
+                    href="{% url 'expiring_warranty' %}" role="tab">Expiring by Warranty</a>
+                </li>
+            </ul>   
+        </div>
+        <div class="col-md-6">
+            <form method="GET" class="row g-3 mb-4">
+                <div class="row">
+                    <div class="col-md-8">
+                        <select name="filter" class="form-select bg-success text-white">
+                            <option class="bg-white text-dark" value="3" {% if selected_filter == "3" %}selected{% endif %}>By 3 months</option>
+                            <option class="bg-white text-dark" value="6" {% if selected_filter == "6" %}selected{% endif %}>By 6 months</option>
+                            <option class="bg-white text-dark" value="9" {% if selected_filter == "9" %}selected{% endif %}>By 9 months</option>
+                            <option class="bg-white text-dark" value="12" {% if selected_filter == "12" %}selected{% endif %}>By 12 months</option>
+                            <option class="bg-white text-dark" value="0" {% if selected_filter == "0" %}selected{% endif %}>Expired</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <button type="submit" class="btn btn-white border border-success text-dark w-100">Filter</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Tab Content: Expiring Stocks by Date or Warranty -->
+    <div class="tab-content mt-4">
+        {% if active_tab == 'expiry_date' %}
+        <h3 class="d-flex justify-content-between px-2">Items Expiring (by Date) <span>Total: {{total}}</span></h3>
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Serial Number</th>
+                    <th>Item Name</th>
+                    <th>Expiration Date</th>
+                    <th>Details</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for stock in expiring_stocks %}
+                <tr>
+                    <td>{{ stock.serial_number }}</td>
+                    <td>{{ stock.item.name }}</td>
+                    <td>{{ stock.expiry_date }}</td>
+                    <td><a href="{% url 'stock-detail' stock.id %}">View Details</a></td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4">No items expiring within 3 months.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% elif active_tab == 'warranty' %}
+        <h3 class="d-flex justify-content-between px-2">Items Expiring (by Warranty) <span>Total: {{total}}</span></h3>
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Serial Number</th>
+                    <th>Item Name</th>
+                    <th>Warranty End Date</th>
+                    <th>Details</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for stock in expiring_warranties %}
+                <tr>
+                    <td>{{ stock.serial_number }}</td>
+                    <td>{{ stock.item.name }}</td>
+                    <td>{{ stock.warranty_end_date }}</td>
+                    <td><a href="{% url 'stock-detail' stock.id %}">View Details</a></td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4">No warranties expiring within 3 months.</td>
+                </tr>
+                {% endfor %}
+
+            </tbody>
+        </table>
+        {% endif %}
+    </div>
+
+    <!-- Pagination -->
+    {% include 'pagination.html' %}
+</div>
+
+{% endblock %}

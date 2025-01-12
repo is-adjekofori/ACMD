@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block css %}
+<style>
+    @media print {
+        /* Hide sidebar and other elements */
+        .sidebar, .navbar, .footer, .btn {
+            display: none !important;
+        }
+
+        /* Ensure the card takes full width for printing */
+        .card {
+            width: 100%;
+            border: none;
+            box-shadow: none;
+        }
+
+        /* Reduce the size of the signature section */
+        .signatures {
+            margin-top: 30px;
+        }
+
+        .signatures .row{
+            display: flex;
+            width: 100%;
+            justify-content: between;
+        }
+
+
+        .signatures img {
+            width: 100%; /* Adjust signature image size */
+            object-fit: cover;
+            height: auto;
+            max-height: 70px;
+        }
+
+        /* Ensure proper margins and remove padding for print */
+        body {
+            margin: 0;
+            padding: 0;
+            font-size: 14px;
+        }
+    }
+</style>
+
+{% endblock %}
+
+
+{% block content %}
+<!-- Request details card -->
+<div class="container shadow-sm" id="printable-area">
+    <div class="mb-5">
+        <h2 class="card-title text-center">INTERNAL VOUCHER</h2>
+    </div>
+    <div class="row mb-5">
+        <div class="col-3">
+            <h5>STATION. DATE</h5>
+            <hr class="bg-dark w-100 opacity-100 my-0 mt-5 border-uniform" style="opacity: 1;">
+        </div>
+        <div class="col-5 border border-dark p-2">
+            <h5>TYPE OF TRANSACTION</h5>
+        </div>
+        <div class="col-4">
+            <div class="row d-flex flex-col justify-content-between">
+                <div class="col-12 mb-0">
+                    <div class="rounded h-100 d-flex">
+                        <label class="form-label fw-bold text-nowrap pe-2">VOUCHER NO:</label>
+                        <hr class="bg-dark w-100 border-uniform" style="opacity: 1;">
+                    </div>
+                </div>
+                <div class="col-12 mb-0">
+                    <div class="rounded h-100 d-flex align-items-bottom">
+                        <label class="form-label fw-bold text-nowrap pe-2">PERIOD OF ACCOUNT:</label>
+                        <hr class="bg-dark w-100 border-uniform" style="opacity: 1;">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Requested Items Table -->
+    <div class="requested-items-display">
+        <table class="table table-bordered border-dark align-middle border-uniform mb-0">
+            <thead>
+                <tr>
+                    <!-- General table headers -->
+                    <th class="text-center">VOCAB SECT</th>
+                    <th class="text-center">REFERENCE</th>
+                    <th class="text-center">DESCRIPTION</th>
+                    <th class="text-center">D OF Q</th>
+                    <th class="text-center">QTY NOTIFIED</th>
+                    <th class="text-center">QTY ISSUED</th>
+                    <!-- Placeholder for nested table headers -->
+                    <th class="text-center" colspan="8">
+                        QUALITY RETURNED
+                    </th>
+                </tr>
+                <tr>
+                    <!-- Nested headers -->
+                    <th colspan="8"></th> <!-- Span over previous general headers -->
+                    <th class="text-center">SERV</th>
+                    <th class="text-center">R/S</th>
+                    <th class="text-center">R/D</th>
+                    <th class="text-center">SCRAP</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in collection_request.requested_items.all %}
+                    <tr>
+                        <!-- General columns -->
+                        <td class="text-center"></td> <!-- VOCAB SECT -->
+                        <td class="text-center">{{ item.item.name }}</td> <!-- REFERENCE -->
+                        <td class="text-center">{{ item.item.part_number }}</td> <!-- DESCRIPTION -->
+                        <td class="text-center"></td> <!-- D OF Q -->
+                        <td class="text-center">{{ item.requested_quantity }}</td> <!-- QTY NOTIFIED -->
+                        <td class="text-center">{{ item.approved_quantity }}</td> <!-- QTY ISSUED -->
+                        <!-- Nested table inside -->
+                        <td colspan="8">
+                            <table class="table table-bordered border-dark align-middle mb-0">
+                                <tbody>
+                                    <tr>
+                                        <td class="p-3 text-center"></td> <!-- SERV -->
+                                        <td class="p-3 text-center"></td> <!-- R/S -->
+                                        <td class="p-3 text-center"></td> <!-- R/D -->
+                                        <td class="p-3 text-center"></td> <!-- SCRAP -->
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="container border border-top-0 border-uniform border-dark">
+        <div class="row">
+            <div class="col-4 p-3">
+               <p class="fw-bold d-block">REASON AND AUTHORITY</p>
+            </div>
+            <div class="col-4 border border-top-0 border-bottom-0 border-start-25 border-end-25 border-secondary border-uniform p-3 px-0">
+                <ul class="h-100 list-unstyled d-flex flex-column gap-2 border-secondary justify-content-between">
+                    <li class="d-flex align-items-center border-bottom border-dark ps-1 fw-bold">DEMANDED/RETURNED BY</li>
+                    <li class="d-flex align-items-center border-bottom border-dark ps-1">FLT/SECT/MQ</li>
+                    <li class="d-flex align-items-center border-bottom border-dark ps-1">INVENTORY NO</li>
+                    <li class="d-flex align-items-center align-items-center ps-1">NAME</li>
+                </ul>
+            </div>
+            
+            <div class="col-4">
+                <div class="p-3 rounded h-100 d-flex flex-column justify-content-between">
+                    <label class="form-label fw-bold d-block mb-1">RECIEVED THE QUANTITIES SHOWN</label>
+                    <div class="">   
+                        <div>
+                            <hr class="bg-dark w-100 opacity-100 my-0 mt-5 border-uniform" style="opacity: 1;">
+                            <p class="fw-bold d-block m-0">SIGNATURE/DATE</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Print button -->
+<button class="btn btn-success my-4 w-100" onclick="window.print();">Print Request</button>
+{% endblock %}

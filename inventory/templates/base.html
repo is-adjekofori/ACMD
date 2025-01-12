@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
+	<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+
+	<title>ACMD restricted</title>
+	<style>
+		nav.navbar {
+			z-index: 100;
+		}
+		.main-container {
+			margin-top: 4.2rem;
+		}
+		/* Custom styles for the sidebar */
+		#sidebar {
+			min-height: 100vh;
+			box-shadow: 5px 1px 72px 5px #00000030;
+		}
+		#sidebar .nav-item {
+			{% comment %} border-top: 0;
+			border-bottom: 1px;
+			border-left: 0;
+			border-right: 0;
+			border-color: rgb(120, 194, 173);
+			border-style: solid; {% endcomment %}
+			padding: 0.35rem 0;
+		}
+
+		#sidebar li.nav-item a.nav-link {
+			color: #198754;
+		}
+
+		
+		#sidebar li.nav-item:hover {
+			border: 1px solid #6c757d;
+		}
+
+		#sidebar li.nav-item:hover .nav-link {
+			opacity: 0.8;
+		}
+		#sidebar li.nav-item.active {
+			background-color:rgb(120, 194, 173);
+			border-color: rgb(120, 194, 173);
+			color: #fff;
+		}
+
+		#sidebar .nav-item.active a.nav-link {
+			color: #fff;
+		}
+
+		{% comment %} #sidebar .nav-item:first-of-type:hover {
+			border-top: 1px solid rgb(120, 194, 173);
+		} {% endcomment %}
+
+		@media (max-width: 768px) {
+			#sidebar {
+				position: fixed;
+				right: -1000px;
+				max-width: 280px;
+			}
+		}
+	</style>
+	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+
+	{%block css %}
+	{% endblock css %}
+</head>
+<body class="min-vh-100 h-100">
+	{% include 'inventory/navigation.html' %}
+	<div class="row w-100 mx-0  main-container z-0">
+		<!-- base.html -->
+		{% include 'sidebar.html' %}
+		<main role="main" class="col-sm-12 col-md-9 col-lg-9 m-0">
+			{% if request.user.is_authenticated and not profile_complete %}
+				<div class="alert alert-warning">
+					<strong>Alert:</strong> You need to update your signature or profile. Go to your Dashboard.
+				</div>
+			{% endif %}
+			{% comment %} <button id="sidebarToggle" class="btn btn-primary d-md-none mb-3">Toggle Sidebar</button> {% endcomment %}
+			{% block content %}
+			{% endblock content %}
+		</main>
+	</div>
+
+	
+	
+
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM" crossorigin="anonymous"></script>
+	<script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
+	<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+	<script>
+		document.getElementById('sidebarToggle').addEventListener('click', function () {
+			const sidebar = document.getElementById('sidebar');
+			if (sidebar.style.left === '-1000px' || sidebar.style.left === '') {
+				sidebar.style.left = '0';
+			} else {
+				sidebar.style.left = '-1000px';
+			}
+		});
+	</script>
+	{% block js %}
+	{% endblock js %}
+	
+</body>
+</html>

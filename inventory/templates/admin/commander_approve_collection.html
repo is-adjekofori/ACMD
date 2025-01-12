@@ -1,0 +1,157 @@
+{% extends 'base.html' %}
+{% load form_filters %}
+
+{% block content %}
+<div class="container py-4">
+    <h2 class="text-center">STORE REQUISITION FORM</h2>
+
+    <!-- Display messages -->
+    {% if messages %}
+      <div class="mt-3">
+          {% for message in messages %}
+              <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %}">
+                  {{ message }}
+              </div>
+          {% endfor %}
+      </div>
+    {% endif %}
+
+    <!-- Form starts here -->
+    <form method="POST" class="bg-light p-4 rounded shadow-sm">
+        {% csrf_token %}
+        
+        <!-- Include Management Form Fields for Formset -->
+        {{ formset.management_form }}
+
+        <!-- Requested Items Formset in Table -->
+        <div class="requested-items-formset">
+            <h4 class="mb-3">Requested Items</h4>
+
+            <table class="table table-bordered table-striped">
+                <thead>
+                    <tr>
+                        <th class="text-center">Item</th>
+                        <th class="text-center">Quantity Requested</th>
+                        <th class="text-center">Stock Bal</th>
+                        <th class="text-center">Approved Quantity</th>
+                    </tr>
+                </thead>
+                <tbody id="formset-container">
+                    {% for subform in formset %}
+                        <tr class="formset-item">
+                            <!-- Render hidden fields for each form in the formset -->
+                            {{ subform.management_form }}
+
+                            <!-- Item Field -->
+                            <td>
+                                {{ subform.item|add_class:"form-control item-select" }}
+                                {% if subform.item.errors %}
+                                    <div class="invalid-feedback">
+                                        {% for error in subform.item.errors %}
+                                            <p>{{ error }}</p>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </td>
+                            
+                            <!-- Quantity Requested Field -->
+                            <td>
+                                {{ subform.requested_quantity|add_class:"form-control quantity-input" }}
+                                <small class="text-muted quantity-help-text"></small>
+                                {% if subform.requested_quantity.errors %}
+                                    <div class="invalid-feedback">
+                                        {% for error in subform.requested_quantity.errors %}
+                                            <p>{{ error }}</p>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </td>
+
+                            <!-- Stock Balance -->
+                            <td class="text-center stock-balance">
+                                {{ subform.item.help_text|add_class:"form-control" }}
+                            </td>
+
+                            <!-- Approved Quantity Field -->
+                            <td>
+                                {{ subform.approved_quantity|add_class:"form-control approved-quantity-input" }}
+                                <small class="text-muted">{{ subform.approved_quantity.help_text }}</small>
+                                {% if subform.approved_quantity.errors %}
+                                    <div class="invalid-feedback">
+                                        {% for error in subform.approved_quantity.errors %}
+                                            <p>{{ error }}</p>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </td>
+
+                            <!-- Render individual hidden fields within each subform -->
+                            {{ subform.id }}
+                            {{ subform.collection_request }}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+            <!-- Reason Field -->
+        <div class="row d-flex w-100 py-3">
+            <div class="form-group col-6 flex-row no-wrap">
+                <label for="{{ form.reason.id_for_label }}" class="form-label">Reason</label>
+                {{ form.reason|add_class:"form-control" }}
+                {% if form.reason.errors %}
+                    <div class="invalid-feedback">
+                        {% for error in form.reason.errors %}
+                            <p>{{ error }}</p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+            <div class="form-group col-6">
+                <label class="form-label">Demanded By</label>
+                <div class="border border-dark d-flex justify-content-center">
+                    <img class="object-fit-cover" width="500" style="max-height: 5.2rem"  src="{{collection_request.user.signature.url}}">
+                </div>
+            </div>
+        </div>
+
+        <!-- Submit Button -->
+        <div class="w-100 d-flex justify-content-between gap-2 py-3 text-center mt-2 mb-2">
+            <button type="submit" name="action" value="approve" class="btn btn-success btn-lg w-100">
+                Approve Request
+            </button>
+            <button type="submit" name="action" value="reject" class="btn btn-danger btn-lg w-100">
+                Decline Request
+            </button>            
+        </div>
+    </form>
+</div>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const itemQuantities = {{ item_quantities|safe }};
+        
+        document.querySelectorAll('.formset-item').forEach((row) => {
+            const itemSelect = row.querySelector('.item-select');
+            const requestedQuantityInput = row.querySelector('.quantity-input');
+            const approvedQuantityInput = row.querySelector('.approved-quantity-input');
+            const stockBalCell = row.querySelector('.stock-balance');
+
+            function updateStockBalance() {
+                const selectedItem = itemSelect.value;
+                const totalStock = itemQuantities[selectedItem] || 0;
+                const requestedQuantity = parseInt(requestedQuantityInput.value) || 0;
+                const approvedQuantity = parseInt(approvedQuantityInput.value) || 0;
+
+                let stockBalance = totalStock + requestedQuantity - approvedQuantity;
+                if (approvedQuantity > totalStock + requestedQuantity) {
+                    stockBalance = totalStock;
+                }
+                
+                stockBalCell.innerText = stockBalance;
+            }
+
+            approvedQuantityInput.addEventListener('input', updateStockBalance);
+            updateStockBalance();
+        });
+    });
+</script>
+{% endblock %}

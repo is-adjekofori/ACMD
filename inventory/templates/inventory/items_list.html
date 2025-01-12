@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+
+
+{% block css %}
+<style>
+.item-image {
+    width: 4rem;
+    height: 3.5rem;
+}
+</style>
+{% endblock css %}
+
+
+{% block content %}
+<div class="row w-100 p-0 m-0">
+    {% if messages %}
+    <div class="mb-3">
+        {% for message in messages %}
+            <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    <!-- This portion was altered by Ayomide Atoro -->
+    <div class="col-md-10 col-12 w-100 mt-5 px-4">
+        <div class="col-md-6 col-md-offset-3">
+            <form method="GET" action="{% url 'product' %}" class="form-inline d-flex gap-3">
+                <div class="form-group"></div>
+                <input type="text" name="q" class="form-control mr-2 shadow-lg border border-success" placeholder="Search for items">
+                <button type="submit" class="btn btn-success">Search</button>
+            </form>
+        </div>
+        {% if request.user.role.lower in INVENTORY_ROLES %}
+            <div class="d-flex justify-content-end">
+                <a href="{% url 'add-item' %}" class="btn btn-success fw-bold fs-4 shadow-lg py-0 px-4">+</a>
+            </div>
+        {% endif %}
+
+        <table class="table table-hover table-striped ">
+            <thead>
+                <tr>
+                    <th class="text-center align-middle" scope="col">ID</th>
+                    <th class="text-center align-middle" scope="col">Image</th>
+                    <th class="text-center align-middle" scope="col">Designation</th>
+                    <th class="text-center align-middle" scope="col">Category</th>
+                    <th class="text-center align-middle" scope="col">Part Number</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if items|length == 0 %}
+                <tr>
+                    <th class="text-center align-middle" scope="row">-</th>
+                    <td class="text-center align-middle">-</td>
+                    <td class="text-center align-middle">-</td>
+                    <td class="text-center align-middle">-</td>
+                    <td class="text-center align-middle">-</td>
+                    <td class="text-center align-middle"></td>
+                </tr>
+                {% endif %}
+
+                {% for item in items %}
+                <tr class="">
+                    <th scope="row" class="text-center align-middle">{{ forloop.counter }}</th>
+                    <td class="text-center align-middle">
+                        {% if item.item_image %}
+                            <img src="{{item.item_image.url}}" class="item-image" alt="item_image">
+                        {% else %}
+                            <img src="../../media/inventory_images/placeholder.jpg" class="item-image"  alt="item_image">
+                        {% endif %}
+                    </td>
+                    <td class="text-center align-middle">{{ item.name }}</td>
+                    <td class="text-center align-middle">{{ item.category.name }}</td>
+                    <td class="text-center align-middle">{{ item.part_number }}</td>
+                    {% if request.user.role.lower in INVENTORY_ROLES %}
+                        <td class="text-center align-middle text-white"><a href="{% url 'update-item' item.id %}" class="btn btn-outline-primary">Edit</a></td>
+                        <!-- This next line was Added by Ayomide Atoro -->
+                        <!--  -->
+                        <td class="text-center align-middle text-white"><a href="{% url 'delete-product' item.id %}" class="btn btn-danger">Delete</a></td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+                    <!-- Pagination -->
+                </tbody>
+            </table>
+            {% include 'pagination.html' %}
+    </div>
+</div>
+
+{% endblock content %}

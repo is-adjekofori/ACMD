@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+    <h2>Confirm Checkout</h2>
+    <p>Are you sure you want to check out stock collection request #{{ collection_request.id }}?</p>
+
+    <form method="POST">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">Confirm Checkout</button>
+        <a href="{% url 'checkout_page' %}" class="btn btn-secondary">Cancel</a>
+    </form>
+</div>
+{% endblock %}

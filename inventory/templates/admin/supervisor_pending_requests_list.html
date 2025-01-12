@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2 class="my-3">Pending Collection Requests</h2>
+
+    <!-- Alert messages -->
+    {% if messages %}
+        <div class="mb-5">
+            {% for message in messages %}
+                <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <!-- Mini Nav Tabs for Supervisor and Commander -->
+    <ul class="nav nav-tabs mb-3" id="expiring-tab" role="tablist">
+        {% if request.user.role.lower == 'c' %}
+        <!-- If the user is a Commander, show Commander tab first -->
+        <li class="nav-item">
+            <a class="nav-link fs-5 {% if active_tab == 'commander' %}active{% endif %}" 
+               href="{% url 'pending_requests_commander' %}" role="tab">Commander</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link fs-5 {% if active_tab == 'supervisor' %}active{% endif %}" 
+               href="{% url 'pending_requests_supervisor' %}" role="tab">Track Pending CO 27MSW Requests</a>
+        </li>
+    {% elif request.user.role.lower == 's' %}
+        <!-- If the user is a Supervisor, show Supervisor tab first -->
+        <li class="nav-item">
+            <a class="nav-link fs-5 {% if active_tab == 'supervisor' %}active{% endif %}" 
+               href="{% url 'pending_requests_supervisor' %}" role="tab">Supervisor</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link fs-5 {% if active_tab == 'commander' %}active{% endif %}" 
+               href="{% url 'pending_requests_commander' %}" role="tab">Track Pending Commander Requests</a>
+        </li>
+    {% endif %}
+    </ul>
+   
+    
+{% if pending_requests %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Requested By</th>
+                <th>Date Requested</th>
+                <th>Approved By</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for req in pending_requests %}
+            <tr>
+                <td>{{ req.id }}</td>
+                <td>{{ req.user.get_rank_display }} {{ req.user.first_name }}</td>  <!-- Assumes get_full_name method in your user model -->
+                <td>{{ req.request_date|date:"d M, Y H:i" }}</td>
+                <td>
+                    {% if req.commander %}
+                        <strong>COMMANDER</strong>
+                    {% else %}
+                        <strong>WAITING FOR APPROVAL</strong>
+                    {% endif %}
+                </td>
+                {% if request.user.role.lower == 'c' %}
+                    <td><a href="{% url 'commander_approve_request' req.id %}" class="btn btn-success">View Details</a></td>
+                {% else %}
+                    <td><a href="{% url 'approve_request' req.id %}" class="btn btn-success">View Details</a></td>
+                {% endif %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <!-- Pagination -->
+    {% include 'pagination.html' %}
+{% else %}
+    <p>No pending requests at the moment.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% load static %}
+
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-lg">
+                <div class="card-header bg-success text-white">
+                    <h3 class="mb-0">Update Profile</h3>
+                </div>
+                <div class="card-body">
+                    <form method="POST" enctype="multipart/form-data">
+                        {% csrf_token %}
+
+                        <div class="row mb-3">
+                            <div class="col-md-12">
+                                <div class="form-group">
+                                    <label for="id_email">Email Address</label>
+                                    <input type="email" name="email" id="id_email" class="form-control" value="{{ form.email.value }}">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-12">
+                                <div class="form-group">
+                                    <label for="id_profile_image">Profile Image</label>
+                                    <div class="profile-image-preview mb-3 py-3">
+                                        {% if user.profile_image %}
+                                            <img src="{{ user.profile_image.url }}" class="max-w-100 rounded-circle" width="200" height="200" alt="Profile Image">
+                                        {% else %}
+                                            <img src="{% static 'profile_images/placeholder.png' %}" class="max-w-100 rounded-circle" width="200" height="200" alt="Default Profile Image">
+                                        {% endif %}
+                                    </div>
+                                    <input type="file" id="id_profile_image" name="profile_image" class="form-control-file">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-12">
+                                <div class="form-group">
+                                    <label for="id_signature">Signature</label>
+                                    <div class="signature-preview mb-3">
+                                        {% if user.signature %}
+                                            <img src="{{ user.signature.url }}" class="max-w-100" width="300" height="200" alt="Signature">
+                                        {% else %}
+                                            <img src="" class="max-w-100" width="150" alt="Signature not found">
+                                        {% endif %}
+                                    </div>
+                                    <input type="file" id="id_signature" name="signature" class="form-control-file" onchange="resizeImage()">
+                                    <small>Max size: 500x150 pixels (3:1 ratio)</small>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Resized image preview -->
+                        <div>
+                            <canvas id="canvas" style="display:none;"></canvas>  <!-- Invisible canvas to resize the image -->
+                        </div>
+                        <div id="error-message" style="color: red; margin-top: 10px;"></div>
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-success btn-lg">Save Changes</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+
+{% block js %}
+<script>
+    function resizeImage() {
+        const fileInput = document.getElementById('id_signature');
+        const errorMessage = document.getElementById('error-message');
+        const file = fileInput.files[0];
+
+        errorMessage.innerHTML = '';
+        // Ensure the file exists
+        if (file) {
+            const img = new Image();
+            const canvas = document.getElementById('canvas');
+            const ctx = canvas.getContext('2d');
+            const maxWidth = 500;
+            const maxHeight = 150;
+    
+            // Create a temporary URL for the uploaded image
+            var objectURL = URL.createObjectURL(file);
+    
+            img.onload = function() {
+                let width = img.width;
+                let height = img.height;
+    
+                // Calculate the aspect ratio
+                const aspectRatio = width / height;
+    
+                // If the image is larger than the allowed dimensions, scale it down
+                if (width > maxWidth || height > maxHeight) {
+                    if (aspectRatio > 1) {
+                        // Landscape mode (width is greater than height)
+                        if (width > maxWidth) {
+                            height = height * (maxWidth / width);
+                            width = maxWidth;
+                        }
+                    } else {
+                        // Portrait mode (height is greater than width)
+                        if (height > maxHeight) {
+                            width = width * (maxHeight / height);
+                            height = maxHeight;
+                        }
+                    }
+                }
+    
+                // Resize and draw the image on the canvas
+                canvas.width = width;
+                canvas.height = height;
+                ctx.clearRect(0, 0, width, height);  // Clear any previous image
+                ctx.drawImage(img, 0, 0, width, height);
+    
+                // The image has been resized; if needed, you can use the canvas to save the resized image
+                const resizedImageData = canvas.toDataURL('image/png');  // Get resized image data
+    
+                // Example: Display the resized image in an <img> tag (for preview)
+                const imgTag = document.createElement('img');
+                imgTag.src = resizedImageData;
+                document.body.appendChild(imgTag);
+    
+                // Release the object URL after use
+                URL.revokeObjectURL(objectURL);
+            };
+    
+            img.onerror = function() {
+                errorMessage.innerHTML = "This file is not a valid image.";
+                fileInput.value = "";  // Reset the file input to prevent submission
+            };
+    
+            // Set the image source to trigger loading and validation
+            img.src = objectURL;
+        }
+    }
+</script>
+{% endblock %}

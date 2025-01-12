@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="card shadow-sm">
+        <div class="card-header">
+            <h2 class="text-center">Stock Details for {{ stock.serial_number }}</h2>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <!-- Stock General Info -->
+                <div class="col-md-6">
+                    <h4>General Information</h4>
+                    <hr>
+                    <p><strong>Item:</strong> {{ stock.item.name }}</p>
+                    <p><strong>Serial Number:</strong> {{ stock.serial_number }}</p>
+                    <p><strong>Status:</strong> 
+                        {% if stock.status == 'G' %}
+                            <span class="badge bg-success">Good</span>
+                        {% else %}
+                            <span class="badge bg-danger">Bad</span>
+                        {% endif %}
+                    </p>
+                    {% if request.user.role.lower in INVENTORY_ROLES %}
+                        <p><strong>Shelf Location:</strong> {{ stock.shelf_location }}</p>
+                    {% endif %}
+                    <p><strong>Warranty (months):</strong> {{ stock.warranty|default:"N/A" }}</p>
+                    <p><strong>Reserved:</strong> 
+                        {% if stock.reserved %}
+                            <span class="badge bg-warning text-dark">Reserved</span>
+                        {% else %}
+                            <span class="badge bg-success">Available</span>
+                        {% endif %}
+                    </p>
+                </div>
+
+                <!-- Stock Date Info -->
+                <div class="col-md-6">
+                    <h4>Date Information</h4>
+                    <hr>
+                    <p><strong>Purchase Date:</strong> {{ stock.purchase_date}}</p>
+                    <p><strong>Shelf Life:</strong> 
+                        {% if stock.expiry_date %}
+                            {{ stock.expiry_date }}
+                            {% if stock.expiry_date < today %}
+                                <span class="badge bg-danger">Expired</span>
+                            {% endif %}
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </p>
+                    <p><strong>Created At:</strong> {{ stock.created_at|date:"F d, Y H:i" }}</p>
+                    <p><strong>Updated At:</strong> {{ stock.updated_at|date:"F d, Y H:i" }}</p>
+                    <p><strong>Collected:</strong> 
+                        {% if stock.collected %}
+                            <span class="badge bg-info">Collected by {{ stock.collected_by.get_full_name }}</span>
+                            <br>
+                            <small>Collection Date: {{ stock.collection_date|date:"F d, Y H:i" }}</small>
+                        {% else %}
+                            <span class="badge bg-secondary">Not Collected</span>
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+
+            <!-- User Information -->
+            <div class="row mt-4">
+                <div class="col-md-12">
+                    <h4>User Information</h4>
+                    <hr>
+                    <p><strong>Created/Managed by:</strong> <strong class="ms-2 fs-5 italic">{{ stock.user.get_rank_display }} {{ stock.user.first_name }} {{ stock.user.last_name }}</strong></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Buttons for Update and Delete -->
+        <div class="card-footer text-center">
+            {% if not object.collected and request.user.role.lower in INVENTORY_ROLES %}
+                <a href="{% url 'update-stock' stock.item.id stock.id %}" class="btn btn-success">Update Stock</a>
+            {% endif %}
+            <a href="{% url 'product-detail' stock.item.id %}" class="btn btn-secondary">Back to Item</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

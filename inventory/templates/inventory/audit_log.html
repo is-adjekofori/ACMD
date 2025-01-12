@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1 class="mb-4">Audit Logs</h1>
+
+    <!-- Search Form -->
+    <form method="get" action="{% url 'audit_log' %}" class="form-inline mb-4 d-flex gap-3">
+        <input type="text" name="q" class="form-control mr-2 border border-success" placeholder="Search audit logs..." value="{{ search_query }}">
+        <button type="submit" class="btn btn-success">Search</button>
+    </form>
+
+    <!-- Audit Log List -->
+    <div class="audit-log-list">
+        {% for log in audit_logs %}
+            <div class="card mb-4">
+                <div class="card-header">
+                    <strong>{{ log.user }}</strong> performed <strong>{{ log.get_action_display }}</strong> on <strong>{{ log.item }}</strong>
+                    <span class="float-right">{{ log.timestamp }}</span>
+                </div>
+                <div class="card-body">
+                    <h5 class="card-title">Details:</h5>
+                    <p class="card-text">{{ log.details|default:"No details provided." }}</p>
+                </div>
+            </div>
+        {% empty %}
+            <div class="alert alert-warning" role="alert">
+                No audit logs found.
+            </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% include 'pagination.html' %}
+</div>
+{% endblock %}

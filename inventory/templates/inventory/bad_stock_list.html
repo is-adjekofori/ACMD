@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container py-4">
+    <h2 class="mb-4 text-center">Bad Stock List</h2>
+    <!-- Date Filter -->
+    <form method="get" class="mb-4">
+        <label for="date-filter">Filter by Date:</label>
+        <select name="date" id="date-filter" class="form-select" onchange="this.form.submit()">
+            <option value="">-- All Dates --</option>
+            {% for date in date_options %}
+            <option value="{{ date|date:'b. d, Y' }}" {% if date|date:'b. d, Y' == current_date_filter %}selected{% endif %}>
+                {{ date|date:"b. d, Y" }}
+            </option>
+            {% endfor %}
+        </select>
+    </form>
+    <form method="POST" action="{% url 'remove_bad_stocks' %}">
+        {% csrf_token %}
+        {% if grouped_bad_stocks %}
+        {% for date, stocks in grouped_bad_stocks.items %}
+        <div class="mb-4">
+            <h4 class="text-primary">{{ date }}</h4>
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th scope="col">
+                                    <input type="checkbox" id="select-all-{{ date }}" onclick="toggleCheckboxes('{{ date }}')">
+                                </th>
+                                <th scope="col">Designation</th>
+                                <th scope="col">Serial Number</th>
+                                <th scope="col">Shelf Location</th>
+                                <th scope="col">Purchase Date</th>
+                                <th scope="col">Shelf Life</th>
+                                <th scope="col">Warranty (Months)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for stock in stocks %}
+                            <tr>
+                                <td>
+                                    <input type="checkbox" name="selected_stocks" value="{{ stock.id }}" class="checkbox-{{ date }}">
+                                </td>
+                                <td>{{ stock.item.name }}</td>
+                                <td>{{ stock.serial_number }}</td>
+                                <td>{{ stock.shelf_location }}</td>
+                                <td>{{ stock.purchase_date }}</td>
+                                <td>{{ stock.expiry_date }}</td>
+                                <td>{{ stock.warranty }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-danger">Remove Selected</button>
+        {% else %}
+        <p class="text-center text-muted">No bad stocks to display.</p>
+        {% endif %}
+    </form>
+</div>
+{% include 'pagination.html' %}
+<script>
+    function toggleCheckboxes(date) {
+        const checkboxes = document.querySelectorAll(`.checkbox-${date}`);
+        const masterCheckbox = document.getElementById(`select-all-${date}`);
+        checkboxes.forEach(checkbox => {
+            checkbox.checked = masterCheckbox.checked;
+        });
+    }
+</script>
+{% endblock %}

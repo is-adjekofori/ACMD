@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+<!-- templates/category_form.html -->
+{% block css %}
+
+<style>
+input {
+    width: 100%;
+    border: 1px solid #78c2ad;
+    padding: 0.35rem 0.2rem;
+    max-width: 550px;
+    display: block;
+    margin-top: 0.45rem;
+}
+input:focus-visible {
+    outline: none;
+    border: 1px solid #78c2ad;
+}
+
+</style>
+
+{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    {% if type == "Location" %}
+        <h2 class="text-center">{{ view.object.pk|yesno:"Update Location,Create Location" }}</h2>
+    {% else %}
+        <h2 class="text-center">{{ view.object.pk|yesno:"Update Category,Create Category" }}</h2>
+    {% endif %}
+    <form method="post" class="mt-4">
+        {% csrf_token %}
+        <div class="form-group w-100">
+            {{ form }}
+        </div>
+        <div class="my-4">
+            <button type="submit" class="btn btn-success">{{ view.object.pk|yesno:"Update,Create" }}</button>
+        {% if type == "Location" %}
+            <a href="{% url 'location-list' %}" class="btn btn-secondary">Back to List</a>
+        {% else %}
+            <a href="{% url 'category-list' %}" class="btn btn-secondary">Back to List</a>
+        {% endif %}
+        </div>
+    </form>
+</div>
+{% endblock %}

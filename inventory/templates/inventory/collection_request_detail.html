@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+
+{% block css %}
+<style>
+.stocks-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 16px;
+    margin-top: 10px;
+}
+
+.stock-card {
+    background: #f8f9fa; /* Light background for cards */
+    padding: 16px;
+    border: 1px solid #e1e1e1; /* Subtle border */
+    border-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); /* Shadow effect */
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.stock-card:hover {
+    transform: translateY(-4px); /* Subtle lift effect */
+    box-shadow: 0 6px 10px rgba(0, 0, 0, 0.15); /* Stronger shadow on hover */
+}
+
+.stock-card div {
+    margin-bottom: 8px; /* Spacing between fields */
+    font-size: 16px;
+    line-height: 1.5;
+}
+
+.stock-card div strong {
+    color: #343a40; /* Darker text for labels */
+}
+
+.text-muted {
+    color: #6c757d; /* Muted text for empty state */
+}
+</style>
+{% endblock %}
+{% block content %}
+<div class="container py-4">
+    <h2 class="mb-4 text-center">Collection Request Details</h2>
+
+    <!-- Request Details -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-secondary text-white">
+            <h4 class="mb-0">Request Information</h4>
+        </div>
+        <div class="card-body">
+            <p><strong>Request ID:</strong> {{ collection_request.id }}</p>
+            <p><strong>Requested By:</strong> {{ collection_request.user.build_username }}</p>
+            <p><strong>Status:</strong> 
+                <span class="badge {% if collection_request.status == 'A' %}bg-success{% elif collection_request.status == 'R' %}bg-danger{% else %}bg-warning text-dark{% endif %}">
+                    {{ collection_request.get_status_display }}
+                </span>
+            </p>
+            <p><strong>Reason for Request:</strong></p>
+            <p class="border p-2 bg-light">{{ collection_request.reason }}</p>
+            <p><strong>Request Date:</strong> {{ collection_request.request_date|date:"Y-m-d H:i" }}</p>
+            <p>
+                <strong>Collection Status:</strong> 
+                {% if collection_request.collected %}
+                <span class="text-success">Collected on {{ collection_request.collected_date|date:"Y-m-d H:i" }}</span>
+                {% else %}
+                <span class="text-danger">Not Yet Collected</span>
+                {% endif %}
+            </p>
+        </div>
+    </div>
+
+    <!-- Approval Details -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-secondary text-white">
+            <h4 class="mb-0">Approval Details</h4>
+        </div>
+        <div class="card-body">
+            <p><strong>Commander:</strong> {{ collection_request.commander.build_username|default:"Not Approved" }}</p>
+            {% if collection_request.commander_approval_date %}
+            <p><strong>Commander Approval Date:</strong> {{ collection_request.commander_approval_date|date:"Y-m-d H:i" }}</p>
+            {% endif %}
+            <p><strong>Supervisor:</strong> {{ collection_request.supervisor.build_username|default:"Not Approved" }}</p>
+            {% if collection_request.approval_date %}
+            <p><strong>Supervisor Approval Date:</strong> {{ collection_request.approval_date|date:"Y-m-d H:i" }}</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Requested Items -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-secondary text-white">
+            <h4 class="mb-0">Requested Items</h4>
+        </div>
+        <div class="card-body">
+            {% for item in requested_items %}
+            <div class="border-bottom mb-3 pb-3">
+                <h5 class="text-dark">{{ item.item.name }}</h5>
+                <p><strong class="text-secondary">Requested Quantity:</strong> {{ item.requested_quantity }}</p>
+                <p><strong class="text-secondary">Approved Quantity:</strong> 
+                    {% if item.approved_quantity %}
+                    <span class="text-dark">{{ item.approved_quantity }}</span>
+                    {% else %}
+                    <span class="text-error">Not Approved</span>
+                    {% endif %}
+                </p>
+                <p><strong>Stocks Used:</strong></p>
+                <div class="stocks-grid">
+                    {% for stock in item.stocks.all %}
+                    <div class="stock-card">
+                        <div><strong>Serial No:</strong> {{ stock.serial_number }}</div>
+                        <div><strong>Shelf Life:</strong> {{ stock.expiry_date|date:"Y-m-d" }}</div>
+                        <div><strong>Purchase Date:</strong> {{ stock.purchase_date|date:"Y-m-d" }}</div>
+                        <div><strong>Warranty:</strong> {{ stock.warranty }} month(s)</div>
+                        <div><strong>Shelf Location:</strong> {{ stock.shelf_location.name }}</div>
+                    </div>
+                    {% empty %}
+                    <div class="stock-card text-muted">No stocks allocated yet</div>
+                    {% endfor %}
+                </div>
+                
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

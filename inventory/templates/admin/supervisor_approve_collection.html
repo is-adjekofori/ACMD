@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+
+{% block css %}
+<style>
+    .border-uniform {
+        border: 1px solid rgba(0, 0, 0, 0.5); /* Uniform semi-transparent black */
+        opacity: 1;
+    }
+    .table-bordered th,
+    .table-bordered td {
+        border: 1px solid rgba(0, 0, 0, 0.5); /* Matches other border styles */
+    }
+    
+</style>
+{% endblock %}
+{% block content %}
+<div class="container py-4">
+    <h2 class="text-center mb-4">STORE REQUISITION FORM</h2>
+
+    <!-- Display messages -->
+    {% if messages %}
+        <div class="mt-3">
+            {% for message in messages %}
+                <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <div class="container border border-secondary border-uniform">
+        <div class="row">
+            <div class="col-4">
+                <div class="row">
+                    <div class="col-12 mb-0">
+                        <div class="rounded h-100">
+                            <label class="form-label fw-bold text-nowrap pe-2">Requisition No & Date:</label>
+                            <hr class="bg-dark w-100 border-uniform">
+                        </div>
+                    </div>
+                    <div class="col-12 mb-0">
+                        <div class="rounded h-100">
+                            <label class="form-label fw-bold text-nowrap pe-2">Class of Stores:</label>
+                            <hr class="bg-dark w-100 border-uniform">
+                        </div>
+                    </div>
+                    <div class="col-12 mb-0">
+                        <div class="rounded h-100">
+                            <label class="form-label fw-bold text-nowrap pe-2">Vocabulary:</label>
+                            <hr class="bg-dark w-100 border-uniform">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-4 border border-top-0 border-bottom-0 border-secondary border-uniform">
+                <div class="p-3 rounded h-100">
+                    <label class="form-label fw-bold d-block mb-1">To be Issued to:</label>
+                    <div class="d-flex justify-content-center">   
+                        
+                    </div>
+                </div>
+            </div>
+            <div class="col-4">
+                <div class="p-3 rounded h-100">
+                    <label class="form-label fw-bold d-block mb-1">To be Issued by:</label>
+                    <div class="d-flex justify-content-center">   
+                        
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Requested Items Table -->
+    <div class="requested-items-display">
+        <table class="table table-bordered table-striped align-middle border-uniform mb-0">
+            <thead>
+                <tr>
+                    <th class="text-center">Designation</th>
+                    <th class="text-center">Cat or Part No</th>
+                    <th class="text-center">Quantity Requested</th>
+                    <th class="text-center">Stock Balance</th>
+                    <th class="text-center">Approved Quantity</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in collection_request.requested_items.all %}
+                    <tr>
+                        <td class="text-center">{{ item.item.name }}</td>
+                        <td class="text-center">{{ item.item.part_number }}</td>
+                        <td class="text-center">{{ item.requested_quantity }}</td>
+                        <td class="text-center">{{ item.item.quantity }}</td>
+                        <td class="text-center">{{ item.approved_quantity }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Reason and Demanded By Section -->
+    <div class="container border border-top-0 border-secondary border-uniform">
+        <div class="row d-flex w-100">
+            <div class="col-md-6 col-6 ">
+                <div class="rounded h-100">
+                    <label class="form-label fw-bold">Reason(s) for request:</label>
+                    <div class="w-100 d-flex align-items-center">
+                        <p class="mb-0">{{ collection_request.reason }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 col-6 border border-end-0 border-top-0 border-bottom-0 border-secondary">
+                <div class="rounded h-100">
+                    <label class="form-label fw-bold d-block mb-1">Demanded By:</label>
+                    <div class="d-flex justify-content-center pb-1">   
+                        <img class="object-fit-cover w-100" style="max-height: 5rem; max-width: 350px" src="{{ collection_request.user.signature.url }}" alt="User Signature">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div> 
+
+    <div class="row d-flex w-100 p-3">
+        <div class="col-md-6 col-6">
+            <div class="p-3 rounded h-100 d-flex align-item-bottom">
+                <label class="form-label fw-bold text-nowrap pe-2">Depot Remarks:</label>
+                <hr class="bg-dark w-75 border-uniform">
+            </div>
+        </div>
+        <div class="col-md-6 col-6">
+            <div class="p-3 rounded h-100 d-flex">
+                <label class="form-label fw-bold d-block mb-1 pe-2">Authorized By:</label>
+                <hr class="bg-dark w-75 border-uniform">   
+            </div>
+        </div>
+    </div>
+
+    <!-- Approve Button -->
+    <form method="POST" action="{% url 'approve_request_action' collection_request.id %}"  class="text-center w-100 d-flex justify-content-center mt-2">
+        {% csrf_token %}
+        <button type="submit" name="action" value="approve" class="btn btn-success btn-lg px-5 w-100" style="max-width: 1200px;">
+            Approve Request
+        </button>
+    </form>
+</div>
+{% endblock %}

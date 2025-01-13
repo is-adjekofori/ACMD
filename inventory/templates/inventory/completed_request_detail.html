@@ -82,16 +82,18 @@
             <div class="col-4 border border-top-0 border-bottom-0 border-secondary border-uniform">
                 <div class="p-3 rounded h-100">
                     <label class="form-label fw-bold d-block mb-1">To be Issued to:</label>
-                    <div class="d-flex justify-content-center">   
-                        
+                    <div class="d-flex flex-column justify-content-center">   
+                        <p><strong>ECO</strong></p>
+                        <p><strong>631 ACMD NAF IKEJA LAGOS.</strong></p>
                     </div>
                 </div>
             </div>
             <div class="col-4">
                 <div class="p-3 rounded h-100">
                     <label class="form-label fw-bold d-block mb-1">To be Issued by:</label>
-                    <div class="d-flex justify-content-center">   
-                        
+                    <div class="d-flex flex-column justify-content-center">   
+                        <p><strong>27 MSW</strong></p>
+                        <p><strong>631 ACMD NAF IKEJA LAGOS.</strong></p>
                     </div>
                 </div>
             </div>
@@ -158,9 +160,12 @@
         <div class="col-md-6 col-6">
             <div class="p-3 rounded h-100 d-flex">
                 <label class="form-label fw-bold d-block mb-1 pe-2 text-nowrap">Authorized By:</label>
-                <div class="w-100 flex justify-space-between">
-                    <img class="object-fit-cover w-100" style="max-height: 5rem; max-width: 350px" src="{{ collection_request.commander.signature.url }}" alt="Commander Signature">
-                    <p class="border-2 border-bottom w-100 border-dark fs-4">{{ collection_request.commander_approval_date|date:"Y-m-d" }}</p>  
+                <div class="w-100 d-flex flex-column align-items-end">
+                    {% if collection_request.status == 'A' %}
+                        <img class="object-fit-cover w-100" style="max-height: 5rem; max-width: 350px" src="{{ collection_request.commander.signature.url }}" alt="Commander Signature">
+                    {% endif %}
+                    <p class="border-2 border-bottom w-100 border-dark fs-4 mb-0">{{ collection_request.commander_approval_date|date:"Y-m-d" }}</p>
+                    {% comment %} <hr class="bg-dark w-75 border-uniform">   {% endcomment %}
                 </div>
             </div>
         </div>

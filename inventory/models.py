@@ -95,9 +95,9 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
     def build_username(self):
         # Combine rank, first name, and last name
         if self.rank and self.first_name and self.last_name:
-            username = f"{self.get_rank_display()}.{self.first_name.capitalize()}.{self.last_name.capitalize()}"
+            username = f"{self.get_rank_display()} {self.first_name.capitalize()} {self.last_name.capitalize()}"
         else:
-            username = f"{self.first_name.capitalize()}.{self.last_name.capitalize()}"
+            username = f"{self.first_name.capitalize()} {self.last_name.capitalize()}"
         
         return username
 

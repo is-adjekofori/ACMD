@@ -10,7 +10,7 @@ from django.contrib.auth import login, get_user_model
 from django.contrib.auth.mixins import LoginRequiredMixin
 from .forms import CustomUserCreationForm, InventoryItemForm, ProfileImageForm, InventoryStockForm, CustomLoginForm, StockCollectionRequestForm, ProfileForm, CustomUserUpdateForm, CommanderRequestedItemForm, RequestedItemFormSet
 from .models import InventoryItem, Category, InventoryStock, CustomUser, StockCollectionRequest, AuditLog, RequestedItem, ShelfLocation
-from inventory_management.settings import LOW_QUANTITY
+from inventory_management.settings.base import LOW_QUANTITY
 from .permission import SupervisorMixin, SupervisorPersonnelMixin, PersonnelMixin, StaffMixin, AdminMixin
 from django.contrib import messages
 from django.contrib.auth.models import auth
@@ -1180,6 +1180,7 @@ class CommanderApproveCollectionView(AdminMixin, View):
 		
 		form.fields['reason'].disabled = True
 		item_quantities = {requested_item.item.id: requested_item.item.quantity for requested_item in collection_request.requested_items.all()}
+		print(item_quantities, 'quantities')
 
 		context = {
 			'form': form,

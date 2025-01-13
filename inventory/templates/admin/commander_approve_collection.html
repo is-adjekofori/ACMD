@@ -137,6 +137,7 @@
 
             function updateStockBalance() {
                 const selectedItem = itemSelect.value;
+                console.log(selectedItem, itemQuantities[selectedItem])
                 const totalStock = itemQuantities[selectedItem] || 0;
                 const requestedQuantity = parseInt(requestedQuantityInput.value) || 0;
                 const approvedQuantity = parseInt(approvedQuantityInput.value) || 0;

@@ -57,7 +57,7 @@
 </head>
 <body class="py-3">
     <div class="auth-container shadow-lg">
-        <h1 class="text-success">Sign Up</h1>
+        <h1 class="text-success">{{ action }}</h1>
         {% if form.errors %}
             {% for field in form %}
                 {% for error in field.errors %}

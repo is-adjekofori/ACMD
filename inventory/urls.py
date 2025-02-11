@@ -21,8 +21,8 @@ from .views import (
                 CustomLoginView,
                 UpdateProfileView,
                 SupervisorActiveUsersView,
-                SupervisorPendingUsersView,
-                PendingUsersUpdateView,
+                SupervisorAddUser,
+                # PendingUsersUpdateView,
                 ActiveUsersUpdateView,
                 SupervisorUserDetailView,
                 StockRequestCollectionCreateView,
@@ -81,10 +81,10 @@ urlpatterns = [
 
     path('dashboard/profile/update/', UpdateProfileView.as_view(), name='update_profile'),
     path('supervisor/active-users/', SupervisorActiveUsersView.as_view(), name='supervisor_active_users'),
-    path('supervisor/pending-users/', SupervisorPendingUsersView.as_view(), name='supervisor_pending_users'),
-    path('supervisor/pending-users/<int:pk>/', SupervisorPendingUsersView.as_view(), name='supervisor_pending_actions'),
+    path('supervisor/add-user/', SupervisorAddUser.as_view(), name='supervisor_pending_users'),
+    # path('supervisor/pending-users/<int:pk>/', SupervisorPendingUsersView.as_view(), name='supervisor_pending_actions'),
     path('supervisor/active-users/<int:pk>/', SupervisorUserDetailView.as_view(), name='supervisor_user_detail'),
-    path('supervisor/pending-users/<int:pk>/update/', PendingUsersUpdateView.as_view(), name='pending_user_update'),
+    # path('supervisor/pending-users/<int:pk>/update/', PendingUsersUpdateView.as_view(), name='pending_user_update'),
     path('supervisor/active-users/<int:pk>/update/', ActiveUsersUpdateView.as_view(), name='active_user_update'),
 
 

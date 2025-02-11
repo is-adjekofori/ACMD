@@ -1,5 +1,4 @@
-
-from .base import *
+from . import BASE_DIR
 
 DEBUG = True
 

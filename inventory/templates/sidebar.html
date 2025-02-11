@@ -29,34 +29,14 @@
                     </li>
                 {% endif %}
                 {% if request.user.role.lower == 's' %}
-                    <li class="nav-item text-success position-relative {% if 'supervisor/pending-users/' in request.path %}active text-white bg-success{% endif %}">
-                        <a class="nav-link" href="{% url 'supervisor_pending_users' %}">Pending users</a>
-                        {% if pending_user_count >= 1 %}
-                            <span class="badge bg-danger rounded-circle position-absolute end-0 top-50 translate-middle">{{ pending_user_count }}</span>
-                        {% endif %}
+                    <li class="nav-item text-success position-relative {% if 'supervisor/add-user/' in request.path %}active text-white bg-success{% endif %}">
+                        <a class="nav-link" href="{% url 'supervisor_pending_users' %}">Add users</a>
                     </li>
                 {% endif %}
-                <li class="nav-item text-success position-relative {% if 'pending-requests/' in request.path %}active text-white bg-success{% endif %}">
-                    {% if request.user.role.lower == 'c' %}
-                        <a class="nav-link " href="{% url 'pending_requests_commander' %}">Pending requests</a>
-                        <span class="badge bg-danger rounded-circle position-absolute end-0 top-50 translate-middle {% if commander_pending_requests_count < 1 %}d-none{% endif %}">
-                            {{ commander_pending_requests_count }}
-                        </span>
-                    {% elif request.user.role.lower == 's' %}
-                        <a class="nav-link " href="{% url 'pending_requests_supervisor' %}">Pending requests</a>
-                        <span class="badge bg-danger rounded-circle position-absolute end-0 top-50 translate-middle {% if supervisor_pending_requests_count < 1 %}d-none{% endif %}">
-                            {{ supervisor_pending_requests_count }}
-                        </span>
-                    {% elif request.user.role.lower == 'r' %}
-                        <a class="nav-link " href="{% url 'pending_requests' %}">Pending requests</a>
-                        <span class="badge bg-danger rounded-circle position-absolute end-0 top-50 translate-middle {% if regular_pending_requests_count < 1 %}d-none{% endif %}">
-                            {{ regular_pending_requests_count }}
-                        </span>
-                    {% else %}
-                        <a class="nav-link " href="{% url 'pending_requests' %}">Pending requests</a>
-                    {% endif %}
-                </li>
-                <li class="nav-item text-success position-relative  {% if 'approved-requests/' in request.path %}active text-white bg-success{% endif %}">
+
+
+
+            <li class="nav-item text-success position-relative  {% if 'approved-requests/' in request.path %}active text-white bg-success{% endif %}">
                     <a class="nav-link" href="{% url 'approved_requests' %}">Completed Requests</a>
                 </li>
                 {% if request.user.role.lower == 'p' %}

@@ -31,6 +31,8 @@ from django.contrib.sites.shortcuts import get_current_site
 from django.conf import settings
 from datetime import datetime
 import json
+from django.core.exceptions import ValidationError
+
 
 STAFF_ROLES = ['p', 's', 'c']
 def get_changes(original_data, updated_data):
@@ -1030,6 +1032,7 @@ class StockRequestCollectionCreateView(LoginRequiredMixin, View):
     template_name = 'inventory/request_collection.html'
 
     def get(self, request, *args, **kwargs):
+        print('here')
         if request.user.role.lower() != 'r':
             return HttpResponseForbidden("You donot have permission to view this page.")
 
@@ -1042,9 +1045,6 @@ class StockRequestCollectionCreateView(LoginRequiredMixin, View):
         return render(request, self.template_name, {'form': form, 'formset': formset, 'item_quantities': item_quantities, 'names': names})
 
     def post(self, request, *args, **kwargs):
-        # if request.user.role.lower() != 'c':
-        # 	return HttpResponseForbidden("You donot have permission to view this page.")
-
         form = self.form_class(request.POST)
         formset = RequestedItemFormSet(request.POST)
         inv_item = InventoryItem.objects.all()
@@ -1068,8 +1068,6 @@ class StockRequestCollectionCreateView(LoginRequiredMixin, View):
                     if subform:
                         requested_item = subform.save(commit=False)
                         # Store the most recent form entry for each item
-
-                        print(subform.is_valid())
                         latest_requested_items[requested_item.item.id] = requested_item
 
                 # Process only the most recent entry for each item
@@ -1098,8 +1096,7 @@ class StockRequestCollectionCreateView(LoginRequiredMixin, View):
                     for stock in available_stocks:
                         stock.reserved = True
                         stock.save()
-
-            # Log and provide success message
+                # Log and provide success message
             AuditLog.objects.create(
                 user=request.user,
                 action='CREATE',

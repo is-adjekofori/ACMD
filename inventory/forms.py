@@ -133,7 +133,18 @@ class RequestedItemForm(forms.ModelForm):
         self.empty_permitted = False
         
         self.fields['item'].label_from_instance = lambda obj: f"{obj.part_number}"
-        
+
+    # def clean(self):
+    #     cleaned_data = super().clean()
+    #     item = cleaned_data.get("field1")
+    #     requested_quantity = cleaned_data.get("field2")
+    #
+    #     # Custom validation logic
+    #     if item.calculate_stock_quantity() < requested_quantity:
+    #         raise forms.ValidationError("Requested more than available stock")
+    #
+    #     return cleaned_data
+    #
 
 
 # Formset creation

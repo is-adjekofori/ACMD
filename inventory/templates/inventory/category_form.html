@@ -32,14 +32,90 @@ input:focus-visible {
         <div class="form-group w-100">
             {{ form }}
         </div>
-        <div class="my-4">
-            <button type="submit" class="btn btn-success">{{ view.object.pk|yesno:"Update,Create" }}</button>
-        {% if type == "Location" %}
-            <a href="{% url 'location-list' %}" class="btn btn-secondary">Back to List</a>
-        {% else %}
-            <a href="{% url 'category-list' %}" class="btn btn-secondary">Back to List</a>
-        {% endif %}
-        </div>
+            <div class="my-4">
+
+                <button
+                    type="button"
+                    class="btn btn-success"
+                    data-bs-toggle="modal"
+                    data-bs-target="#myModal"
+                >
+                    {{ view.object.pk|yesno:"Update,Create" }}
+                </button>
+
+                {% if type == "Location" %}
+                    <a href="{% url 'location-list' %}" class="btn btn-secondary">Back to List</a>
+                {% else %}
+                    <a href="{% url 'category-list' %}" class="btn btn-secondary">Back to List</a>
+                {% endif %}
+
+                <div class="modal fade" id="myModal" tabindex="-1" aria-hidden="true">
+              <div class="modal-dialog">
+                <div class="modal-content">
+                  <!-- Modal Header -->
+                  <div class="modal-header">
+                    <h5 class="modal-title">Confirm Action</h5>
+                    <button
+                      type="button"
+                      class="btn-close"
+                      data-bs-dismiss="modal"
+                      aria-label="Close"
+                    ></button>
+                  </div>
+
+                  <!-- Modal Body -->
+                  <div class="modal-body">
+                    <p>Are you sure you want to proceed?</p>
+                  </div>
+
+                  <!-- Modal Footer -->
+                  <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                      Cancel
+                    </button>
+                    <button type="submit" class="btn btn-danger">Confirm</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            </div>
     </form>
+
+
+
+
+
+
+<!-- Button to Open the Modal -->
+<!--<div class="my-4">-->
+
+<!--    <button-->
+<!--      type="button"-->
+<!--      class="btn btn-success"-->
+<!--      data-bs-toggle="modal"-->
+<!--      data-bs-target="#myModal"-->
+<!--    >-->
+<!--        {{ view.object.pk|yesno:"Update,Create" }}-->
+<!--    </button>-->
+
+<!--    {% if type == "Location" %}-->
+<!--        <a href="{% url 'location-list' %}" class="btn btn-secondary">Back to List</a>-->
+<!--    {% else %}-->
+<!--        <a href="{% url 'category-list' %}" class="btn btn-secondary">Back to List</a>-->
+<!--    {% endif %}-->
+
+<!--</div>-->
+
+
+<!-- The Bootstrap Modal -->
+
+
+
+
+
+
 </div>
+
+
 {% endblock %}

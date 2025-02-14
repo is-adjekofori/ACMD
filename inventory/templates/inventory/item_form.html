@@ -34,8 +34,45 @@
 				{% endif %}
 
 				<div class="mt-3">
-					<button class="btn btn-success w-100">Add Item</button>
+					<button class="btn btn-success w-100" type="button" data-bs-toggle="modal" data-bs-target="#myModal">Add Item</button>
 				</div>
+
+				<!-- The Bootstrap Modal -->
+				<div class="modal fade" id="myModal" tabindex="-1" aria-hidden="true">
+				  <div class="modal-dialog">
+					<div class="modal-content">
+					  <!-- Modal Header -->
+					  <div class="modal-header">
+						<h5 class="modal-title">Confirm Action</h5>
+						<button
+						  type="button"
+						  class="btn-close"
+						  data-bs-dismiss="modal"
+						  aria-label="Close"
+						></button>
+					  </div>
+
+					  <!-- Modal Body -->
+					  <div class="modal-body">
+						<p>Are you sure you want to proceed?</p>
+					  </div>
+
+					  <!-- Modal Footer -->
+					  <div class="modal-footer">
+						<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+						  Cancel
+						</button>
+						<button type="submit" class="btn btn-danger">Confirm</button>
+					  </div>
+					</div>
+				  </div>
+				</div>
+
+
+
+
+
+
 			</form>
 		</div>
 

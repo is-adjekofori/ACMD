@@ -5,8 +5,11 @@ from django.views.generic import View, CreateView, UpdateView, DeleteView, ListV
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login, get_user_model
 from django.contrib.auth.mixins import LoginRequiredMixin
-from .forms import CustomUserCreationForm, InventoryItemForm, ProfileImageForm, InventoryStockForm, CustomLoginForm, StockCollectionRequestForm, ProfileForm, CustomUserUpdateForm, CommanderRequestedItemForm, RequestedItemFormSet
-from .models import InventoryItem, Category, InventoryStock, CustomUser, StockCollectionRequest, AuditLog, RequestedItem, ShelfLocation
+from .forms import CustomUserCreationForm, InventoryItemForm, ProfileImageForm, InventoryStockForm, CustomLoginForm, \
+    StockCollectionRequestForm, ProfileForm, CustomUserUpdateForm, CommanderRequestedItemForm, RequestedItemFormSet, \
+    StockCollectorForm
+from .models import InventoryItem, Category, InventoryStock, CustomUser, StockCollectionRequest, AuditLog, \
+    RequestedItem, ShelfLocation, StockCollector
 from inventory_management.settings import LOW_QUANTITY
 from .permission import SupervisorMixin, SupervisorPersonnelMixin, PersonnelMixin, StaffMixin, AdminMixin
 from django.contrib import messages
@@ -721,7 +724,7 @@ class InventoryItemDetailView(LoginRequiredMixin, DetailView):
 
 
 
-class InventoryItemCreateOrUpdate(SupervisorPersonnelMixin, View):
+class  InventoryItemCreateOrUpdate(SupervisorPersonnelMixin, View):
     model = InventoryItem
     form_class = InventoryItemForm
     success_url = reverse_lazy('product')
@@ -738,12 +741,12 @@ class InventoryItemCreateOrUpdate(SupervisorPersonnelMixin, View):
         pk = kwargs.get('pk')
         obj = None
         action_type = 'CREATE'
+        original_data = {}
         if pk:
             obj = get_object_or_404(self.model, pk=pk)
             action_type = 'UPDATE'
-
-        original_data = model_to_dict(obj) if pk else {}
-
+            original_data = model_to_dict(obj)
+    
         form = self.form_class(request.POST, request.FILES, instance=obj)
 
         try:
@@ -1018,7 +1021,7 @@ class SupervisorUserDetailView(AdminMixin, DetailView):
             )
 
             messages.success(request, "User has been marked as deleted.")
-            return redirect('upervisor_active_users')
+            return redirect('supervisor_active_users')
         return super().post(request, *args, **kwargs)
 
 
@@ -1032,8 +1035,9 @@ class StockRequestCollectionCreateView(LoginRequiredMixin, View):
 
         form = self.form_class()
         formset = RequestedItemFormSet()
-        item_quantities = {item.id: item.quantity for item in InventoryItem.objects.all()}
-        names = {item.part_number: item.name for item in InventoryItem.objects.all()}
+        inv_item = InventoryItem.objects.all()
+        item_quantities = {item.id: item.quantity for item in inv_item}
+        names = {item.part_number: item.name for item in inv_item}
 
         return render(request, self.template_name, {'form': form, 'formset': formset, 'item_quantities': item_quantities, 'names': names})
 
@@ -1043,8 +1047,9 @@ class StockRequestCollectionCreateView(LoginRequiredMixin, View):
 
         form = self.form_class(request.POST)
         formset = RequestedItemFormSet(request.POST)
-        item_quantities = {item.id: item.quantity for item in InventoryItem.objects.all()}
-        names = {item.part_number: item.name for item in InventoryItem.objects.all()}
+        inv_item = InventoryItem.objects.all()
+        item_quantities = {item.id: item.quantity for item in inv_item}
+        names = {item.part_number: item.name for item in inv_item}
 
         if not request.user.signature:
             messages.error(request, "User must upload signature before making a request.")
@@ -1060,9 +1065,12 @@ class StockRequestCollectionCreateView(LoginRequiredMixin, View):
 
                 latest_requested_items = {}
                 for subform in formset:
-                    requested_item = subform.save(commit=False)
-                    # Store the most recent form entry for each item
-                    latest_requested_items[requested_item.item.id] = requested_item
+                    if subform:
+                        requested_item = subform.save(commit=False)
+                        # Store the most recent form entry for each item
+
+                        print(subform.is_valid())
+                        latest_requested_items[requested_item.item.id] = requested_item
 
                 # Process only the most recent entry for each item
                 for item_id, requested_item in latest_requested_items.items():
@@ -1100,6 +1108,24 @@ class StockRequestCollectionCreateView(LoginRequiredMixin, View):
             )
 
             messages.success(request, "Your collection request has been submitted.")
+            subject = "Collection Request Made"
+
+            # Generate message content using __str__ method of RequestedItem
+            requested_items_str = "\n".join(str(item) for item in latest_requested_items.values())
+
+            message = (
+                f"A request was made by {request.user} to collect the following items:\n\n"
+                f"{requested_items_str}\n\n"
+                "Please review the request."
+            )
+
+            # Send email
+            send_mail(
+                subject,
+                message,
+                settings.DEFAULT_FROM_EMAIL,
+                [user.email for user in CustomUser.objects.filter(Q(role__iexact='p') | Q(role__iexact='c'))] + [request.user]  # Use 'iexact' instead of 'iequal'
+            )
             return redirect('pending_requests')
         else:
             messages.error(request, f"{form.errors} \n {formset.errors}")
@@ -1547,17 +1573,59 @@ class CheckoutPageView(PersonnelMixin, ListView):
         return context
 
 
+class CollectorPageView(PersonnelMixin, ListView):
+    model = StockCollector
+    template_name = 'inventory/select_collector.html'
+    context_object_name = 'collector_list'
+    paginate_by = 10  # Optional: Use pagination
+
+    def get_queryset(self):
+        queryset = self.model.objects.all()  # Filter by approved status
+        search_query = self.request.GET.get('q')
+
+
+        if search_query:
+            queryset = queryset.filter(Q(name__icontains=search_query)
+                                       | Q(rank__icontains=search_query)
+                                       | Q(service_no__icontains=search_query)
+                                       )
+
+        return queryset
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['collection_request_id'] = self.kwargs.get('item_id')
+        return context
+
+
+
+
 class CheckoutConfirmationView(PersonnelMixin, TemplateView):
     template_name = 'inventory/checkout_confirmation.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        collection_id = self.kwargs.get('pk')
+        collection_request = get_object_or_404(StockCollectionRequest, pk=collection_id)
+
+        context.update({
+            'collection_request': collection_request,
+                        'issued_by': self.request.user
+            # Add any other context data you need
+        })
+
+        return context
 
     def post(self, request, *args, **kwargs):
         collection_id = kwargs.get('pk')
         collection_request = get_object_or_404(StockCollectionRequest, pk=collection_id)
-
-
+        collector = get_object_or_404(StockCollector, pk=request.GET.get('c'))
+        #
+        #
         collection_request.collected = True
         collection_request.collected_date = timezone.now()
         collection_request.personnel = request.user
+        collection_request.collector = collector
         collection_request.save()
 
         for item in collection_request.requested_items.all():
@@ -1602,6 +1670,29 @@ class CollectionPreviewView(LoginRequiredMixin, TemplateView):
         context['supervisor_signature'] = collection_request.supervisor.signature
         context['personnel_signature'] = collection_request.personnel.signature
         return context
+
+
+class AddCollectorView(LoginRequiredMixin, View):
+    # model = InventoryItem
+    form_class = StockCollectorForm
+    # success_url = reverse_lazy('product')
+    template_name = 'inventory/add_collector.html'
+
+    def get(self, request, *args, **kwargs):
+        return render(request, self.template_name, {'form': self.form_class, 'collection_request_id': request.GET.get('for')})
+
+    def post(self, request, *args, **kwargs):
+        form = self.form_class(request.POST)
+
+        if form.is_valid():
+            obj = form.save()  # Don't save to the database yet
+
+            messages.success(request, "Operation Successful!")
+            return redirect(f'{reverse_lazy('checkout_confirm', kwargs={'pk': request.GET.get('for')})}?c={obj.pk}')
+        else:
+            messages.warning(request, "Please correct the errors below.")
+
+        return render(request, self.template_name, {'form': form, 'product_id': id})
 
 
 class BadStockListView(SupervisorPersonnelMixin, ListView):

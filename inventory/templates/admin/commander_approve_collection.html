@@ -116,12 +116,98 @@
 
         <!-- Submit Button -->
         <div class="w-100 d-flex justify-content-between gap-2 py-3 text-center mt-2 mb-2">
-            <button type="submit" name="action" value="approve" class="btn btn-success btn-lg w-100">
-                Approve Request
+
+            <!-- Button to Open the Modal -->
+            <button
+              type="button"
+              class="btn btn-success btn-lg w-100"
+              data-bs-toggle="modal"
+              data-bs-target="#myModal"
+            >
+               Approve Request
             </button>
-            <button type="submit" name="action" value="reject" class="btn btn-danger btn-lg w-100">
-                Decline Request
-            </button>            
+
+            <!-- The Bootstrap Modal -->
+            <div class="modal fade" id="myModal" tabindex="-1" aria-hidden="true">
+              <div class="modal-dialog">
+                <div class="modal-content">
+                  <!-- Modal Header -->
+                  <div class="modal-header">
+                    <h5 class="modal-title">Confirm Action</h5>
+                    <button
+                      type="button"
+                      class="btn-close"
+                      data-bs-dismiss="modal"
+                      aria-label="Close"
+                    ></button>
+                  </div>
+
+                  <!-- Modal Body -->
+                  <div class="modal-body">
+                    <p>Are you sure you want to proceed?</p>
+                  </div>
+
+                  <!-- Modal Footer -->
+                  <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                      Cancel
+                    </button>
+                    <button type="submit" name="action" value="approve" class="btn btn-danger">Confirm</button>
+
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Button to Open the Modal -->
+            <button
+              type="button"
+              class="btn btn-danger btn-lg w-100"
+              data-bs-toggle="modal"
+              data-bs-target="#myModal2"
+            >
+               Decline Request
+            </button>
+
+            <!-- The Bootstrap Modal -->
+            <div class="modal fade" id="myModal2" tabindex="-1" aria-hidden="true">
+              <div class="modal-dialog">
+                <div class="modal-content">
+                  <!-- Modal Header -->
+                  <div class="modal-header">
+                    <h5 class="modal-title">Confirm Action</h5>
+                    <button
+                      type="button"
+                      class="btn-close"
+                      data-bs-dismiss="modal"
+                      aria-label="Close"
+                    ></button>
+                  </div>
+
+                  <!-- Modal Body -->
+                  <div class="modal-body">
+                    <p>Are you sure you want to proceed?</p>
+                  </div>
+
+                  <!-- Modal Footer -->
+                  <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                      Cancel
+                    </button>
+                    <button type="submit" name="action" value="reject" class="btn btn-danger">Confirm</button>
+
+                  </div>
+                </div>
+              </div>
+            </div>
+
+
+
+
+
+
+
+
         </div>
     </form>
 </div>

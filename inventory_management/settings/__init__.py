@@ -201,6 +201,8 @@ CELERY_BEAT_SCHEDULE = {
 ENV = os.getenv('ENV')
 
 if ENV == 'development':
+    print('In development mode')
     from .development import *
 elif ENV == 'production':
+    print('In production mode')
     from .production import *

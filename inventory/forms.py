@@ -1,7 +1,7 @@
 from django import forms
 from django.forms import inlineformset_factory
 # from django.contrib.auth.models import User
-from .models import Category, InventoryItem, InventoryStock, StockCollectionRequest, RequestedItem
+from .models import Category, InventoryItem, InventoryStock, StockCollectionRequest, RequestedItem, StockCollector
 from django.contrib.auth.forms import UserCreationForm, UserChangeForm
 from .models import CustomUser
 
@@ -70,7 +70,7 @@ class InventoryItemForm(forms.ModelForm):
     category = forms.ModelChoiceField(queryset=Category.objects.all(), initial=0)
     class Meta:
         model = InventoryItem
-        fields = ['name', 'item_image', 'category', 'part_number']
+        fields = ['name', 'item_image', 'category', 'part_number', 'limit']
         labels = {
             'name': 'Designation'
         }
@@ -111,6 +111,15 @@ class StockCollectionRequestForm(forms.ModelForm):
             'reason': forms.Textarea(attrs={'rows': 3}),
         }
 
+
+class StockCollectorForm(forms.ModelForm):
+
+    class Meta:
+        model = StockCollector
+        fields = ['name', 'rank', 'service_no']
+
+
+
 # Requested item form
 class RequestedItemForm(forms.ModelForm):
     class Meta:
@@ -120,6 +129,8 @@ class RequestedItemForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         is_commander = kwargs.pop('is_commander', False)
         super().__init__(*args, **kwargs)
+
+        self.empty_permitted = False
         
         self.fields['item'].label_from_instance = lambda obj: f"{obj.part_number}"
         

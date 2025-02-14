@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% block css %}
+<style>
+.item-image {
+    width: 4rem;
+    height: 3.5rem;
+}
+
+.dropdown-item.active a {
+	color: white;
+}
+</style>
+{% endblock css %}
+{% block content %}
+	{% if messages %}
+		<div class="row mt-3">
+			{% for message in messages %}
+				{% if message.tags == 'error' %}
+					<div class="col-md-10 col-12 mx-auto alert alert-danger">
+						{{ message }}
+					</div>
+				{% else %}
+					<div class="col-md-10 col-12 mx-auto alert alert-success">
+						{{ message }}
+					</div>
+				{% endif %}
+			{% endfor %}
+		</div>
+	{% endif %}
+	<div class="row w-100 p-0 m-0">
+		<!-- This portion was altered by Ayomide Atoro -->
+		<div class="col-md-12 col-12 mx-auto mt-5">
+			<div class="row justify-content-between flex-wrap">
+				<div class="col-8">
+					<div class="row w-100">
+						<form method="GET" action="{% url 'inventory' %}" class="col-lg-9 col-8 form-inline d-flex gap-3">
+							<div class="form-group"></div>
+							<input type="text" name="q" class="form-control mr-2 shadow-lg border border-success" placeholder="Search for items">
+							<button type="submit" class="btn btn-success">Search</button>
+						</form>
+
+					</div>
+
+				</div>
+				<div class="d-flex justify-content-end">
+                	<a href="{% url 'add-collector' %}?for={{ collection_request_id }}" class="btn btn-success fw-bold fs-4 shadow-lg py-0 px-4">+</a>
+				</div>
+
+			</div>
+
+			<table class="table table-hover table-striped mt-5">
+				<thead>
+					<tr>
+						<th class="text-center align-middle" scope="col">ID</th>
+						<th class="text-center align-middle" scope="col">Name</th>
+						<th class="text-center align-middle" scope="col">Rank</th>
+						<th class="text-center align-middle" scope="col">Service Number</th>
+<!--						<th class="text-center align-middle" scope="col">Category</th>-->
+						<!-- This line was added by Ayomide Atoro -->
+						<!-- <th scope="col">Part number</th>
+						<th scope="col">SN number</th>  -->
+						<th scope="col"></th>
+					</tr>
+				</thead>
+				<tbody>
+					{% if collector_list|length == 0 %}
+					<tr>
+						<th class="text-center align-middle" scope="row">-</th>
+						<td class="text-center align-middle">-</td>
+						<td class="text-center align-middle">-</td>
+						<td class="text-center align-middle">-</td>
+					</tr>
+					{% endif %}
+
+					{% for item in collector_list %}
+					<tr>
+						<th scope="row" class="text-center align-middle">{{ forloop.counter }}</th>
+
+						<td class="text-center align-middle">{{ item.name }}</td>
+						<td class="text-center align-middle">{{ item.rank }}</td>
+                        <td class="text-center align-middle">{{ item.service_no}}</td>
+
+						<td class="text-center align-middle"><a href="{% url 'checkout_confirm' pk=collection_request_id %}?c={{ item.id }}" class="btn btn-outline-primary">Select</a></td>
+						<!-- This next line was Added by Ayomide Atoro -->
+						<!--  -->
+						{% comment %} <td><a href="{% url 'delete-item' item.id %}" class="btn btn-secondary">Delete</a></td> {% endcomment %}
+					</tr>
+					{% empty %}
+            			<p class="px-3 py-4 fw-bold">No items found.</p>
+					{% endfor %}
+				</tbody>
+			</table>
+			<!-- Pagination -->
+			{% include 'pagination.html' %}
+		</div>
+	</div>
+{% endblock content %}

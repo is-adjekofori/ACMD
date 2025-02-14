@@ -1,10 +1,14 @@
 from django.db import models
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.utils.translation import gettext_lazy as _
-# from django.contrib.auth.models import User
 from django.conf import settings
 from django.utils import timezone
 from dateutil.relativedelta import relativedelta
+from django.core.mail import send_mail
+
+
+# TODO: And service number to user model
+
 
 class CustomUserManager(BaseUserManager):
     def create_user(self, email, password=None, **extra_fields):
@@ -78,6 +82,7 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
         choices=RoleChoices.choices,
         default=RoleChoices.REGULAR,
     )
+    # service_no =models.CharField(max_length=50, unique=True)
     date_joined = models.DateTimeField(default=timezone.now)
     approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='approved_users')
 
@@ -134,6 +139,7 @@ class InventoryItem(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=False)
+    limit = models.PositiveIntegerField(default=0)
 
     def calculate_stock_quantity(self):
         """
@@ -150,9 +156,24 @@ class InventoryItem(models.Model):
             self.save()
         return quantity
 
+    def save(self, *args, **kwargs):
+        if self.quantity < self.limit:
+            # send email
+            subject = f"Low Stock Alert: {self.name}"
+            message = (
+                f"Dear {self.user.get_full_name()},\n\n"
+                f"The stock for '{self.name}' has fallen below the set limit ({self.limit}).\n"
+                f"Current quantity: {self.quantity}.\n"
+                f"Please restock as soon as possible.\n\n"
+                f"Best regards,\nInventory Management System"
+            )
+            send_mail(subject, message, settings.DEFAULT_FROM_EMAIL, [user.email for user in CustomUser.objects.filter(role__iequal='p')] + [self.user.email])
+        return super().save(*args, **kwargs)
+
+
     def __str__(self):
         return self.name
-      
+
 
 class InventoryStock(models.Model):
     GOOD = 'G'
@@ -235,6 +256,7 @@ class StockCollectionRequest(models.Model):
     request_date = models.DateTimeField(auto_now_add=True)
     status = models.CharField(max_length=1, choices=STATUS_CHOICES, default=PENDING)
     collected = models.BooleanField(default=False)
+    collector = models.ForeignKey('StockCollector', on_delete=models.PROTECT, related_name='collected', blank=True, null=True)
     collected_date = models.DateTimeField(null=True, blank=True)
     approval_date = models.DateTimeField(null=True, blank=True)
     reason = models.TextField(null=True, blank=True)
@@ -255,6 +277,21 @@ class StockCollectionRequest(models.Model):
     def __str__(self):
         return f"Request ID: {self.id} by {self.user.email} - Status: {self.get_status_display()}"
 
+
+class StockCollector(models.Model):
+    name = models.CharField(max_length=50)
+    rank = models.CharField(
+        max_length=4,
+        choices=RankChoices.choices,
+        default=RankChoices.CIVILIAN,
+    )
+    service_no = models.CharField(max_length=50, unique=True)
+
+    def __str__(self):
+        return f'{self.rank} {self.name}'
+
+
+
 class RequestedItem(models.Model):
     collection_request = models.ForeignKey(StockCollectionRequest, related_name='requested_items', on_delete=models.CASCADE)
     item = models.ForeignKey('InventoryItem', on_delete=models.CASCADE)
@@ -265,7 +302,7 @@ class RequestedItem(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
-        return f"{self.requested_quantity} of {self.item.name} for Request ID {self.collection_request.id}"
+        return f"{self.requested_quantity} of {self.item.name} with Request ID {self.collection_request.id}"
     
 
 
@@ -286,3 +323,4 @@ class AuditLog(models.Model):
 
     def __str__(self):
         return f'{self.user} performed {self.action} on {self.item} at {self.timestamp}'
+

@@ -36,7 +36,50 @@
 		<form method="post">
 			{% csrf_token %}
 			{{ form|crispy }}
-			<button class="btn btn-success w-100 my-4">Submit</button>
+
+			<!-- Button to Open the Modal -->
+			<button
+			  type="button"
+			  class="btn btn-success w-100 my-4"
+			  data-bs-toggle="modal"
+			  data-bs-target="#myModal"
+			>
+			  Submit
+			</button>
+
+			<!-- The Bootstrap Modal -->
+			<div class="modal fade" id="myModal" tabindex="-1" aria-hidden="true">
+			  <div class="modal-dialog">
+				<div class="modal-content">
+				  <!-- Modal Header -->
+				  <div class="modal-header">
+					<h5 class="modal-title">Confirm Action</h5>
+					<button
+					  type="button"
+					  class="btn-close"
+					  data-bs-dismiss="modal"
+					  aria-label="Close"
+					></button>
+				  </div>
+
+				  <!-- Modal Body -->
+				  <div class="modal-body">
+					<p>Are you sure you want to proceed?</p>
+				  </div>
+
+				  <!-- Modal Footer -->
+				  <div class="modal-footer">
+					<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+					  Cancel
+					</button>
+					<button type="submit" class="btn btn-danger">Confirm</button>
+				  </div>
+				</div>
+			  </div>
+			</div>
+
+
+
 		</form>
 	</div>
 </div>

@@ -85,7 +85,7 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
     objects = CustomUserManager()
 
     USERNAME_FIELD = 'email'
-    REQUIRED_FIELDS = ['first_name', 'last_name', 'rank', 'role']
+    REQUIRED_FIELDS = ['first_name', 'last_name', 'rank', 'role', 'service_no']
 
     def get_profile_image_url(self):
         if self.profile_image:

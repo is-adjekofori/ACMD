@@ -1,13 +1,8 @@
 from django.contrib import admin
 from django.urls import path
 from .views import (
-    VerifyEmailView,
-    PasswordResetRequestView,
-    ResetPasswordView,
-    ResendOTPView,
     Index,
     AdminDashBoard,
-    SignUpView,
     Inventory,
     ListInventoryItems,
     InventoryItemCreateOrUpdate,
@@ -15,14 +10,10 @@ from .views import (
     InventoryItemDetailView,
     InventoryStockCreateOrUpdateView,
     InventoryStockDetailView,
-    InventoryStockDeleteView,
     ExpiringByDateListView,
     ExpiringByWarrantyListView,
-    CustomLoginView,
-    UpdateProfileView,
     SupervisorActiveUsersView,
     SupervisorAddUser,
-    # PendingUsersUpdateView,
     ActiveUsersUpdateView,
     SupervisorUserDetailView,
     StockRequestCollectionCreateView,
@@ -56,14 +47,6 @@ from django.contrib.auth import views as auth_views
 urlpatterns = [
     path('', Index.as_view(), name='index'),
     path('dashboard/admin/', AdminDashBoard.as_view(), name='admin-dashboard'),
-    path('signup/', SignUpView.as_view(), name='signup'),
-    path('login/', CustomLoginView.as_view(), name='login'),
-    path('logout/', views.logout, name='logout'),
-    path('verify-email/', VerifyEmailView.as_view(), name='verify_email'),
-    path('resend-otp/', ResendOTPView.as_view(), name='resend_otp'),
-    path('password-reset/', PasswordResetRequestView.as_view(), name='password_reset_request'),
-    path('reset-password/<int:user_id>/<str:token>/', ResetPasswordView.as_view(), name='reset_password'),
-
 
     path('inventory/', Inventory.as_view(), name='inventory'),
     path('product/', ListInventoryItems.as_view(), name='product'),
@@ -79,12 +62,9 @@ urlpatterns = [
     path('inventory/expiring-stocks/warranty/', ExpiringByWarrantyListView.as_view(), name='expiring_warranty'),
 
 
-    path('dashboard/profile/update/', UpdateProfileView.as_view(), name='update_profile'),
     path('supervisor/active-users/', SupervisorActiveUsersView.as_view(), name='supervisor_active_users'),
     path('supervisor/add-user/', SupervisorAddUser.as_view(), name='supervisor_pending_users'),
-    # path('supervisor/pending-users/<int:pk>/', SupervisorPendingUsersView.as_view(), name='supervisor_pending_actions'),
     path('supervisor/active-users/<int:pk>/', SupervisorUserDetailView.as_view(), name='supervisor_user_detail'),
-    # path('supervisor/pending-users/<int:pk>/update/', PendingUsersUpdateView.as_view(), name='pending_user_update'),
     path('supervisor/active-users/<int:pk>/update/', ActiveUsersUpdateView.as_view(), name='active_user_update'),
 
 

@@ -8,7 +8,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from .forms import CustomUserCreationForm, InventoryItemForm, ProfileImageForm, InventoryStockForm, CustomLoginForm, \
     StockCollectionRequestForm, ProfileForm, CustomUserUpdateForm, CommanderRequestedItemForm, RequestedItemFormSet, \
     StockCollectorForm
-from .models import InventoryItem, Category, InventoryStock, CustomUser, StockCollectionRequest, AuditLog, \
+from .models import InventoryItem, Category, InventoryStock, StockCollectionRequest, AuditLog, \
     RequestedItem, ShelfLocation, StockCollector
 from inventory_management.settings import LOW_QUANTITY
 from .permission import SupervisorMixin, SupervisorPersonnelMixin, PersonnelMixin, StaffMixin, AdminMixin
@@ -31,8 +31,10 @@ from django.contrib.sites.shortcuts import get_current_site
 from django.conf import settings
 from datetime import datetime
 import json
-from django.core.exceptions import ValidationError
+from django.contrib.auth import get_user_model
 
+
+CustomUser = get_user_model()
 
 STAFF_ROLES = ['p', 's', 'c']
 def get_changes(original_data, updated_data):

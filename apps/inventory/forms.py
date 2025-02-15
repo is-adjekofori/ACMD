@@ -1,10 +1,10 @@
 from django import forms
 from django.forms import inlineformset_factory
-# from django.contrib.auth.models import User
 from .models import Category, InventoryItem, InventoryStock, StockCollectionRequest, RequestedItem, StockCollector
 from django.contrib.auth.forms import UserCreationForm, UserChangeForm
-from .models import CustomUser
+from django.contrib.auth import get_user_model
 
+CustomUser = get_user_model()
 
 class CustomLoginForm(forms.Form):
     email = forms.EmailField(
@@ -17,48 +17,50 @@ class CustomLoginForm(forms.Form):
 
 
 class CustomUserCreationForm(UserCreationForm):
-	usable_password = None
-	class Meta:
-		model = CustomUser
-		fields = ('email', 'first_name', 'last_name', 'rank', 'password1', 'password2')
-
+	# usable_password = None
+	# class Meta:
+	# 	model = CustomUser
+	# 	fields = ('email', 'first_name', 'last_name', 'rank', 'password1', 'password2')
+    pass
 class CustomUserChangeForm(UserChangeForm):
-    class Meta:
-        model = CustomUser
-        fields = ('email', 'first_name', 'last_name', 'rank')
-        
+    # class Meta:
+    #     model = CustomUser
+    #     fields = ('email', 'first_name', 'last_name', 'rank')
+    pass
 
 class CustomUserUpdateForm(forms.ModelForm):
-    class Meta:
-        model = CustomUser
-        fields = ['email', 'first_name', 'last_name', 'rank', 'is_active']
-        labels = {
-            'is_active': 'Verified',
-        }
-
+    # class Meta:
+    #     model = CustomUser
+    #     fields = ['email', 'first_name', 'last_name', 'rank', 'is_active']
+    #     labels = {
+    #         'is_active': 'Verified',
+    #     }
+    pass
 
 class ProfileImageForm(forms.ModelForm):
-    class Meta:
-        model = CustomUser
-        fields = ['profile_image']
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields['profile_image'].widget = forms.FileInput(attrs={
-            'type': 'file',
-            'id': 'fileInput',
-            'style': 'display:none;',
-        })
+    # class Meta:
+    #     model = CustomUser
+    #     fields = ['profile_image']
+    #
+    # def __init__(self, *args, **kwargs):
+    #     super().__init__(*args, **kwargs)
+    #     self.fields['profile_image'].widget = forms.FileInput(attrs={
+    #         'type': 'file',
+    #         'id': 'fileInput',
+    #         'style': 'display:none;',
+    #     })
+    pass
 
 
 class ProfileForm(forms.ModelForm):
-    class Meta:
-        model = CustomUser
-        fields = ['email', 'profile_image', 'signature']
-        widgets = {
-            'profile_image': forms.ClearableFileInput(attrs={'type': 'file'}),
-            'signature': forms.ClearableFileInput(attrs={'type': 'file'}),
-        }
+    # class Meta:
+    #     model = CustomUser
+    #     fields = ['email', 'profile_image', 'signature']
+    #     widgets = {
+    #         'profile_image': forms.ClearableFileInput(attrs={'type': 'file'}),
+    #         'signature': forms.ClearableFileInput(attrs={'type': 'file'}),
+    #     }
+    pass
 # class UserRegisterForm(UserCreationForm):
 # 	email = forms.EmailField()
 

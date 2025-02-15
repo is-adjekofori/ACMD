@@ -38,12 +38,14 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'inventory',
     'django_otp',
     'django_otp.plugins.otp_email',
     'crispy_forms',
     'crispy_bootstrap5',
     'django_celery_beat',
+] + [
+    'apps.inventory',
+    'apps.user'
 ]
 
 
@@ -71,17 +73,17 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
-                'inventory.context_processors.pending_user_count',
-                'inventory.context_processors.pending_requests_count',
-                'inventory.context_processors.staff_roles',
-                'inventory.context_processors.check_profile',
-                'inventory.context_processors.bad_stocks',
+                'apps.inventory.context_processors.pending_user_count',
+                'apps.inventory.context_processors.pending_requests_count',
+                'apps.inventory.context_processors.staff_roles',
+                'apps.inventory.context_processors.check_profile',
+                'apps.inventory.context_processors.bad_stocks',
             ],
         },
     },
 ]
 
-AUTH_USER_MODEL = 'inventory.CustomUser'
+AUTH_USER_MODEL = 'user.CustomUser'
 
 WSGI_APPLICATION = 'inventory_management.wsgi.application'
 
@@ -189,7 +191,7 @@ from datetime import timedelta
 
 CELERY_BEAT_SCHEDULE = {
     'update-expired-stocks-every-day': {
-        'task': 'inventory.tasks.update_expired_stocks',
+        'task': 'apps.inventory.tasks.update_expired_stocks',
         # 'schedule': timedelta(minutes=2)
         'schedule': crontab(hour=0, minute=0),  # Runs daily at midnight
     },

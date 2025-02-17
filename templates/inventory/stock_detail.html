@@ -21,7 +21,7 @@
                             <span class="badge bg-danger">Bad</span>
                         {% endif %}
                     </p>
-                    {% if request.user.role.lower in INVENTORY_ROLES %}
+                    {% if request.user.role in INVENTORY_ROLES %}
                         <p><strong>Shelf Location:</strong> {{ stock.shelf_location }}</p>
                     {% endif %}
                     <p><strong>Warranty (months):</strong> {{ stock.warranty|default:"N/A" }}</p>
@@ -75,7 +75,7 @@
 
         <!-- Buttons for Update and Delete -->
         <div class="card-footer text-center">
-            {% if not object.collected and request.user.role.lower in INVENTORY_ROLES %}
+            {% if not object.collected and request.user.role in INVENTORY_ROLES %}
                 <a href="{% url 'update-stock' stock.item.id stock.id %}" class="btn btn-success">Update Stock</a>
             {% endif %}
             <a href="{% url 'product-detail' stock.item.id %}" class="btn btn-secondary">Back to Item</a>

@@ -20,7 +20,6 @@ from django.urls import reverse_lazy
 
 CustomUser = get_user_model()
 
-STAFF_ROLES = ['p', 's', 'c']
 
 
 def get_changes(original_data, updated_data):
@@ -119,7 +118,7 @@ class SignUpView(View):
 
             messages.success(request, "Account created. Check your email for the verification OTP.")
             if request.GET.get('fr') == 'sp':
-                return redirect(reverse("verify_email"), fr='sp')
+                return redirect(f'{reverse("verify_email")}?fr=sp')
             return redirect('verify_email')
 
         return render(request, 'user/signup.html', {'form': form, 'action': "Sign Up"})
@@ -137,12 +136,12 @@ class VerifyEmailView(View):
         if str(entered_otp) == session_otp:
             user = CustomUser.objects.get(id=user_id)
             user.email_verified = True  # Mark email as verified
-            user.save()
-
             messages.success(request, "Email verified successfully. You can now log in.")
-
-            if request.GET.get("fr") == "sp":
+            if request.GET.get('fr') == 'sp':
+                user.is_active = True
+                user.save()
                 return redirect('active_user_update', pk=user.pk)
+            user.save()
             return redirect('login')
         else:
             messages.error(request, "Invalid OTP. Please try again.")

@@ -33,7 +33,7 @@
             <td>{{ user.get_rank_display }}</td>
             <td>{{ user.is_active|yesno:"Active,Inactive" }}</td>
             <td class="d-flex justify-content-center gap-2">
-                {% if request.user.role.lower in INVENTORY_ROLES %}
+                {% if request.user.role in INVENTORY_ROLES %}
                   <a href="{% url 'active_user_update' user.id %}" class="btn btn-success btn-md">Update</a>
                 {% endif %}
                 <a href="{% url 'supervisor_user_detail' user.id %}" class="btn btn-md btn-primary">Details</a>

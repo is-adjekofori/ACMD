@@ -1,39 +1,27 @@
 from django.db import models
-from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
+from django.contrib.auth import get_user_model
 from django.conf import settings
 from django.utils import timezone
 from dateutil.relativedelta import relativedelta
 from django.core.mail import send_mail
-from apps.user.models import RankChoices
-
-
-# TODO: And service number to user model
-
-
-
-# class CustomUser(AbstractBaseUser, PermissionsMixin):
-#     email = models.EmailField(unique=True)
-#     USERNAME_FIELD = 'email'
-#     # REQUIRED_FIELDS = ['first_name', 'last_name', 'rank', 'role']
-
+from django.core.exceptions import ValidationError
+from utils.choices import RankChoices
 
 class Category(models.Model):
-	name = models.CharField(max_length=200)
+    name = models.CharField(max_length=200)
 
-	class Meta:
-		verbose_name_plural = 'categories'
+    class Meta:
+        verbose_name_plural = 'categories'
 
-	def __str__(self):
-		return self.name
+    def __str__(self):
+        return self.name
 
 
 class ShelfLocation(models.Model):
-	name = models.CharField(max_length=200)
+    name = models.CharField(max_length=200)
 
-	def __str__(self):
-		return self.name
-
-# Added by me
+    def __str__(self):
+        return self.name
 
 
 class InventoryItem(models.Model):
@@ -73,7 +61,7 @@ class InventoryItem(models.Model):
                 f"Please restock as soon as possible.\n\n"
                 f"Best regards,\nInventory Management System"
             )
-            send_mail(subject, message, settings.DEFAULT_FROM_EMAIL, [user.email for user in CustomUser.objects.filter(role__iequal='p')] + [self.user.email])
+            send_mail(subject, message, settings.DEFAULT_FROM_EMAIL, [user.email for user in get_user_model().objects.filter(role__iequal='p')] + [self.user.email])
         return super().save(*args, **kwargs)
 
 
@@ -142,7 +130,6 @@ class InventoryStock(models.Model):
     def __str__(self):
         return f"{self.serial_number} "
 
-      
 
 class StockCollectionRequest(models.Model):
     PENDING = 'P'
@@ -166,7 +153,8 @@ class StockCollectionRequest(models.Model):
     collected_date = models.DateTimeField(null=True, blank=True)
     approval_date = models.DateTimeField(null=True, blank=True)
     reason = models.TextField(null=True, blank=True)
-
+    is_verified = models.BooleanField(default=False)
+    work_order = models.ForeignKey('WorkOrder', on_delete=models.PROTECT, null=True, blank=True, related_name='collection_request')
     commander_approval_date = models.DateTimeField(null=True, blank=True)
 
     
@@ -182,6 +170,11 @@ class StockCollectionRequest(models.Model):
 
     def __str__(self):
         return f"Request ID: {self.id} by {self.user.email} - Status: {self.get_status_display()}"
+    
+    
+    def clean(self):
+        if self.is_verified and not self.work_order:
+            ValidationError("Verified request must belong to a work order")
 
 
 class StockCollector(models.Model):
@@ -197,7 +190,6 @@ class StockCollector(models.Model):
         return f'{self.rank} {self.name}'
 
 
-
 class RequestedItem(models.Model):
     collection_request = models.ForeignKey(StockCollectionRequest, related_name='requested_items', on_delete=models.CASCADE)
     item = models.ForeignKey('InventoryItem', on_delete=models.CASCADE)
@@ -210,7 +202,14 @@ class RequestedItem(models.Model):
     def __str__(self):
         return f"{self.requested_quantity} of {self.item.name} with Request ID {self.collection_request.id}"
     
-
+    
+class WorkOrder(models.Model):
+    purpose = models.CharField(max_length=100)
+    description = models.TextField(null=True, blank=True)
+    
+    created_at = models.DateTimeField(auto_now_add=True)
+    is_active = models.BooleanField(default=True)
+    
 
 class AuditLog(models.Model):
     ACTION_CHOICES = [

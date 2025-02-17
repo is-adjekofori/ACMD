@@ -57,7 +57,8 @@ class InventoryStockForm(forms.ModelForm):
 class StockCollectionRequestForm(forms.ModelForm):
     class Meta:
         model = StockCollectionRequest
-        fields = ['reason']  # Include other main fields if necessary
+        fields = ['reason', 'work_order']  # Include other main fields if necessary
+        
         widgets = {
             'reason': forms.Textarea(attrs={'rows': 3}),
         }

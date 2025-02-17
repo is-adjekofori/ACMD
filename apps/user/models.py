@@ -1,7 +1,7 @@
 from django.db import models
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.utils.translation import gettext_lazy as _
-from django.conf import settings
+from utils import choices
 from django.utils import timezone
 
 
@@ -31,33 +31,9 @@ class CustomUserManager(BaseUserManager):
         return self.create_user(email, password, **extra_fields)
 
 
-class RankChoices(models.TextChoices):
-    AIR_VICE_MARSHAL = 'AVM', _('Air Vice Marshal')
-    AIR_COMMODORE = 'AC', _('Air Commodore')
-    GROUP_CAPTAIN = 'GC', _('Group Captain')
-    WING_COMMANDER = 'WC', _('Wing Commander')
-    SQUADRON_LEADER = 'SL', _('Squadron Leader')
-    FLIGHT_LIEUTENANT = 'FL', _('Flight Lieutenant')
-    FLYING_OFFICER = 'FO', _('Flying Officer')
-    PILOT_OFFICER = 'PO', _('Pilot Officer')
-    AIR_WARRANT_OFFICER = 'AWO', _('Air Warrant Officer')
-    MASTER_WARRANT_OFFICER = 'MWO', _('Master Warrant Officer')
-    WARRANT_OFFICER = 'WO', _('Warrant Officer')
-    FLIGHT_SERGEANT = 'FS', _('Flight Sergeant')
-    SERGEANT = 'SGT', _('Sergeant')
-    CORPORAL = 'CPL', _('Corporal')
-    LANCE_CORPORAL = 'LCPL', _('Lance Corporal')
-    ACM_ACW = 'ACM', _('ACM/ACW')
-    CIVILIAN = 'CIV', _('Civilian')
-
 
 class CustomUser(AbstractBaseUser, PermissionsMixin):
-    class RoleChoices(models.TextChoices):
-        COMMANDER = 'C', _('Commander')
-        SUPERVISOR = 'S', _('CO 27MSW')
-        PERSONNEL = 'P', _('Personnel')
-        REGULAR = 'R', _('Regular')
-
+    
     email = models.EmailField(unique=True)
     email_verified = models.BooleanField(default=False)
     first_name = models.CharField(max_length=30)
@@ -69,13 +45,13 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
     deleted = models.BooleanField(default=False)
     rank = models.CharField(
         max_length=4,
-        choices=RankChoices.choices,
-        default=RankChoices.CIVILIAN,
+        choices=choices.RankChoices.choices,
+        default=choices.RankChoices.CIVILIAN,
     )
     role = models.CharField(
-        max_length=1,
-        choices=RoleChoices.choices,
-        default=RoleChoices.REGULAR,
+        max_length=3,
+        choices=choices.RoleChoices.choices,
+        default=choices.RoleChoices.DTO,
     )
     service_no =models.CharField(max_length=50, unique=True)
     date_joined = models.DateTimeField(default=timezone.now)

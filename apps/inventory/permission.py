@@ -2,8 +2,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import HttpResponseForbidden
 from django.contrib.auth.mixins import UserPassesTestMixin
 
-
-
+from utils.choices import RoleChoices
 
 
 class AdminMixin(LoginRequiredMixin, UserPassesTestMixin):
@@ -12,7 +11,7 @@ class AdminMixin(LoginRequiredMixin, UserPassesTestMixin):
     """
     
     def test_func(self):
-        return self.request.user.role.lower() == 's' or self.request.user.role.lower() == 'c'
+        return self.request.user.role == RoleChoices.CO or self.request.user.role == RoleChoices.COMMANDER
 
     def handle_no_permission(self):
         # Return a 403 Forbidden response if the permission check fails
@@ -27,7 +26,7 @@ class StaffMixin(LoginRequiredMixin, UserPassesTestMixin):
     
     def test_func(self):
         # Allow access if the user is an admin
-        return self.request.user.role.lower() == 's' or self.request.user.role.lower() == 'p' or self.request.user.role.lower() == 'c'
+        return self.request.user.role == RoleChoices.CO or self.request.user.role == RoleChoices.INVENTORY_MANAGER or self.request.user.role == RoleChoices.COMMANDER
 
     def handle_no_permission(self):
         # Return a 403 Forbidden response if the permission check fails
@@ -41,7 +40,7 @@ class SupervisorMixin(LoginRequiredMixin, UserPassesTestMixin):
     
     def test_func(self):
         # Allow access if the user is an admin
-        return self.request.user.role.lower() == 's'
+        return self.request.user.role == RoleChoices.CO
 
     def handle_no_permission(self):
         # Return a 403 Forbidden response if the permission check fails
@@ -55,7 +54,7 @@ class SupervisorPersonnelMixin(LoginRequiredMixin, UserPassesTestMixin):
     
     def test_func(self):
         # Allow access if the user is an admin
-        return self.request.user.role.lower() == 's' or self.request.user.role.lower() == 'p'
+        return self.request.user.role == RoleChoices.CO or self.request.user.role == RoleChoices.INVENTORY_MANAGER
 
     def handle_no_permission(self):
         # Return a 403 Forbidden response if the permission check fails
@@ -67,7 +66,7 @@ class PersonnelMixin(LoginRequiredMixin, UserPassesTestMixin):
     Mixin to restrict access to personnel role users.
     """
     def test_func(self):
-        return self.request.user.role.lower() == 'p'
+        return self.request.user.role == RoleChoices.INVENTORY_MANAGER
 
     def handle_no_permission(self):
         # Return a 403 Forbidden response if the permission check fails

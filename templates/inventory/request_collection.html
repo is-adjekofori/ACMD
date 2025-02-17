@@ -28,6 +28,15 @@
         {% endfor %}
       </div>
       {% endif %}
+
+      <label for="id_work_order" class="form-label">Select a Work Order</label>
+      {{ form.work_order|add_class:"form-control" }} {% if form.work_order.errors %}
+      <div class="invalid-feedback">
+        {% for error in form.work_order.errors %}
+        <p>{{ error }}</p>
+        {% endfor %}
+      </div>
+      {% endif %}
     </div>
 
     <!-- Requested Items Formset -->

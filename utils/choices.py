@@ -1,0 +1,31 @@
+from django.db import models
+from django.utils.translation import gettext_lazy as _
+
+
+class RoleChoices(models.TextChoices):
+	COMMANDER = 'COM', _('Commander')
+	CO = 'CO', _('CO 27MSW')
+	INVENTORY_MANAGER = 'IM', _('Inventory Manager')
+	ECO = 'ECO', _('ECO')
+	DTO = 'DTO', _('Department User')
+	
+	
+class RankChoices(models.TextChoices):
+	AIR_VICE_MARSHAL = 'AVM', _('Air Vice Marshal')
+	AIR_COMMODORE = 'AC', _('Air Commodore')
+	GROUP_CAPTAIN = 'GC', _('Group Captain')
+	WING_COMMANDER = 'WC', _('Wing Commander')
+	SQUADRON_LEADER = 'SL', _('Squadron Leader')
+	FLIGHT_LIEUTENANT = 'FL', _('Flight Lieutenant')
+	FLYING_OFFICER = 'FO', _('Flying Officer')
+	PILOT_OFFICER = 'PO', _('Pilot Officer')
+	AIR_WARRANT_OFFICER = 'AWO', _('Air Warrant Officer')
+	MASTER_WARRANT_OFFICER = 'MWO', _('Master Warrant Officer')
+	WARRANT_OFFICER = 'WO', _('Warrant Officer')
+	FLIGHT_SERGEANT = 'FS', _('Flight Sergeant')
+	SERGEANT = 'SGT', _('Sergeant')
+	CORPORAL = 'CPL', _('Corporal')
+	LANCE_CORPORAL = 'LCPL', _('Lance Corporal')
+	ACM_ACW = 'ACM', _('ACM/ACW')
+	CIVILIAN = 'CIV', _('Civilian')
+	

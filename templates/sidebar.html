@@ -11,7 +11,7 @@
                     <a class="nav-link" href="{% url 'category-list' %}">Category</a>
                 </li>
 
-                {% if request.user.role.lower in INVENTORY_ROLES %}
+                {% if request.user.role in INVENTORY_ROLES %}
                     <li class="nav-item {% if 'location/' in request.path %}active text-white bg-success{% endif %}">
                         <a class="nav-link" href="{% url 'location-list' %}">Shelf Locations</a>
                     </li>
@@ -23,12 +23,13 @@
                 <li class="nav-item text-success {% if '/inventory' in request.path %}active text-white bg-success{% endif %}">
                     <a class="nav-link " href="{% url 'inventory' %}">Inventory</a>
                 </li>
-                {% if request.user.role.lower in ADMIN_ROLES %}
+                {% if request.user.role in ADMIN_ROLES %}
                     <li class="nav-item text-success {% if 'supervisor/active-users/' in request.path %}active text-white bg-success{% endif %}">
                         <a class="nav-link " href="{% url 'supervisor_active_users' %}">Users</a>
                     </li>
                 {% endif %}
-                {% if request.user.role.lower == 's' %}
+                {% if request.user.role == CO %}
+
                     <li class="nav-item text-success position-relative {% if 'supervisor/add-user/' in request.path %}active text-white bg-success{% endif %}">
                         <a class="nav-link" href="{% url 'supervisor_pending_users' %}">Add users</a>
                     </li>
@@ -39,7 +40,7 @@
             <li class="nav-item text-success position-relative  {% if 'approved-requests/' in request.path %}active text-white bg-success{% endif %}">
                     <a class="nav-link" href="{% url 'approved_requests' %}">Completed Requests</a>
                 </li>
-                {% if request.user.role.lower == 'p' %}
+                {% if request.user.role == INVENTORY %}
                     <li class="nav-item text-success position-relative {% if 'checkout/' in request.path %}active text-white bg-success{% endif %}">
                         <a class="nav-link " href="{% url 'checkout_page' %}">Checkout</a>
                         <span class="badge bg-danger rounded-circle position-absolute end-0 top-50 translate-middle {% if checkout < 1 %}d-none{% endif %}">
@@ -47,7 +48,7 @@
                         </span>
                     </li>
                 {% endif %}
-                {% if request.user.role.lower in INVENTORY_ROLES %}
+                {% if request.user.role in INVENTORY_ROLES %}
                     <li class="nav-item text-success position-relative {% if 'remove/' in request.path %}active text-white bg-success{% endif %}">
                         <a class="nav-link " href="{% url 'bad_stock_list' %}">Dispose</a>
                         <span class="badge bg-danger rounded-circle position-absolute end-0 top-50 translate-middle {% if bad_stock < 1 %}d-none{% endif %}">
@@ -55,11 +56,17 @@
                         </span>
                     </li>
                 {% endif %}
-                {% if request.user.role.lower in STAFF_ROLES %}
+                {% if request.user.role in STAFF_ROLES %}
                     <li class="nav-item text-success {% if 'audit-log/' in request.path %}active text-white bg-success{% endif %}">
                         <a class="nav-link " href="{% url 'audit_log' %}">Audit</a>
                     </li>
                 {% endif %}
+                {% if request.user.role == ECO %}
+                    <li class="nav-item text-success {% if 'audit-log/' in request.path %}active text-white bg-success{% endif %}">
+                        <a class="nav-link " href="{% url 'audit_log' %}">Work Order</a>
+                    </li>
+                {% endif %}
+
                 <li class="nav-item text-success {% if '/logout' in request.path %}active text-white bg-success{% endif %}">
                     <a class="nav-link " href="{% url 'logout' %}">Sign Out</a>
                 </li>
@@ -70,8 +77,11 @@
                 <li class="nav-item text-success {% if '/signup' in request.path %}active text-white bg-success{% endif %}">
                     <a class="nav-link " href="{% url 'signup' %}">Sign up</a>
                 </li>
+
             {% endif %}
         </ul>
+
     </div>
+
 </nav>
 

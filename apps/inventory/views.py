@@ -22,16 +22,17 @@ from django.utils.dateformat import DateFormat
 from django.forms import inlineformset_factory
 from django.core.serializers.json import DjangoJSONEncoder
 from dateutil.relativedelta import relativedelta
-from utils import send_otp_to_email
 from django.core.mail import send_mail
 from django.conf import settings
 from datetime import datetime
 import json
 from django.contrib.auth import get_user_model
+from utils.choices import RoleChoices
 
+
+STAFF_ROLES = RoleChoices.COMMANDER, RoleChoices.INVENTORY_MANAGER, RoleChoices.CO
 
 CustomUser = get_user_model()
-STAFF_ROLES = ['p', 's', 'c']
 def get_changes(original_data, updated_data):
     """
     Compare original_data (dict from model_to_dict) with updated_data (dict from form.cleaned_data)
@@ -212,7 +213,7 @@ class Index(LoginRequiredMixin, View):
     def get(self, request, **kwargs):
         context = {}
         user = request.user
-        if user.role.lower() in STAFF_ROLES:
+        if user.role in STAFF_ROLES:
             return redirect('admin-dashboard')
         form = ProfileImageForm(instance=user)
 
@@ -762,7 +763,7 @@ class SupervisorAddUser(SupervisorMixin, View):
     success_url = reverse_lazy('supervisor_pending_users')
 
     def get(self, request):
-        return redirect(reverse('signup'), fr='sp' )
+        return redirect(f'{reverse('signup')}?fr=sp')
 
 
 class ActiveUsersUpdateView(SupervisorMixin, UpdateView):
@@ -782,10 +783,10 @@ class ActiveUsersUpdateView(SupervisorMixin, UpdateView):
         changes = get_changes(original_data, form.cleaned_data)
         # If the form is valid, save the user object
 
-        if form.cleaned_data.get('role', '').lower() == 'c':
-            users = CustomUser.objects.filter(role='C')
+        if form.cleaned_data.get('role', '').lower() == RoleChoices.COMMANDER:
+            users = CustomUser.objects.filter(role=RoleChoices.COMMANDER)
             for user in users:
-                user.role = 'R'
+                user.role = RoleChoices.ECO
                 user.save()
 
         user = form.save()
@@ -815,7 +816,7 @@ class SupervisorUserDetailView(AdminMixin, DetailView):
     def post(self, request, *args, **kwargs):
         user = self.get_object()
         if 'delete' in request.POST:
-            if request.user.role.lower() != 's':
+            if request.user.role != RoleChoices.CO:
                 return HttpResponseForbidden("You do not have permission to perform this action.")
             user.deleted = True
             user.save()
@@ -837,9 +838,8 @@ class StockRequestCollectionCreateView(LoginRequiredMixin, View):
     template_name = 'inventory/request_collection.html'
 
     def get(self, request, *args, **kwargs):
-        print('here')
-        if request.user.role.lower() != 'r':
-            return HttpResponseForbidden("You donot have permission to view this page.")
+        if request.user.role != RoleChoices.ECO:
+            return HttpResponseForbidden("You do not have permission to view this page.")
 
         form = self.form_class()
         formset = RequestedItemFormSet()
@@ -926,7 +926,7 @@ class StockRequestCollectionCreateView(LoginRequiredMixin, View):
                 subject,
                 message,
                 settings.DEFAULT_FROM_EMAIL,
-                [user.email for user in CustomUser.objects.filter(Q(role__iexact='p') | Q(role__iexact='c'))] + [request.user]  # Use 'iexact' instead of 'iequal'
+                [user.email for user in CustomUser.objects.filter(Q(role__iexact=RoleChoices.INVENTORY_MANAGER) | Q(role__iexact=RoleChoices.COMMANDER))] + [request.user]  # Use 'iexact' instead of 'iequal'
             )
             return redirect('pending_requests')
         else:
@@ -960,7 +960,7 @@ class CommanderApproveCollectionView(AdminMixin, View):
     def get(self, request, *args, **kwargs):
         collection_request_id = kwargs.get('request_id')
         collection_request = get_object_or_404(StockCollectionRequest, id=collection_request_id)
-        if request.user.role.lower() != 'c':
+        if request.user.role != RoleChoices.COMMANDER:
             return HttpResponseForbidden("You donot have permission to view this page.")
 
         form = self.form_class(instance=collection_request)
@@ -975,7 +975,7 @@ class CommanderApproveCollectionView(AdminMixin, View):
             'formset': formset,
             'item_quantities': item_quantities,
             'collection_request': collection_request,
-            'is_commander': request.user.role.upper() == 'C',
+            'is_commander': request.user.role.upper() == RoleChoices.COMMANDER,
         }
         return render(request, self.template_name, context)
 
@@ -985,7 +985,7 @@ class CommanderApproveCollectionView(AdminMixin, View):
         collection_request = get_object_or_404(StockCollectionRequest, id=request_id)
         item_quantities = {requested_item.item.id: requested_item.item.quantity for requested_item in collection_request.requested_items.all()}
 
-        if not request.user.role.lower() == 'c':
+        if not request.user.role == RoleChoices.COMMANDER:
             return HttpResponseForbidden("You do not have permission to view this page.")
 
 
@@ -1062,7 +1062,7 @@ class CommanderApproveCollectionView(AdminMixin, View):
             'collection_request': collection_request,
             'formset': formset,
             'item_quantities': item_quantities,
-            'is_commander': request.user.role.upper() == 'C',
+            'is_commander': request.user.role.upper() == RoleChoices.COMMANDER,
         }
         return render(request, self.template_name, context)
 
@@ -1083,10 +1083,10 @@ class ApproveCollectionView(LoginRequiredMixin, View):
     template_name = 'inventory/completed_request_detail.html'
     def get(self, request, *args, **kwargs):
         id = kwargs.get('request_id')
-        if request.user.role.lower() == 'c':
+        if request.user.role == RoleChoices.COMMANDER:
             redirect('commander_approve_request', kwargs={"request_id": id})
-        if request.user.role.lower() in STAFF_ROLES:
-            if request.user.role.lower() == 's':
+        if request.user.role in STAFF_ROLES:
+            if request.user.role == RoleChoices.CO:
                 self.template_name = 'admin/supervisor_approve_collection.html'
             item = get_object_or_404(StockCollectionRequest, id=id)
         else:
@@ -1102,14 +1102,14 @@ class ApproveCollectionActionView(SupervisorMixin, View):
         action = request.POST.get('action')
         collection_request = get_object_or_404(StockCollectionRequest, id=request_id)
 
-        if not request.user.role.lower() == 's':  # Only allow supervisors
+        if not request.user.role == RoleChoices.CO:  # Only allow supervisors
             return HttpResponseForbidden("You do not have permission to view this page.")
 
         if not request.user.signature:
             messages.error(request, "User must upload signature before making a request.")
             return render(request, self.template_name, {'collection_request':collection_request})
 
-        if request.user.role.lower() == 's' and not collection_request.commander:
+        if request.user.role == RoleChoices.CO and not collection_request.commander:
             messages.error(request, "You are not authorized to approve this request until the commander approves.")
             return render(request, self.template_name, {'collection_request':collection_request})
 
@@ -1117,7 +1117,7 @@ class ApproveCollectionActionView(SupervisorMixin, View):
             messages.error(request, "Request has already been approved.")
             return render(request, self.template_name, {'collection_request':collection_request})
 
-        if request.user.role.lower() == 's':
+        if request.user.role == RoleChoices.CO:
             collection_request.supervisor = request.user
             collection_request.status = StockCollectionRequest.APPROVED
             collection_request.approval_date = timezone.now()
@@ -1143,9 +1143,9 @@ class PendingCollectionRequestsView(LoginRequiredMixin, ListView):
 
 
     def dispatch(self, request: HttpRequest, *args, **kwargs) -> HttpResponse:
-        if request.user.role.lower() == 'c':
+        if request.user.role == RoleChoices.COMMANDER:
             return redirect('pending_requests_commander')
-        elif request.user.role.lower() == 's':
+        elif request.user.role == RoleChoices.CO:
             return redirect('pending_requests_supervisor')
         return super().dispatch(request, *args, **kwargs)
 
@@ -1168,6 +1168,8 @@ class SuperVisorPendingCollectionRequestsView(AdminMixin, ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['active_tab'] = 'supervisor'
+        context['user_is_commander'] = RoleChoices.COMMANDER == self.request.user.role
+        context['user_is_co'] = RoleChoices.CO == self.request.user.role
         return context
 
 
@@ -1200,7 +1202,7 @@ class CompletedRequestsView(LoginRequiredMixin, ListView):
 
     def get_queryset(self):
         # Get the base queryset for approved requests
-        if self.request.user.role.lower() in STAFF_ROLES:
+        if self.request.user.role in STAFF_ROLES:
             queryset = StockCollectionRequest.objects.filter(Q(status='A') | Q(status='R')).order_by('-request_date')
         else:
             user = get_object_or_404(CustomUser, id=self.request.user.id)
@@ -1210,7 +1212,6 @@ class CompletedRequestsView(LoginRequiredMixin, ListView):
         search_query = self.request.GET.get('search', '')
         if search_query:
             search_query = self.STATUS_MAP.get(search_query.lower(), search_query)
-            print(search_query)
             queryset = queryset.filter(
                 Q(item__name__icontains=search_query) |
                 Q(id=search_query) |
@@ -1238,7 +1239,7 @@ class CompletedRequestDetailView(LoginRequiredMixin, View):
     template_name = 'inventory/completed_request_detail.html'
     def get(self, request, *args, **kwargs):
         id = kwargs.get('request_id')
-        if request.user.role.lower() in STAFF_ROLES:
+        if request.user.role in STAFF_ROLES:
             item = get_object_or_404(StockCollectionRequest, id=id)
         else:
             user = get_object_or_404(CustomUser, id=request.user.id)

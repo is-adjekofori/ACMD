@@ -89,8 +89,8 @@
     </div>
 
     <!-- Approval/Reject form -->
-    {% if collection_request.status == 'P' and request.user.role.lower in ADMIN_ROLES %}
-        {% if request.user.role.lower == 's' and collection_request.commander or request.user.role.lower == 'c' and not collection_request.commander %}
+    {% if collection_request.status == 'P' and request.user.role in ADMIN_ROLES %}
+        {% if request.user.role == CO and collection_request.commander or request.user.role == COMMANDER and not collection_request.commander %}
             <div class="mt-4 d-flex justify-content-between">
                 <form method="POST" action="{% url 'approve_request_action' collection_request.id %}" class="d-inline">
                     {% csrf_token %}
@@ -107,7 +107,7 @@
                 </form>
             </div>
         {% endif %}
-    {% elif request.GET.from_checkout and collection_request.status == 'A' and request.user.role.lower == 'p' %}
+    {% elif request.GET.from_checkout and collection_request.status == 'A' and request.user.role == 'p' %}
             <!-- Back Button -->
         <div class="d-flex gap-2 flex-column my-3">
             <a href="{% if request.GET.from_checkout %}{% url 'checkout_page' %}{% endif %}" class="btn btn-secondary">
@@ -117,7 +117,7 @@
             <!-- Checkout Button -->
             <a href="{% url 'checkout_confirm' collection_request.id %}" class="btn btn-success">Checkout</a>
         </div>
-    {% elif collection_request.status == 'A' and request.user.role.lower in STAFF_ROLES %}
+    {% elif collection_request.status == 'A' and request.user.role in STAFF_ROLES %}
             <!-- Back Button -->
         <div class="d-flex gap-2 flex-column my-3">
             <a href="{% url 'preview' collection_request.id %}" class="btn btn-success btn-md">Preview</a>

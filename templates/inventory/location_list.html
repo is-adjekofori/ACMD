@@ -4,7 +4,7 @@
 <div class="container mt-5">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h2>Self Locations</h2>
-        {% if request.user.role.lower in STAFF_ROLES %}
+        {% if request.user.role in STAFF_ROLES %}
             <a href="{% url 'location-create' %}" class="btn btn-success">Add New Location</a>
         {% endif %}
     </div>
@@ -14,7 +14,7 @@
             <tr>
                 <th>ID</th>
                 <th>Name</th>
-                {% if request.user.role.lower in STAFF_ROLES %}
+                {% if request.user.role in STAFF_ROLES %}
                     <th>Actions</th>
                 {% endif %}
             </tr>
@@ -24,7 +24,7 @@
                 <tr>
                     <td>{{ location.id }}</td>
                     <td>{{ location.name }}</td>
-                    {% if request.user.role.lower in STAFF_ROLES %}
+                    {% if request.user.role in STAFF_ROLES %}
                         <td>
                             <a href="{% url 'location-update' location.id %}" class="btn btn-success btn-sm">Edit</a>
                             <a href="{% url 'location-delete' location.id %}" class="btn btn-danger btn-sm">Delete</a>

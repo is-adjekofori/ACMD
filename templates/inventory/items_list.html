@@ -32,7 +32,7 @@
                 <button type="submit" class="btn btn-success">Search</button>
             </form>
         </div>
-        {% if request.user.role.lower in INVENTORY_ROLES %}
+        {% if request.user.role in INVENTORY_ROLES %}
             <div class="d-flex justify-content-end">
                 <a href="{% url 'add-item' %}" class="btn btn-success fw-bold fs-4 shadow-lg py-0 px-4">+</a>
             </div>
@@ -73,7 +73,7 @@
                     <td class="text-center align-middle">{{ item.name }}</td>
                     <td class="text-center align-middle">{{ item.category.name }}</td>
                     <td class="text-center align-middle">{{ item.part_number }}</td>
-                    {% if request.user.role.lower in INVENTORY_ROLES %}
+                    {% if request.user.role in INVENTORY_ROLES %}
                         <td class="text-center align-middle text-white"><a href="{% url 'update-item' item.id %}" class="btn btn-outline-primary">Edit</a></td>
                         <!-- This next line was Added by Ayomide Atoro -->
                         <!--  -->

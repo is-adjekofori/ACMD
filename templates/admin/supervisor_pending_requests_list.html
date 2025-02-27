@@ -17,7 +17,7 @@
 
     <!-- Mini Nav Tabs for Supervisor and Commander -->
     <ul class="nav nav-tabs mb-3" id="expiring-tab" role="tablist">
-        {% if user_is_commander %}
+        {% if request.user.role == COMMANDER %}
         <!-- If the user is a Commander, show Commander tab first -->
         <li class="nav-item">
             <a class="nav-link fs-5 {% if active_tab == 'commander' %}active{% endif %}" 
@@ -65,11 +65,13 @@
                         <strong>WAITING FOR APPROVAL</strong>
                     {% endif %}
                 </td>
-                {% if user_is_commander %}
+                {% if request.user.role == COMMANDER %}
                     <td><a href="{% url 'commander_approve_request' req.id %}" class="btn btn-success">View Details</a></td>
                 {% else %}
                     <td><a href="{% url 'approve_request' req.id %}" class="btn btn-success">View Details</a></td>
                 {% endif %}
+
+                
             </tr>
             {% endfor %}
         </tbody>

@@ -28,23 +28,24 @@
 		</div>
 	{% endif %}
 	<div class="row w-100 p-0 m-0">
-		<!-- This portion was altered by Ayomide Atoro -->
 		<div class="col-md-12 col-12 mx-auto mt-5">
 			<div class="row justify-content-between flex-wrap">
-				<div class="col-8">
-					<div class="row w-100">
-						<form method="GET" action="{% url 'inventory' %}" class="col-lg-9 col-8 form-inline d-flex gap-3">
+				<div class="w-100 d-flex justify-content-between">
+					<div class=" w-75">
+						<form method="GET" action="{% url 'select_collector' collection_request_id %}" class="col-lg-9 col-8 form-inline d-flex gap-3">
 							<div class="form-group"></div>
 							<input type="text" name="q" class="form-control mr-2 shadow-lg border border-success" placeholder="Search for items">
 							<button type="submit" class="btn btn-success">Search</button>
 						</form>
 
 					</div>
+					<div class="d-flex  justify-content-end">
+                		<a href="{% url 'add-collector' %}?from-id={{ collection_request_id }}" class="btn btn-outline-success fs-4 shadow-lg py-0 px-4 text-dark">Add Collector</a>
+					</div>
 
 				</div>
-				<div class="d-flex justify-content-end">
-                	<a href="{% url 'add-collector' %}?for={{ collection_request_id }}" class="btn btn-success fw-bold fs-4 shadow-lg py-0 px-4">+</a>
-				</div>
+
+
 
 			</div>
 
@@ -54,11 +55,8 @@
 						<th class="text-center align-middle" scope="col">ID</th>
 						<th class="text-center align-middle" scope="col">Name</th>
 						<th class="text-center align-middle" scope="col">Rank</th>
-						<th class="text-center align-middle" scope="col">Service Number</th>
-<!--						<th class="text-center align-middle" scope="col">Category</th>-->
-						<!-- This line was added by Ayomide Atoro -->
-						<!-- <th scope="col">Part number</th>
-						<th scope="col">SN number</th>  -->
+						<th class="text-center align-middle" scope="col">Native User</th>
+<!--						<th class="text-center align-middle" scope="col">Service Number</th>-->
 						<th scope="col"></th>
 					</tr>
 				</thead>
@@ -69,6 +67,7 @@
 						<td class="text-center align-middle">-</td>
 						<td class="text-center align-middle">-</td>
 						<td class="text-center align-middle">-</td>
+						<td class="text-center align-middle">-</td>
 					</tr>
 					{% endif %}
 
@@ -76,11 +75,16 @@
 					<tr>
 						<th scope="row" class="text-center align-middle">{{ forloop.counter }}</th>
 
-						<td class="text-center align-middle">{{ item.name }}</td>
+						<td class="text-center align-middle">{{ item.first_name }} {{ item.last_name }}</td>
 						<td class="text-center align-middle">{{ item.rank }}</td>
-                        <td class="text-center align-middle">{{ item.service_no}}</td>
+						{% if item.type == 'sys-user' %}
+						<td class="text-center align-middle text-danger">True</td>
+						{% else %}
+						<td class="text-center align-middle text-danger">False</td>
+						{% endif %}
+<!--                        <td class="text-center align-middle">{{ item.service_no}}</td>-->
 
-						<td class="text-center align-middle"><a href="{% url 'checkout_confirm' pk=collection_request_id %}?c={{ item.id }}" class="btn btn-outline-primary">Select</a></td>
+						<td class="text-center align-middle"><a href="{% url 'checkout_confirm' pk=collection_request_id %}?c={{ item.id }}&type={{ item.type }}" class="btn btn-outline-primary">Select</a></td>
 						<!-- This next line was Added by Ayomide Atoro -->
 						<!--  -->
 						{% comment %} <td><a href="{% url 'delete-item' item.id %}" class="btn btn-secondary">Delete</a></td> {% endcomment %}

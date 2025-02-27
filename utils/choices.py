@@ -7,7 +7,8 @@ class RoleChoices(models.TextChoices):
 	CO = 'CO', _('CO 27MSW')
 	INVENTORY_MANAGER = 'IM', _('Inventory Manager')
 	ECO = 'ECO', _('ECO')
-	DTO = 'DTO', _('Department User')
+	# TODO: Add an additional role for department users
+	DA = 'DA', _('Department Agent')
 	
 	
 class RankChoices(models.TextChoices):
@@ -28,4 +29,16 @@ class RankChoices(models.TextChoices):
 	LANCE_CORPORAL = 'LCPL', _('Lance Corporal')
 	ACM_ACW = 'ACM', _('ACM/ACW')
 	CIVILIAN = 'CIV', _('Civilian')
+	
+	
+class StateChoices(models.TextChoices):
+	# TODO: Switch approve to issued
+	VERIFIED = "V", "Verified"
+	PENDING = 'P', 'Pending'
+	REJECTED = 'R', 'Rejected'
+	APPROVED = 'A',  'Approved'
+	ISSUED = "IS", "Issued"
+	COLLECTED = "CO", "Collected"
+	RETURNED = 'RE',  'Returned'
+
 	

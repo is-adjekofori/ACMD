@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container my-4">
+    <h2>Return Page</h2>
+    {% if messages %}
+    <div class="mb-5">
+        {% for message in messages %}
+            <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+
+    <div class="d-flex">
+        <form method="GET" class="form-inline mb-4 w-75">
+            <div class="row">
+                <div class="col-md-8">
+                    <input type="text" name="q" class="form-control border border-success" placeholder="Search by ID" value="{{ request.GET.q }}">
+                </div>
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-success">Search</button>
+                </div>
+            </div>
+        </form>
+
+        <div class="w-25">
+            <a href="{% url 'create_return_voucher' %}" class="w-100 btn btn-outline-secondary">Return Order</a>
+        </div>
+
+    </div>
+
+    <table class="table table-bordered table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Returned By</th>
+                <th>Returned Date</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for items in returned_items %}
+                <tr>
+                    <td>{{ items.stock_request }}</td>
+                    <td> {{ items.return_from }}</td>
+                    <td>{{ items.created_at }}</td>
+                    <td>
+                        <!-- Button to View Details -->
+                        <a href="{% url 'collection_request_detail' items.id %}?from_return=true" class="btn btn-primary btn-sm">Details</a>
+                        <a href="{% url 'return_request_voucher' items.id %}?from_return=true" class="btn btn-outline-danger btn-sm">Voucher</a>
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% include 'pagination.html' %}
+</div>
+
+{% endblock %}

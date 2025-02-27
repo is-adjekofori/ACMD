@@ -1,18 +1,22 @@
+from dataclasses import fields
+from encodings import search_function
+from re import search
+
 from django.http import HttpRequest, HttpResponseForbidden
 from django.http.response import HttpResponse
 from django.urls import reverse_lazy, reverse
 from django.views.generic import View, CreateView, UpdateView, DeleteView, ListView, DetailView, TemplateView
 from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from .forms import InventoryItemForm, InventoryStockForm, \
     StockCollectionRequestForm, CommanderRequestedItemForm, RequestedItemFormSet, \
-    StockCollectorForm, ProfileImageForm
+    ProfileImageForm, WorkOrderForm, StockReturnVoucherForm, CollectorForm, DACollectionRequestForm
 from .models import InventoryItem, Category, InventoryStock, StockCollectionRequest, AuditLog, \
-    RequestedItem, ShelfLocation, StockCollector
-from inventory_management.settings import LOW_QUANTITY
+    RequestedItem, ShelfLocation, WorkOrder, StockReturnVoucher, Collector, DACollectionRequest
+from config.settings import LOW_QUANTITY
 from .permission import SupervisorMixin, SupervisorPersonnelMixin, PersonnelMixin, StaffMixin, AdminMixin
 from django.contrib import messages
-from django.db.models import Q, Count, Sum
+from django.db.models import Q, Count, Sum, Value, CharField
 from django.db.models.functions import TruncDate
 from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
 from django.forms.models import model_to_dict
@@ -27,8 +31,7 @@ from django.conf import settings
 from datetime import datetime
 import json
 from django.contrib.auth import get_user_model
-from utils.choices import RoleChoices
-
+from utils.choices import RoleChoices, StateChoices
 
 STAFF_ROLES = RoleChoices.COMMANDER, RoleChoices.INVENTORY_MANAGER, RoleChoices.CO
 
@@ -66,7 +69,7 @@ class AdminDashBoard(StaffMixin, View):
     def get(self, request):
         # Get data for overview cards
         active_users_count = CustomUser.objects.filter(is_active=True).count()
-        pending_requests_count = StockCollectionRequest.objects.filter(status='P').count()
+        pending_requests_count = StockCollectionRequest.objects.filter(Q(status=StateChoices.PENDING) | Q(status=StateChoices.APPROVED)).count()
         audit_log_count = AuditLog.objects.count()
 
         today = timezone.now()
@@ -74,15 +77,15 @@ class AdminDashBoard(StaffMixin, View):
         end_of_month = (start_of_month + relativedelta(months=1)) - relativedelta(days=1)
 
         stock_requests = StockCollectionRequest.objects.filter(
-            request_date__date__range=[start_of_month, end_of_month]  # Filter by date range for the current month
+            created_at__date__range=[start_of_month, end_of_month]  # Filter by date range for the current month
         )
         aggregated_stock_requests = (
             stock_requests
-            .values('request_date__date')
+            .values('created_at__date')
             .annotate(count=Count('id'))
-            .order_by('request_date__date')
+            .order_by('created_at__date')
         )
-        stock_request_dates = [DateFormat(entry['request_date__date']).format('Y-m-d') for entry in aggregated_stock_requests]
+        stock_request_dates = [DateFormat(entry['created_at__date']).format('Y-m-d') for entry in aggregated_stock_requests]
         stock_request_counts = [entry['count'] for entry in aggregated_stock_requests]
 
 
@@ -92,7 +95,7 @@ class AdminDashBoard(StaffMixin, View):
         # Get top 5-8 items with the most stock collected per month
         top_items = (
             RequestedItem.objects
-            .filter(created_at__date__range=[start_of_month, end_of_month])
+            .filter(collection_request__created_at__date__range=[start_of_month, end_of_month])
             .values('item__name')  # Aggregate by item name
             .annotate(total_collected=Sum('approved_quantity'))  # Sum approved quantities
             .order_by('-total_collected')[:8]  # Get top 8
@@ -191,7 +194,7 @@ class AdminDashBoard(StaffMixin, View):
             'active_users_count': active_users_count,
             'pending_requests_count': pending_requests_count,
             'audit_log_count': audit_log_count,
-            'stock_request_dates': json.dumps(stock_request_dates, cls=DjangoJSONEncoder),
+            'stock_request_dates': json.dumps(stock_created_ats, cls=DjangoJSONEncoder),
             'stock_request_counts': json.dumps(stock_request_counts, cls=DjangoJSONEncoder),
             'item_categories': json.dumps(list(categories), cls=DjangoJSONEncoder),
             'item_counts': json.dumps(item_counts, cls=DjangoJSONEncoder),
@@ -200,12 +203,13 @@ class AdminDashBoard(StaffMixin, View):
             'items_data': items_data,
             'expiring_stock': expiring_stock,
             'expiring_warranty': expiring_warranty,
-        }
+            }
 
         return render(request, 'admin/admin_dashboard.html', context)
 
 
 from django.utils import timezone
+
 
 class Index(LoginRequiredMixin, View):
     template_name = 'user/dashboard.html'
@@ -224,7 +228,7 @@ class Index(LoginRequiredMixin, View):
         three_months_ago = today - relativedelta(months=3)
 
         # Pending Requests
-        pending_requests_count = StockCollectionRequest.objects.filter(user=user, status='P').count()
+        pending_requests_count = StockCollectionRequest.objects.filter(status=StateChoices.PENDING, user=user).count()
 
         # Active Collections (those that are still in progress or not completed)
         active_collections_count = StockCollectionRequest.objects.filter(user=user, status='active').count()
@@ -236,25 +240,25 @@ class Index(LoginRequiredMixin, View):
         recent_activity = AuditLog.objects.filter(user=user).order_by('-timestamp')[:10]
 
         # Chart Data for Stock Requests (last 3 months)
-        stock_requests = StockCollectionRequest.objects.filter(user=user, request_date__gte=three_months_ago)
+        stock_requests = StockCollectionRequest.objects.filter(user=user, created_at__gte=three_months_ago)
         aggregated_stock_requests = (
             stock_requests
-            .values('request_date__date')
+            .values('created_at__date')
             .annotate(count=Count('id'))
-            .order_by('request_date__date')
+            .order_by('created_at__date')
         )
-        stock_request_dates = [DateFormat(entry['request_date__date']).format('Y-m-d') for entry in aggregated_stock_requests]
+        stock_request_dates = [DateFormat(entry['created_at__date']).format('Y-m-d') for entry in aggregated_stock_requests]
         stock_request_counts = [entry['count'] for entry in aggregated_stock_requests]
 
         # Chart Data for Stock Requests (last 3 months)
-        stock_requests = StockCollectionRequest.objects.filter(user=user, request_date__gte=three_months_ago)
+        stock_requests = StockCollectionRequest.objects.filter(user=user, created_at__gte=three_months_ago)
         aggregated_stock_requests = (
             stock_requests
-            .values('request_date__date')
+            .values('created_at__date')
             .annotate(count=Count('id'))
-            .order_by('request_date__date')
+            .order_by('created_at__date')
         )
-        stock_request_dates = [DateFormat(entry['request_date__date']).format('Y-m-d') for entry in aggregated_stock_requests]
+        stock_request_dates = [DateFormat(entry['created_at__date']).format('Y-m-d') for entry in aggregated_stock_requests]
         stock_request_counts = [entry['count'] for entry in aggregated_stock_requests]
 
         # Chart Data for Monthly Activity (last 3 months)
@@ -284,7 +288,7 @@ class Index(LoginRequiredMixin, View):
             RequestedItem.objects.filter(
                 collection_request__status='P',
                 collection_request__user=user,
-                collection_request__request_date__range=[start_of_month, end_of_month]
+                collection_request__created_at__range=[start_of_month, end_of_month]
             )
             .values('item__name')
             .annotate(total_pending=Sum('requested_quantity'))
@@ -344,8 +348,6 @@ class Index(LoginRequiredMixin, View):
         })
 
         return render(request, 'user/dashboard.html', context)
-
-
 
 
 class Inventory(LoginRequiredMixin, ListView):
@@ -418,7 +420,6 @@ class Inventory(LoginRequiredMixin, ListView):
         return context
 
 
-
 class ExpiringByDateListView(StaffMixin, ListView):
     model = InventoryStock
     template_name = 'admin/expiring_stocks.html'
@@ -444,6 +445,7 @@ class ExpiringByDateListView(StaffMixin, ListView):
         context['total'] = self.get_queryset().count()  # Count of total items
         context['selected_filter'] = self.request.GET.get('filter', '3')
         return context
+
 
 class ExpiringByWarrantyListView(StaffMixin, ListView):
     model = InventoryStock
@@ -496,7 +498,6 @@ class ListInventoryItems(LoginRequiredMixin, ListView):
             queryset = queryset.filter(Q(name__icontains=query) | Q(part_number=query)).order_by('name')  # Adjust the field name accordingly
 
         return queryset
-
 
 
 class InventoryItemDetailView(LoginRequiredMixin, DetailView):
@@ -553,7 +554,6 @@ class InventoryItemDetailView(LoginRequiredMixin, DetailView):
         return context
 
 
-
 class  InventoryItemCreateOrUpdate(SupervisorPersonnelMixin, View):
     model = InventoryItem
     form_class = InventoryItemForm
@@ -607,9 +607,9 @@ class  InventoryItemCreateOrUpdate(SupervisorPersonnelMixin, View):
                 messages.warning(request, "Please correct the errors below.")
         except Exception as e:
             messages.error(request, f"An unexpected error occurred: {str(e)}")
+            raise  e
 
         return render(request, self.template_name, {'form': form})
-
 
 
 class InventoryItemDelete(SupervisorPersonnelMixin, DeleteView):
@@ -651,7 +651,7 @@ class InventoryStockCreateOrUpdateView(SupervisorPersonnelMixin, View):
             self.form_class = self.form_class({'item': product})
         return render(request, self.template_name, {'form': self.form_class, 'product_id':product_id})
 
-
+    
     def post(self, request, *args, **kwargs):
         pk = kwargs.get('pk')
         id = kwargs.get('id')
@@ -670,9 +670,10 @@ class InventoryStockCreateOrUpdateView(SupervisorPersonnelMixin, View):
 
         try:
             if form.is_valid():
+                # TODO: Optimise here -- Make item.quantity a dynamic increment
                 obj = form.save(commit=False)  # Don't save to the database yet
                 changes = get_changes(original_data, form.cleaned_data)
-                item = get_object_or_404(InventoryItem, id=obj.item.id)
+                item = obj.item
 
                 if obj.pk is None:  # This is a create operation
                     obj.user = request.user
@@ -835,7 +836,7 @@ class SupervisorUserDetailView(AdminMixin, DetailView):
 
 class StockRequestCollectionCreateView(LoginRequiredMixin, View):
     form_class = StockCollectionRequestForm
-    template_name = 'inventory/request_collection.html'
+    template_name = 'inventory/request/collection.html'
 
     def get(self, request, *args, **kwargs):
         if request.user.role != RoleChoices.ECO:
@@ -866,17 +867,15 @@ class StockRequestCollectionCreateView(LoginRequiredMixin, View):
                 collection_request = form.save(commit=False)
                 collection_request.user = request.user
                 collection_request.save()
-
-
-                latest_requested_items = {}
-                for subform in formset:
-                    if subform:
-                        requested_item = subform.save(commit=False)
-                        # Store the most recent form entry for each item
-                        latest_requested_items[requested_item.item.id] = requested_item
-
+                
+                latest_requested_items = [
+                    subform.save(commit=False) for subform in formset if subform.is_valid()
+                ]
+                        
                 # Process only the most recent entry for each item
-                for item_id, requested_item in latest_requested_items.items():
+                for requested_item in latest_requested_items:
+                    if requested_item.is_valid_request_item():
+                        messages.error(request, f"Cannot request {requested_item.requested_quantity} of {requested_item.item.name} when only {requested_item.item.quantity} is available")
                     requested_item.collection_request = collection_request
 
                     # Fetch available stocks for the requested item and limit by quantity
@@ -913,7 +912,7 @@ class StockRequestCollectionCreateView(LoginRequiredMixin, View):
             subject = "Collection Request Made"
 
             # Generate message content using __str__ method of RequestedItem
-            requested_items_str = "\n".join(str(item) for item in latest_requested_items.values())
+            requested_items_str = "\n".join(str(item) for item in latest_requested_items)
 
             message = (
                 f"A request was made by {request.user} to collect the following items:\n\n"
@@ -945,9 +944,13 @@ CommanderRequestedItemFormSet = inlineformset_factory(
 
 class CollectionRequestDetailView(LoginRequiredMixin, DetailView):
     model = StockCollectionRequest
-    template_name = 'inventory/collection_request_detail.html'
+    template_name = 'inventory/collection/return_detail.html'
     context_object_name = 'collection_request'
 
+
+    # TODO: create a back button in the template that returns users to the page they click details.
+    #  Present implementation doesn't have this.
+    
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['requested_items'] = self.object.requested_items.select_related('item').prefetch_related('stocks')
@@ -1003,9 +1006,7 @@ class CommanderApproveCollectionView(AdminMixin, View):
 
         if formset.is_valid():
             if action == 'approve':
-                collection_request.commander = request.user
-                collection_request.commander_approval_date = timezone.now()
-                collection_request.save()
+                collection_request.approve_by_commander(request.user)
 
                 # Process stock adjustments within a transaction
                 with transaction.atomic():
@@ -1023,9 +1024,9 @@ class CommanderApproveCollectionView(AdminMixin, View):
 
                 AuditLog.objects.create(
                     user=request.user,
-                    action=f'{request.user.get_role_display().upper()} APPROVE',
+                    action=f'{request.user.get_role_display().upper()} ISSUED',
                     item=f"Collection request #{collection_request.id}",
-                    details=f"Approved by {request.user} with items: {[{'Item': item.item.name, 'Approved Quantity': item.approved_quantity} for item in collection_request.requested_items.all()]}"
+                    details=f"Issued by {request.user} with items: {[{'Item': item.item.name, 'Issued Quantity': item.approved_quantity} for item in collection_request.requested_items.all()]}"
                 )
                 messages.success(request, "Approval has been successfully processed.")
                 return redirect('pending_requests')
@@ -1039,17 +1040,13 @@ class CommanderApproveCollectionView(AdminMixin, View):
                         self.adjust_stock_reservations(approved_item)
                         approved_item.save()
 
-                collection_request.status = StockCollectionRequest.REJECTED
-                collection_request.approval_date = timezone.now()
-                collection_request.commander_approval_date = timezone.now()
-                collection_request.commander = request.user
-                collection_request.save()
+                collection_request.approve_reject()
 
                 AuditLog.objects.create(
                     user=request.user,
                     action=f'{request.user.get_role_display().upper()} REJECT',
                     item=f"Collection request #{collection_request.id}",
-                    details=f"Approved by {request.user} with items: {[{'Item': item.item.name, 'Approved Quantity': item.approved_quantity} for item in collection_request.requested_items.all()]}"
+                    details=f"Rejected by {request.user} with items: {[{'Item': item.item.name, 'Rejected Quantity': item.approved_quantity} for item in collection_request.requested_items.all()]}"
                 )
                 messages.success(request, "The request has been rejected.")
                 return redirect('pending_requests')
@@ -1080,11 +1077,11 @@ class CommanderApproveCollectionView(AdminMixin, View):
 
 
 class ApproveCollectionView(LoginRequiredMixin, View):
-    template_name = 'inventory/completed_request_detail.html'
+    template_name = 'inventory/request/completed_request_detail.html'
     def get(self, request, *args, **kwargs):
         id = kwargs.get('request_id')
         if request.user.role == RoleChoices.COMMANDER:
-            redirect('commander_approve_request', kwargs={"request_id": id})
+            redirect('commander_approve_request', request_id=id)
         if request.user.role in STAFF_ROLES:
             if request.user.role == RoleChoices.CO:
                 self.template_name = 'admin/supervisor_approve_collection.html'
@@ -1109,21 +1106,17 @@ class ApproveCollectionActionView(SupervisorMixin, View):
             messages.error(request, "User must upload signature before making a request.")
             return render(request, self.template_name, {'collection_request':collection_request})
 
-        if request.user.role == RoleChoices.CO and not collection_request.commander:
-            messages.error(request, "You are not authorized to approve this request until the commander approves.")
-            return render(request, self.template_name, {'collection_request':collection_request})
-
+        if request.user.role == RoleChoices.CO:
+            if not collection_request.commander:
+                messages.error(request, "You are not authorized to approve this request until the commander approves.")
+                return render(request, "pending_requests", {'collection_request':collection_request})
+            else:
+                collection_request.approve_by_supervisor(request.user)
+                
         if collection_request.supervisor:
             messages.error(request, "Request has already been approved.")
-            return render(request, self.template_name, {'collection_request':collection_request})
-
-        if request.user.role == RoleChoices.CO:
-            collection_request.supervisor = request.user
-            collection_request.status = StockCollectionRequest.APPROVED
-            collection_request.approval_date = timezone.now()
-
-        collection_request.save()
-
+            return render(request, "pending_requests", {'collection_request':collection_request})
+            
         AuditLog.objects.create(
             user=request.user,
             action=f'{request.user.get_role_display().upper()} APPROVE',
@@ -1152,7 +1145,7 @@ class PendingCollectionRequestsView(LoginRequiredMixin, ListView):
     def get_queryset(self):
         # Return only pending requests
         user = get_object_or_404(CustomUser, id=self.request.user.id)
-        queryset = StockCollectionRequest.objects.filter(status='P', user=user).select_related('user').order_by('request_date')
+        queryset = StockCollectionRequest.objects.filter(status='P', user=user).select_related('user').order_by('created_at')
         return queryset
 
 
@@ -1163,12 +1156,11 @@ class SuperVisorPendingCollectionRequestsView(AdminMixin, ListView):
     context_object_name = 'pending_requests'
 
     def get_queryset(self):
-        return StockCollectionRequest.objects.filter(status=StockCollectionRequest.PENDING, commander__isnull=False, supervisor=None).order_by('request_date')
+        return StockCollectionRequest.objects.filter(status=StateChoices.APPROVED, commander__isnull=False, supervisor=None).order_by('created_at')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['active_tab'] = 'supervisor'
-        context['user_is_commander'] = RoleChoices.COMMANDER == self.request.user.role
         context['user_is_co'] = RoleChoices.CO == self.request.user.role
         return context
 
@@ -1180,7 +1172,7 @@ class CommanderPendingCollectionRequestsView(AdminMixin, ListView):
     context_object_name = 'pending_requests'
 
     def get_queryset(self):
-        return StockCollectionRequest.objects.filter(status=StockCollectionRequest.PENDING, commander=None, supervisor=None).order_by('request_date')
+        return StockCollectionRequest.objects.filter(status=StateChoices.PENDING, commander=None, supervisor=None).order_by('created_at')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -1203,10 +1195,10 @@ class CompletedRequestsView(LoginRequiredMixin, ListView):
     def get_queryset(self):
         # Get the base queryset for approved requests
         if self.request.user.role in STAFF_ROLES:
-            queryset = StockCollectionRequest.objects.filter(Q(status='A') | Q(status='R')).order_by('-request_date')
+            queryset = StockCollectionRequest.objects.filter(Q(status='A') | Q(status='R')).order_by('-created_at')
         else:
             user = get_object_or_404(CustomUser, id=self.request.user.id)
-            queryset = StockCollectionRequest.objects.filter(Q(status='A') | Q(status='R'), user=user).order_by('-request_date')
+            queryset = StockCollectionRequest.objects.filter(Q(status='A') | Q(status='R'), user=user).order_by('-created_at')
 
         # Handle search query
         search_query = self.request.GET.get('search', '')
@@ -1221,7 +1213,7 @@ class CompletedRequestsView(LoginRequiredMixin, ListView):
             ).distinct().order_by('-request_date')
 
         # Handle sorting
-        sort_by = self.request.GET.get('sort', 'request_date')  # Default to sorting by request date
+        sort_by = self.request.GET.get('sort', 'created_at')  # Default to sorting by request date
         if sort_by:
             if sort_by == 'quantity':
                 queryset = queryset.order_by('quantity')
@@ -1361,7 +1353,7 @@ class CheckoutPageView(PersonnelMixin, ListView):
     paginate_by = 10  # Optional: Use pagination
 
     def get_queryset(self):
-        queryset = StockCollectionRequest.objects.filter(status='A', collected=False).order_by('request_date')  # Filter by approved status
+        queryset = StockCollectionRequest.objects.filter(status=StateChoices.ISSUED).order_by('created_at')  # Filter by approved status
         search_query = self.request.GET.get('q')
 
 
@@ -1374,37 +1366,49 @@ class CheckoutPageView(PersonnelMixin, ListView):
         context = super().get_context_data(**kwargs)
         context['search_query'] = self.request.GET.get('q', '')
         return context
-
-
+    
+    
 class CollectorPageView(PersonnelMixin, ListView):
-    model = StockCollector
-    template_name = 'inventory/select_collector.html'
+    # model = CustomUser
+    template_name = 'inventory/collection/select_collector.html'
     context_object_name = 'collector_list'
     paginate_by = 10  # Optional: Use pagination
-
+    
     def get_queryset(self):
-        queryset = self.model.objects.all()  # Filter by approved status
-        search_query = self.request.GET.get('q')
-
-
+        search_query = self.request.GET.get('q', '')
+        
+        users = CustomUser.objects.annotate(type=Value('sys-user', output_field=CharField()))
+        collectors = Collector.objects.annotate(type=Value('agent', output_field=CharField()))
+        
+        # Apply search filtering using Q
         if search_query:
-            queryset = queryset.filter(Q(name__icontains=search_query)
-                                       | Q(rank__icontains=search_query)
-                                       | Q(service_no__icontains=search_query)
-                                       )
-
-        return queryset
-
+            search_filter = Q(first_name__icontains=search_query) |  Q(last_name__icontains=search_query) | Q(rank__icontains=search_query)
+            users = users.filter(search_filter | Q(service_no__icontains=search_query))
+            collectors = collectors.filter(search_filter)
+        
+        _fields = ['id', 'first_name', 'last_name', 'rank', 'type']
+        people = users.values(*_fields).union(
+            collectors.values(*_fields)
+        )
+        return people
+    
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['collection_request_id'] = self.kwargs.get('item_id')
         return context
 
 
+class AddCollectorView(PersonnelMixin, CreateView):
+    form_class = CollectorForm
+    model = Collector
+    template_name = 'inventory/collection/add_collector.html'
+    
+    def get_success_url(self):
+        return reverse('preview', kwargs={'pk': self.request.GET.get('from-id')})
 
 
 class CheckoutConfirmationView(PersonnelMixin, TemplateView):
-    template_name = 'inventory/checkout_confirmation.html'
+    template_name = 'inventory/checkout/confirmation.html'
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -1413,7 +1417,9 @@ class CheckoutConfirmationView(PersonnelMixin, TemplateView):
 
         context.update({
             'collection_request': collection_request,
-                        'issued_by': self.request.user
+            'issued_by': self.request.user,
+            'collector': CustomUser.objects.get(pk=self.request.GET.get('c')) if self.request.GET.get('type') == "sys-user"
+            else Collector.objects.get(pk=self.request.GET.get('c'))
             # Add any other context data you need
         })
 
@@ -1422,29 +1428,29 @@ class CheckoutConfirmationView(PersonnelMixin, TemplateView):
     def post(self, request, *args, **kwargs):
         collection_id = kwargs.get('pk')
         collection_request = get_object_or_404(StockCollectionRequest, pk=collection_id)
-        collector = get_object_or_404(StockCollector, pk=request.GET.get('c'))
-        #
-        #
-        collection_request.collected = True
-        collection_request.collected_date = timezone.now()
-        collection_request.personnel = request.user
-        collection_request.collector = collector
-        collection_request.save()
+        if request.GET.get('type') == 'sys-user':
+            print('here')
+            collector = get_object_or_404(CustomUser, pk=request.GET.get('c'))
+            collection_request.approve_collect(request.user, sys_col=collector)
+        else:
+            collector = get_object_or_404(Collector, pk=request.GET.get('c'))
+            collection_request.approve_collect(request.user, agt_col=collector)
+       
 
-        for item in collection_request.requested_items.all():
-            # Update the collection request to mark as collected
-            for stock in item.stocks.all():
-                stock.collected = True
-                stock.collected_by = collection_request.user
-                stock.collection_date = timezone.now()
-                stock.save()
-            item.save()
+        # for item in collection_request.requested_items.all():
+        #     # Update the collection request to mark as collected
+        #     for stock in item.stocks.all():
+        #         stock.collected = True
+        #         stock.collected_by = collection_request.user
+        #         stock.collection_date = timezone.now()
+        #         stock.save()
+        #     item.save()
 
         AuditLog.objects.create(
             user=request.user,
-            action= f'{request.user.get_role_display().upper()} CHECKOUT',
+            action= f'{request.user.get_role_display()} CHECKOUT TO {str(collector)}'.upper(),
             item=f"Collection request #{collection_request.id}",
-            details=f"{request.user.get_role_display().upper()}: Check out Collection request for item(s) {[{'Designation': item.item.name, 'Approved quantity': item.approved_quantity} for item in collection_request.requested_items.all()]} approved by {request.user}"
+            details=f"{request.user.get_role_display().upper()}: Check out Collection request to {str(collector).upper()} for item(s) {[{'Designation': item.item.name, 'Approved quantity': item.approved_quantity} for item in collection_request.requested_items.all()]} approved by {request.user}"
         )
 
         messages.success(request, f"Stock collection request #{collection_id} has been checked out.")
@@ -1457,45 +1463,59 @@ class CollectionPreviewView(LoginRequiredMixin, TemplateView):
     def dispatch(self, request, *args, **kwargs):
         collection_id = kwargs.get('pk')
         collection_request = get_object_or_404(StockCollectionRequest, pk=collection_id)
-        if not collection_request.collected:
+        if not collection_request.status == StateChoices.COLLECTED:
             messages.error(self.request, f"Stock has not been checked out.")
             return redirect(reverse('approve_request', kwargs={'request_id': collection_request.pk}))
         return super().dispatch(request, *args, **kwargs)
-
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         collection_id = kwargs.get('pk')
         collection_request = get_object_or_404(StockCollectionRequest, pk=collection_id)
         # Add signatures and other relevant data to the context
-        context['collection_request'] = collection_request
         context['commander_signature'] = collection_request.commander.signature
         context['supervisor_signature'] = collection_request.supervisor.signature
         context['personnel_signature'] = collection_request.personnel.signature
         return context
 
 
-class AddCollectorView(LoginRequiredMixin, View):
-    # model = InventoryItem
-    form_class = StockCollectorForm
-    # success_url = reverse_lazy('product')
-    template_name = 'inventory/add_collector.html'
+class DACollectionRequestCreateView(LoginRequiredMixin, CreateView):
+    model = DACollectionRequest
+    form_class = DACollectionRequestForm
+    template_name = 'inventory/collection/da_collection_request_form.html'
+    success_url = reverse_lazy('da_request_list')  # Redirect after success
+    
+    def form_valid(self, form):
+        obj = form.save(commit=False)  # Don't save to DB yet
+        obj.requested_by = self.request.user
+        
+        obj.save()
+        return super().form_valid(form)
 
-    def get(self, request, *args, **kwargs):
-        return render(request, self.template_name, {'form': self.form_class, 'collection_request_id': request.GET.get('for')})
 
-    def post(self, request, *args, **kwargs):
-        form = self.form_class(request.POST)
+class DARequestListView(LoginRequiredMixin, ListView):
+    model = DACollectionRequest
+    template_name = "inventory/collection/da_request_list.html"
+    context_object_name = "da_requests"
+    paginate_by = 10  # Paginate results (optional)
 
-        if form.is_valid():
-            obj = form.save()  # Don't save to the database yet
+    def get_queryset(self):
+        """Allow search filtering."""
+        search_query = self.request.GET.get("q", "")
+        queryset = DACollectionRequest.objects.all()
 
-            messages.success(request, "Operation Successful!")
-            return redirect(f'{reverse_lazy('checkout_confirm', kwargs={'pk': request.GET.get('for')})}?c={obj.pk}')
-        else:
-            messages.warning(request, "Please correct the errors below.")
-
-        return render(request, self.template_name, {'form': form, 'product_id': id})
+        if search_query:
+            _filter = Q(reason__icontains=search_query) | Q(requested_by__first_name__icontains=search_query) | Q(requested_by__last_name__icontains=search_query) | Q(requested_by__rank__icontains=search_query)
+            queryset = queryset.filter(_filter)
+        
+        if self.request.user.role == RoleChoices.DA:
+            queryset = queryset.filter(requested_by=self.request.user)
+       
+        return queryset
+    
+    # def get_context_data(self, *, object_list=None, **kwargs):
+    #     context = super().get_context_data(object_list, **kwargs)
+    #     context.
 
 
 class BadStockListView(SupervisorPersonnelMixin, ListView):
@@ -1554,3 +1574,165 @@ class RemoveBadStocksView(SupervisorPersonnelMixin, View):
             object.mark_as_disposed(request.user)
             object.save()
         return redirect(reverse('bad_stock_list'))
+   
+   
+class WorkOrderCreateView(LoginRequiredMixin, CreateView):
+    model = WorkOrder
+    template_name = 'inventory/work_order/create.html'
+    form_class = WorkOrderForm
+    success_url = reverse_lazy('work_order')  # Replace with your desired URL name
+
+
+    
+class ListWorkOrderView(LoginRequiredMixin, View):
+    model = WorkOrder  # Specify the model to use
+    context_object_name = 'work_orders'
+    ordering = ['-created_at']  # Optional: Order the work orders (e.g., by creation date)
+
+    def get_queryset(self):
+        # TODO: confirm if ECO should only see work order they created
+        #  -- Fix bug in new request
+        return self.model.objects.all()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        return context
+    
+    def get(self, request, *args, **kwargs):
+        work_orders = [{**order.get_info(), 'id': order.pk} for order in self.get_queryset()]
+        
+        # work_orders = [
+        #     {
+        #         'name': 'Work Order 1',
+        #         'total_requests': 10,
+        #         'verified_requests': 5,
+        #         'new_unverified_requests': 3,
+        #         'approved_requests': 2,
+        #         'rejected_requests': 0,
+        #         'top_requests': [
+        #             {'name': 'Request A', 'status': 'Approved'},
+        #             {'name': 'Request B', 'status': 'Pending'},
+        #             {'name': 'Request C', 'status': 'Verified'},
+        #         ]
+        #     },
+        #     {
+        #         'name': 'Work Order 2',
+        #         'total_requests': 5,
+        #         'verified_requests': 3,
+        #         'new_unverified_requests': 1,
+        #         'approved_requests': 1,
+        #         'rejected_requests': 0,
+        #         'top_requests': [
+        #             {'name': 'Request D', 'status': 'Pending'},
+        #             {'name': 'Request E', 'status': 'Rejected'},
+        #         ]
+        #     },
+        #     # ... more work orders
+        # ]
+        return render(request, 'inventory/work_order/work_order.html', {'work_orders': work_orders})
+
+
+class WorkOrderDetailView(LoginRequiredMixin, DetailView):
+    model = WorkOrder
+    template_name = 'inventory/work_order/detail.html'
+    context_object_name = 'work_order'
+    
+    # def get_paginated_queryset(self, queryset):
+    #     """Helper method to paginate a queryset."""
+    #     paginator = Paginator(queryset, self.paginate_by)
+    #     page = self.request.GET.get('page', 1)
+    #     try:
+    #         stocks_page = paginator.page(page)
+    #     except PageNotAnInteger:
+    #         # If page is not an integer, deliver first page.
+    #         stocks_page = paginator.page(1)
+    #     except EmptyPage:
+    #         # If page is out of range, deliver last page of results.
+    #         stocks_page = paginator.page(paginator.num_pages)
+    #     return stocks_page
+    
+    def get_object(self, queryset=None):
+        return super().get_object(queryset)
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        tab = self.request.GET.get('tab', 'all-requests')  # Get the tab from the query string, default to 'available'
+        context['tab'] = tab
+        
+        # Base queryset filtered by tab
+        if tab == 'all-requests':
+            base_queryset = self.object.collection_request.all().order_by('created_at')
+        elif tab == 'new-requests':
+            base_queryset = self.object.collection_request.filter(status=StateChoices.VERIFIED).order_by('created_at')
+        elif tab == 'approved-requests':
+            base_queryset = self.object.collection_request.filter(status="A").order_by('created_at')
+        # elif tab == 'approved-requests':
+        #     base_queryset = self.object.stocks.filter(collected=True).order_by('created_at')
+        else:
+            base_queryset = self.object.collection_request.none()
+
+        # Apply search filter
+        # filtered_queryset = self.get_filtered_queryset(base_queryset, search_query)
+        
+        # Paginate the filtered queryset
+        # context['stocks'] = self.get_paginated_queryset(base_queryset)
+        
+        context['collection_requests'] = base_queryset
+        context.update(self.object.get_info())
+        
+        return context
+    
+    def get(self, request, *args, **kwargs):
+        response = super().get( request, *args, **kwargs)
+        if self.request.GET.get('verify') :
+            req = self.request.GET.get('req')
+            collection_request = self.object.collection_request.get(pk=req)
+            collection_request.status = StateChoices.PENDING
+            collection_request.save(update_fields=['status'])
+            print(collection_request)
+        
+        return response
+    
+    
+class StockReturnView(LoginRequiredMixin, UserPassesTestMixin, ListView):
+    model = StockReturnVoucher  # Model to fetch data from
+    template_name = 'inventory/return/list.html'  # Template for displaying list
+    context_object_name = 'returned_items'  # Custom name for template context (default: `object_list`)
+    paginate_by = 10  # Optional: Adds pagination (10 items per page)
+    
+    def get_queryset(self):
+        # TODO: add an order_by
+        #  Also add other options to search by
+        queryset = self.model.objects.all()
+        search_query = self.request.GET.get('q')
+        
+        if search_query:
+            queryset = queryset.filter(id__icontains=search_query)
+        
+        return queryset
+    
+    def test_func(self):
+        return self.request.user.role == RoleChoices.INVENTORY_MANAGER
+    
+    
+class StockReturnVoucherView(LoginRequiredMixin, DetailView):
+    template_name = 'inventory/return/voucher_detail.html'
+    queryset = StockReturnVoucher.objects.select_related("stock_request").all()
+    context_object_name = "stock"
+    
+    
+    # def get_context_data(self, **kwargs):
+    #     context = super().get_context_data(**kwargs)
+    #     context['to'] = self.object.
+
+
+class StockReturnVoucherCreateView(CreateView):
+    model = StockReturnVoucher
+    form_class = StockReturnVoucherForm
+    template_name = "inventory/return/voucher_form.html"
+    success_url = reverse_lazy("return_page")  # Redirect after submission
+    
+    def form_valid(self, form):
+        form.instance.return_to = self.request.user  # Set from_ to logged-in user
+        return super().form_valid(form)
+

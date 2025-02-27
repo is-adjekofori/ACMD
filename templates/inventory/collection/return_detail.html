@@ -76,8 +76,8 @@
         </div>
         <div class="card-body">
             <p><strong>Commander:</strong> {{ collection_request.commander.build_username|default:"Not Approved" }}</p>
-            {% if collection_request.commander_approval_date %}
-            <p><strong>Commander Approval Date:</strong> {{ collection_request.commander_approval_date|date:"Y-m-d H:i" }}</p>
+            {% if collection_request.approval_date %}
+            <p><strong>Commander Approval Date:</strong> {{ collection_request.approval_date|date:"Y-m-d H:i" }}</p>
             {% endif %}
             <p><strong>Supervisor:</strong> {{ collection_request.supervisor.build_username|default:"Not Approved" }}</p>
             {% if collection_request.approval_date %}

@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-5 d-flex justify-content-center">
+    <div class="card shadow-lg border-0" style="width: 600px;">
+        <div class="card-header  text-dark text-center">
+            <h3 class="mb-0">Create DA Collection Request</h3>
+        </div>
+        <div class="card-body p-4">
+            <form method="post" class="needs-validation" novalidate>
+                {% csrf_token %}
+
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Item</label>
+                    {{ form.item }}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold"> Reason</label>
+                    {{ form.reason }}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold"> Quantity</label>
+                    {{ form.quantity }}
+                </div>
+
+
+                <div class="d-grid gap-2">
+                    <button class="btn btn-success btn-lg" data-bs-toggle="modal"  data-bs-target="#myModal">
+                        <i class="bi bi-send-fill"></i> Submit Request
+                    </button>
+
+                    <!-- The Bootstrap Modal -->
+                    <div class="modal fade" id="myModal" tabindex="-1" aria-hidden="true">
+                      <div class="modal-dialog">
+                        <div class="modal-content">
+                          <!-- Modal Header -->
+                          <div class="modal-header">
+                            <h5 class="modal-title">Confirm Action</h5>
+                            <button
+                              type="button"
+                              class="btn-close"
+                              data-bs-dismiss="modal"
+                              aria-label="Close"
+                            ></button>
+                          </div>
+
+                          <!-- Modal Body -->
+                          <div class="modal-body">
+                            <p>Are you sure you want to proceed?</p>
+                          </div>
+
+                          <!-- Modal Footer -->
+                          <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                              Cancel
+                            </button>
+                            <button type="submit" name="action" value="approve" class="btn btn-danger">Confirm</button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Apply Select2 -->
+<script>
+    $(document).ready(function() {
+        $('select').select2({
+            width: '100%',  // Ensure the dropdown fits well
+            placeholder: "Select an option",
+            allowClear: true
+        });
+    });
+</script>
+
+{% endblock %}

@@ -56,10 +56,10 @@
 						</div>
 					</div>
 				</div>
-				{% if request.user.role == ECO %}
+				{% if request.user.role == DA %}
 					<div class="col-4 text-center align-middle px-3">
 						<div class="w-100">
-							<a href="{% url 'request_collection' %}" class="w-100 btn btn-outline-secondary">Collect Items</a>
+							<a href="{% url 'da_request_collection' %}" class="w-100 btn btn-outline-secondary">Collect Items</a>
 						</div>
 					</div> 
 				{% endif %}

@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-5 d-flex justify-content-center">
+    <div class="card shadow-lg border-0 rounded-4" style="max-width: 600px; width: 100%;">
+        <div class="card-header bg-gradient text-white text-center rounded-top-4 ">
+            <h4 class="mb-0 text-dark">Add New Collector</h4>
+        </div>
+        <div class="card-body p-4">
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    <label for="{{ form.first_name.id_for_label }}" class="form-label fw-semibold">First Name</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-user"></i></span>
+                        {{ form.first_name }}
+                    </div>
+                    <div class="text-danger small">{{ form.first_name.errors }}</div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="{{ form.last_name.id_for_label }}" class="form-label fw-semibold">Last Name</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-user"></i></span>
+                        {{ form.last_name }}
+                    </div>
+                    <div class="text-danger small">{{ form.last_name.errors }}</div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Profile Image</label>
+                    <input type="file" class="form-control" id="id_profile_image" name="{{ form.profile_image.html_name }}" accept="image/*" onchange="previewImage(event, 'profilePreview')">
+                    <div class="text-danger small">{{ form.profile_image.errors }}</div>
+                    <div class="mt-2 text-center">
+                        <img id="profilePreview" src="" class="img-thumbnail d-none" style="max-width: 120px; height: auto;" />
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Signature</label>
+                    <input type="file" class="form-control" id="id_signature" name="{{ form.signature.html_name }}" accept="image/*" onchange="previewImage(event, 'signaturePreview')">
+                    <div class="text-danger small">{{ form.signature.errors }}</div>
+                    <div class="mt-2 text-center">
+                        <img id="signaturePreview" src="" class="img-thumbnail d-none" style="max-width: 120px; height: auto;" />
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="{{ form.rank.id_for_label }}" class="form-label fw-semibold">Rank</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-star"></i></span>
+                        {{ form.rank }}
+                    </div>
+                    <div class="text-danger small">{{ form.rank.errors }}</div>
+                </div>
+
+                <button class="btn btn-success w-100 shadow-sm fw-semibold" data-bs-toggle="modal"
+          data-bs-target="#myModal">
+                    <i class="fas fa-save"></i> Save Collector
+                </button>
+
+
+
+        <!-- The Bootstrap Modal -->
+        <div class="modal fade" id="myModal" tabindex="-1" aria-hidden="true">
+          <div class="modal-dialog">
+            <div class="modal-content">
+              <!-- Modal Header -->
+              <div class="modal-header">
+                <h5 class="modal-title">Confirm Action</h5>
+                <button
+                  type="button"
+                  class="btn-close"
+                  data-bs-dismiss="modal"
+                  aria-label="Close"
+                ></button>
+              </div>
+
+              <!-- Modal Body -->
+              <div class="modal-body">
+                <p>Are you sure you want to proceed?</p>
+              </div>
+
+              <!-- Modal Footer -->
+              <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                  Cancel
+                </button>
+                <button type="submit" name="action" value="approve" class="btn btn-danger">Confirm</button>
+              </div>
+            </div>
+          </div>
+        </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Image Preview Script -->
+<script>
+    function previewImage(event, previewId) {
+        let reader = new FileReader();
+        reader.onload = function(){
+            let imgElement = document.getElementById(previewId);
+            imgElement.src = reader.result;
+            imgElement.classList.remove("d-none");
+        };
+        reader.readAsDataURL(event.target.files[0]);
+    }
+</script>
+
+<!-- FontAwesome for Icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+{% endblock %}

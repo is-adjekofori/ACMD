@@ -3,7 +3,7 @@
 {% block content %}
 <div class="container mt-4">
     <h2 class="d-flex justify-content-between">
-        <span>Inventory Item: {{ item.name }}</span> 
+        <span>Inventory Item: {{ item.name }}</span>
         <span>
             {% if request.user.role in INVENTORY_ROLES %}
                 <a href="{% url 'add-stock' item.id %}" class="btn btn-outline-success fw-bold fs-2 px-5 py-0">+</a>
@@ -60,6 +60,7 @@
             </li>
         </ul>
     {% endif %}
+
 
     <div class="tab-content mt-4">
         <div class="tab-pane fade show active">

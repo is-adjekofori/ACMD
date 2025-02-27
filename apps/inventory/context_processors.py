@@ -1,6 +1,6 @@
 from django.contrib.auth import get_user_model
 
-from utils.choices import RoleChoices
+from utils.choices import RoleChoices, StateChoices
 from .models import StockCollectionRequest, InventoryStock
 
 def pending_user_count(request):
@@ -12,12 +12,12 @@ def pending_user_count(request):
 
 
 def pending_requests_count(request):
-    count = StockCollectionRequest.objects.filter(status=StockCollectionRequest.PENDING, commander=None).count()
-    count2 = StockCollectionRequest.objects.filter(status=StockCollectionRequest.PENDING, commander__isnull=False, supervisor=None).count()
+    count = StockCollectionRequest.objects.filter(status=StateChoices.PENDING, commander=None).count()
+    count2 = StockCollectionRequest.objects.filter(status=StateChoices.PENDING, commander__isnull=False, supervisor=None).count()
     count3 = 0
-    checkout = StockCollectionRequest.objects.filter(status='A', collected=False).count()
+    checkout = StockCollectionRequest.objects.filter(status='A').count()
     if request.user.is_authenticated and request.user.role == RoleChoices.ECO:
-        count3 = count = StockCollectionRequest.objects.filter(status=StockCollectionRequest.PENDING, user=request.user).count()
+        count3 = count = StockCollectionRequest.objects.filter(status=StateChoices.PENDING, user=request.user).count()
     return {'commander_pending_requests_count': count, 'supervisor_pending_requests_count': count2, 'regular_pending_requests_count': count3, 'checkout': checkout}
 
 
@@ -25,6 +25,7 @@ def staff_roles(request):
     admin_roles = RoleChoices.COMMANDER, RoleChoices.CO
     staff_roles = [RoleChoices.COMMANDER, RoleChoices.INVENTORY_MANAGER, RoleChoices.CO]
     inventory_roles = RoleChoices.INVENTORY_MANAGER, RoleChoices.CO
+    
     return {
             'ADMIN_ROLES': admin_roles,
             'STAFF_ROLES': staff_roles,
@@ -33,7 +34,7 @@ def staff_roles(request):
             'CO': RoleChoices.CO,
             'ECO': RoleChoices.ECO,
             'INVENTORY': RoleChoices.INVENTORY_MANAGER,
-            # 'DTO':RoleChoices.DTO
+            'DA':RoleChoices.DA
         }
 
 

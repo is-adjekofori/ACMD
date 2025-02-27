@@ -50,8 +50,8 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
     )
     role = models.CharField(
         max_length=3,
-        choices=choices.RoleChoices.choices,
-        default=choices.RoleChoices.DTO,
+        choices=choices.RoleChoices,
+        default=choices.RoleChoices.DA,
     )
     service_no =models.CharField(max_length=50, unique=True)
     date_joined = models.DateTimeField(default=timezone.now)
@@ -78,5 +78,8 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
         return username
 
     def __str__(self):
-        return f"{self.get_rank_display()} {self.first_name} {self.last_name} {self.email}"
+        return f"{self.get_rank_display()} {self.first_name} {self.last_name}"
+    
+    
+    
 

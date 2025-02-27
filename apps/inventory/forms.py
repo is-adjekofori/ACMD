@@ -1,6 +1,9 @@
 from django import forms
 from django.forms import inlineformset_factory
-from .models import Category, InventoryItem, InventoryStock, StockCollectionRequest, RequestedItem, StockCollector
+
+from utils.choices import StateChoices
+from .models import Category, InventoryItem, InventoryStock, StockCollectionRequest, RequestedItem, \
+    WorkOrder, StockReturnVoucher, Collector, DACollectionRequest
 from django.contrib.auth import get_user_model
 
 class ProfileImageForm(forms.ModelForm):
@@ -64,11 +67,11 @@ class StockCollectionRequestForm(forms.ModelForm):
         }
 
 
-class StockCollectorForm(forms.ModelForm):
-
-    class Meta:
-        model = StockCollector
-        fields = ['name', 'rank', 'service_no']
+# class StockCollectorForm(forms.ModelForm):
+#
+#     class Meta:
+#         model = StockCollector
+#         fields = ['name', 'rank', 'service_no']
 
 
 
@@ -131,6 +134,77 @@ class CommanderRequestedItemForm(forms.ModelForm):
         for field_name in self.fields:
             if field_name != 'approved_quantity':
                 self.fields[field_name].disabled = True
-  
+                
+
+class WorkOrderForm(forms.ModelForm):
+    class Meta:
+        model = WorkOrder
+        fields = ['purpose', 'description']
+
+        widgets = {
+            'purpose': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter purpose'}),
+            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Enter description'}),
+        }
  
         
+class StockReturnVoucherForm(forms.ModelForm):
+    class Meta:
+        model = StockReturnVoucher
+        fields = ['stock_request', 'return_from', 'description', 'remarks']
+        widgets = {
+            'stock_request': forms.Select(attrs={'class': 'form-control'}),
+            'return_from': forms.Select(attrs={'class': 'form-control'}),
+            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+            'remarks': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+        }
+    
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['return_from'].choices = [("", "Select a user")] + list(self.fields['return_from'].choices)
+        self.fields['stock_request'].queryset = StockCollectionRequest.objects.filter(status=StateChoices.COLLECTED)
+
+
+class CollectorForm(forms.ModelForm):
+    class Meta:
+        model = Collector
+        fields = ['first_name', "last_name", 'profile_image', 'signature', 'rank']
+        widgets = {
+            'first_name': forms.TextInput(attrs={'class': 'form-control'}),
+            'last_name': forms.TextInput(attrs={'class': 'form-control'}),
+            'rank': forms.Select(attrs={'class': 'form-control'}),
+            'profile_image': forms.ClearableFileInput(attrs={'class': 'form-control'}),
+            'signature': forms.ClearableFileInput(attrs={'class': 'form-control'}),
+        }
+
+    def clean_profile_image(self):
+        """Validate profile image size and format."""
+        profile_image = self.cleaned_data.get('profile_image')
+        if profile_image:
+            if profile_image.size > 5 * 1024 * 1024:  # 5MB limit
+                raise forms.ValidationError("Profile image must be less than 5MB.")
+            if not profile_image.content_type.startswith('image'):
+                raise forms.ValidationError("Invalid file format for profile image.")
+        return profile_image
+
+    def clean_signature(self):
+        """Validate signature image size and format."""
+        signature = self.cleaned_data.get('signature')
+        if signature:
+            if signature.size > 2 * 1024 * 1024:  # 2MB limit
+                raise forms.ValidationError("Signature must be less than 2MB.")
+            if not signature.content_type.startswith('image'):
+                raise forms.ValidationError("Invalid file format for signature.")
+        return signature
+    
+    
+class DACollectionRequestForm(forms.ModelForm):
+    class Meta:
+        model = DACollectionRequest
+        fields = ['reason', 'item', 'quantity']
+        widgets = {
+            'reason': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter reason'}),
+            'quantity': forms.NumberInput(attrs={'class': 'form-control'}),
+            'item': forms.Select(attrs={'class': 'form-control'}),
+            'requested_by': forms.Select(attrs={'class': 'form-control'}),
+            'stock_request': forms.Select(attrs={'class': 'form-control'}),
+        }

@@ -209,12 +209,14 @@
 
 
         </div>
+
+
     </form>
 </div>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         const itemQuantities = {{ item_quantities|safe }};
-        
+
         document.querySelectorAll('.formset-item').forEach((row) => {
             const itemSelect = row.querySelector('.item-select');
             const requestedQuantityInput = row.querySelector('.quantity-input');
@@ -232,7 +234,7 @@
                 if (approvedQuantity > totalStock + requestedQuantity) {
                     stockBalance = totalStock;
                 }
-                
+
                 stockBalCell.innerText = stockBalance;
             }
 

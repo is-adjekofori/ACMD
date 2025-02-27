@@ -4,7 +4,7 @@
         <ul class="nav flex-column">
             {% if user.is_authenticated %}
                 <li class="nav-item {% if request.path == '/' or '/dashboard' in request.path %}active text-white bg-success{% endif %}">
-                    <i class="bi bi-house-door"></i><a class="nav-link " href="{% url 'index' %}">Dashboard</a>
+                    <a class="nav-link " href="{% url 'index' %}">Dashboard</a>
                 </li>
 
                 <li class="nav-item {% if 'categories/' in request.path %}active text-white bg-success{% endif %}">
@@ -23,6 +23,7 @@
                 <li class="nav-item text-success {% if '/inventory' in request.path %}active text-white bg-success{% endif %}">
                     <a class="nav-link " href="{% url 'inventory' %}">Inventory</a>
                 </li>
+
                 {% if request.user.role in ADMIN_ROLES %}
                     <li class="nav-item text-success {% if 'supervisor/active-users/' in request.path %}active text-white bg-success{% endif %}">
                         <a class="nav-link " href="{% url 'supervisor_active_users' %}">Users</a>
@@ -47,6 +48,9 @@
                             {{ checkout }}
                         </span>
                     </li>
+                    <li class="nav-item text-success position-relative {% if 'return/' in request.path %}active text-white bg-success{% endif %}">
+                        <a class="nav-link " href="{% url 'return_page' %}">Return</a>
+                    </li>
                 {% endif %}
                 {% if request.user.role in INVENTORY_ROLES %}
                     <li class="nav-item text-success position-relative {% if 'remove/' in request.path %}active text-white bg-success{% endif %}">
@@ -61,9 +65,17 @@
                         <a class="nav-link " href="{% url 'audit_log' %}">Audit</a>
                     </li>
                 {% endif %}
+            {% if request.user.role == DA %}
+                    <li class="nav-item text-success {% if 'da-collection-list' in request.path %}active text-white bg-success{% endif %}">
+                        <a class="nav-link " href="{% url 'da_request_list' %}">Requests</a>
+                    </li>
+            {% endif %}
                 {% if request.user.role == ECO %}
-                    <li class="nav-item text-success {% if 'audit-log/' in request.path %}active text-white bg-success{% endif %}">
-                        <a class="nav-link " href="{% url 'audit_log' %}">Work Order</a>
+                    <li class="nav-item text-success {% if 'da-collection-list' in request.path %}active text-white bg-success{% endif %}">
+                        <a class="nav-link " href="{% url 'da_request_list' %}">Requests</a>
+                    </li>
+                    <li class="nav-item text-success {% if 'work-order/' in request.path %}active text-white bg-success{% endif %}">
+                        <a class="nav-link " href="{% url 'work_order' %}">Work Order</a>
                     </li>
                 {% endif %}
 

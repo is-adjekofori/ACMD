@@ -62,7 +62,7 @@
                     <strong>Commander:</strong> {{ collection_request.commander.build_username }}
                 </li>
                 <li class="list-group-item">
-                    <strong>Commander Approval Date:</strong> {{ collection_request.commander_approval_date }}
+                    <strong>Commander Approval Date:</strong> {{ collection_request.approval_date }}
                 </li>
                 {% if collection_request.status == 'A' or collection_request.status == 'R' %}
                     <li class="list-group-item">
@@ -78,7 +78,7 @@
                         <strong>Collected:</strong> {{ collection_request.collected }}
                     </li>
                     <li class="list-group-item">
-                        <strong>Collected Date:</strong> {{ collection_request.collected_date }}
+                        <strong>Collected Date:</strong> {{ collection_request.collected_at }}
                     </li>
                     <li class="list-group-item">
                         <strong>Reason:</strong> {{ collection_request.reason }}

@@ -45,7 +45,9 @@
         </tbody>
       </table>
     <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
     {% include 'pagination.html' %}
+{% endif %}
     </div>
   </div>
 </div>

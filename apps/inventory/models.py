@@ -1,3 +1,5 @@
+from django.core.validators import MinValueValidator
+import uuid
 from datetime import datetime
 
 from django.db import models, transaction
@@ -10,8 +12,13 @@ from django.core.exceptions import ValidationError
 
 from utils import choices
 from utils.choices import StateChoices, RoleChoices, RankChoices
+from django.urls import reverse
+import base58
+
 
 CustomUser = get_user_model()
+
+
 
 def del_user(instance):
     return f'{instance} - {instance.email} was deleted'
@@ -37,6 +44,7 @@ class ShelfLocation(models.Model):
 class InventoryItem(models.Model):
     name = models.CharField(max_length=200, unique=True)
     quantity = models.PositiveIntegerField(default=0)
+    store_bal = models.PositiveIntegerField(default=0)
     category = models.ForeignKey('Category', on_delete=models.SET_NULL, blank=True, null=True, related_name='items')
     part_number = models.CharField(max_length=200, blank=False, null=False, unique=True)
     item_image = models.ImageField(upload_to='inventory_images/', blank=True, null=True)
@@ -45,11 +53,13 @@ class InventoryItem(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=False)
     limit = models.PositiveIntegerField(default=0)
 
-    def calculate_stock_quantity(self):
+    
+    def calculate_stock_quantity(self, qty=None):
         """
         Calculate the total stock quantity of this item.
         This can be 'good' stocks, or whatever you need to count.
         """
+    
         quantity = self.stocks.filter(
             status=InventoryStock.GOOD,
             reserved=False,
@@ -57,8 +67,13 @@ class InventoryItem(models.Model):
         ).count()
         if quantity != self.quantity:
             self.quantity = quantity
-            self.save()
+            self.save(update_fields=['quantity'])
         return quantity
+    
+    def update_quantity(self, _quantity):
+        if self.quantity + _quantity >= 0:
+            self.quantity = self.quantity + _quantity
+            self.save(update_fields=['quantity'])
 
     def save(self, *args, **kwargs):
         # TODO: Don't trigger email when inventory is entered for the first time
@@ -115,6 +130,9 @@ class InventoryStock(models.Model):
             models.UniqueConstraint(fields=['item', 'serial_number'], name='unique_item_stock')
     ]
     
+    
+    
+    
     @property
     def collected_by(self):
         try:
@@ -154,35 +172,26 @@ class InventoryStock(models.Model):
     
 
     def __str__(self):
-        return f"{self.serial_number} "
+        return f"{self.item.name} # SN - {self.serial_number} "
 
 
 class RequestedItem(models.Model):
     collection_request = models.ForeignKey('StockCollectionRequest', related_name='requested_items',
                                            on_delete=models.CASCADE)
-    item = models.ForeignKey('InventoryItem', on_delete=models.CASCADE)
-    stocks = models.OneToOneField('InventoryStock', related_name='request_instance', on_delete=models.CASCADE)
-    requested_quantity = models.PositiveIntegerField(default=1)
-    approved_quantity = models.PositiveIntegerField(null=True, blank=True)
     
-    # updated_at = models.DateTimeField(auto_now=True)
-    
-    def is_valid_request_item(self):
-        # TODO: confirm how InventoryItem.quantity is updated to make sure that
-        #  self.requested_quantity is compared with the most current value
-        
-        return self.requested_quantity <= getattr(self.item, "quantity")
-    
-    def __str__(self):
-        return f"{self.requested_quantity} -- {self.item.name}"
-
 
 class StockCollectionRequest(models.Model):
     #  ASSOCIATED USERS
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    # user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    
+    rid = models.UUIDField(default=uuid.uuid4, db_index=True, unique=True)
+    
+    user = models.ForeignKey(CustomUser, on_delete=models.CASCADE)
+
     commander = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='commander_approvals', null=True, on_delete=models.SET_NULL, blank=True)
     supervisor = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='supervisor_approvals', null=True, on_delete=models.SET_NULL, blank=True)
     personnel = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='personnel_approvals', null=True, on_delete=models.SET_NULL, blank=True)
+    eco = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='eco_approvals', null=True, on_delete=models.SET_NULL, blank=True)
     _user_collector = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, blank=True, null=True, related_name='collected')
     _collector_collector = models.ForeignKey('Collector', on_delete=models.PROTECT, blank=True, null=True, related_name='collected')
     
@@ -190,29 +199,88 @@ class StockCollectionRequest(models.Model):
     # DATES
     approval_date = models.DateTimeField(null=True, blank=True)
     issue_date = models.DateTimeField(null=True, blank=True)
+    forwarded_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     collected_at = models.DateTimeField(null=True, blank=True)
     
     # OTHERS
-    status = models.CharField(max_length=2, choices=StateChoices, default=StateChoices.PENDING)
-    reason = models.TextField(null=True, blank=True)
-    work_order = models.ForeignKey('WorkOrder', on_delete=models.PROTECT, related_name='collection_request')
+    status = models.CharField(max_length=4, choices=StateChoices, default=StateChoices.PENDING)
+    work_order = models.ForeignKey('WorkOrder', on_delete=models.PROTECT, related_name='collection_request', null=True, blank=True)
+    reason = models.TextField()
+    
+    # reason
+    
+    # def is_valid_request_item(self):
+    #     # TODO: confirm how InventoryItem.quantity is updated to make sure that
+    #     #  self.requested_quantity is compared with the most current value
+    #
+    #     return self.requested_quantity <= getattr(self.item, "quantity")
+    
+
+    def __str__(self):
+        return f"Request ID: {self.id}  - Status: {self.get_status_display()}"
+    
+    def get_rid(self):
+        """A human friendly string for the uuid pk"""
+        return base58.b58encode(self.id.bytes).decode('utf-8')
+    
+    @property
+    def items(self):
+        """Returns all inventory items requested in associated DA requests"""
+        return (da_req.item for da_req in getattr(self, 'da_request').all())
+    
+    @staticmethod
+    def get_id(encoded_str):
+        return uuid.UUID(bytes=base58.b58decode(encoded_str))
+
+    def add_stock(self):
+        pass
     
     @property
     def collector(self):
         return self._user_collector or self._collector_collector
     
-    def approve_by_commander(self, commander):
+    @property
+    def requested_by(self):
+        return getattr(self.da_request, 'requested_by')
+    
+    def approve_request(self, commander, da_request):
         self.status = StateChoices.APPROVED
         self.commander = commander
         self.approval_date = timezone.now()
-        self.save()
-
-    def approve_by_supervisor(self, supervisor):
+        
+        req_id = []
+        for req in da_request:
+            req_id.append(req.id)
+            self.alloc_stock(req, req.approved_quantity - req.forwarded_quantity)
+            
+        DACollectionRequest.objects.filter(id__in=req_id).update(status=StateChoices.APPROVED)
+        self.save(update_fields=['status', 'commander', 'approval_date'])
+    
+    def issue_request(self, supervisor):
         self.status = StateChoices.ISSUED
         self.supervisor = supervisor
         self.issue_date = timezone.now()
-        self.save()
+        da_request = getattr(self, 'da_request')
+        if da_request:
+            da_request.all().update(status=StateChoices.ISSUED)
+        self.save(update_fields=['status', 'supervisor', 'issue_date'])
+        
+    def forward_request(self, eco, da_request):
+        # TODO: Notify on forward
+        """
+        Helps reverse stock for this request, If used correctly, the form validation prevents forward qty
+        to be more than available stock and requested stock qty
+        """
+    
+        self.eco = eco
+        self.forwarded_at = timezone.now()
+        self.status = StateChoices.FORWARDED
+
+        for req in da_request:
+            self.alloc_stock(req, req.forwarded_quantity)
+
+        self.save(update_fields=['eco', 'forwarded_at', 'status'])
         
     def approve_collect(self, issuer, sys_col=None, agt_col=None):
         if sys_col:
@@ -226,52 +294,167 @@ class StockCollectionRequest(models.Model):
         self.collected_at = timezone.now()
         self.save()
         
-    def approve_reject(self, commander):
+    def approve_reject(self, request):
         self.status = StateChoices.REJECTED
-        self.commander = commander
+        self.commander = request.user
         self.approve_at = timezone.now()
+        self.notify_create(request)
         self.save()
+    
+    def notify_create(self, request):
         
-    def is_verified(self):
-        return self.status == StateChoices.VERIFIED
+        # Email for admins
+        send_mail(
+            subject=f"New Request Made",
+            message=(
+            f"Dear Team,\n\n"
+            f"A new request for '{self.item.name}' has been approved by {self.eco}.\n\n"
+            f"For more details, please visit the following link:\n"
+            # f"{request.build_absolute_uri(reverse("", kwargs={"pk": self.pk}))}\n\n"
+            f"Best regards,\n"
+            f"Your Team"
+        ),
+            from_email=settings.DEFAULT_FROM_EMAIL,  # Change this to your actual sender email
+            recipient_list=[user.email for user in CustomUser.objects.filter(models.Q(role=RoleChoices.CO) | models.Q(role=RoleChoices.COMMANDER))]
+        )
         
+        # Email for ECO
+        # TODO: Add link to invalidate session token and delete request
+        send_mail(
+            subject=f"You Forwarded A Request",
+            message=(
+                f"Dear {self.eco},\n\n"
+                f"A new approval for '{self.item.name}' has been was recorded with your signature.\n\n"
+                f"If you didn't approve this request follow the link below:\n"
+                # f"{ request.build_absolute_uri(reverse("request_detail", kwargs={"pk": self.pk}))}\n\n"
+                f"Best regards,\n"
+                f"Your Team"
+            ),
+            from_email=settings.DEFAULT_FROM_EMAIL,  # Change this to your actual sender email
+            recipient_list=[getattr(self.eco, 'email')]
+        )
+        
+        # To DA
+        send_mail(
+            subject=f"Your Request Wad Forwarded",
+            message=(
+                f"Dear {self.requested_by},\n\n"
+                f"Your request for'{self.items.name}' has been accepted {self.eco} and is now awaiting approval from admins.\n\n"
+                f"ITEM: {self.item.name}\n"
+                f"REQUESTED QUANTITY: {getattr(self.da_request, 'quantity')}\n"
+                f"APPROVED QUANTITY: {self.approved_quantity}\n\n"
+                f"Best regards,\n"
+                f"Your Team"
+            ),
+            from_email=settings.DEFAULT_FROM_EMAIL,  # Change this to your actual sender email
+            recipient_list=[getattr(self.requested_by, 'email')]
+        )
+        
+    def save(self, *args, **kwargs):
+        # if not self.pk:
+        #     AuditLog(
+        #         user=self.eco,
+        #         action='CREATE',
+        #         item=f'Stock Item Request #{ self.pk }',
+        #         details=f"DA Request request for '{self.items}' has been approved by {self.eco}"
+        #     )
+        super().save(*args, **kwargs)
+    
+    @staticmethod
+    def alloc_stock(req, size):
+        # print('Size >>>', size, '\n', 'Init Stock >>>', stocks)
+        if size < 0:
+            # deallocate {size} stock
+            stocks = req.stocks.all()
+            with transaction.atomic():
+                # TODO: add filter
+                dalloc_stocks = stocks[size:]
+                dalloc_stocks_ids = list(dalloc_stocks.values_list('id', flat=True))
+                dalloc_stocks = InventoryStock.objects.filter(id__in=dalloc_stocks_ids)
+                dalloc_stocks.update(reserved=False)
+                req.stocks.set(stocks[:size])
+        elif size > 0:
+            # allocate extra {size} stock
+            with transaction.atomic():
+                alloc_stocks = InventoryStock.objects.filter(
+                                    item=req.item,
+                                    reserved=False,
+                                    status=InventoryStock.GOOD
+                                ).filter(
+                                  models.Q(expiry_date__gte=timezone.now().date()) | models.Q(expiry_date__isnull=True)
+                                ).order_by(
+                                    'expiry_date',
+                                    'warranty'
+                                )[:size]
+                alloc_stocks_ids = list(alloc_stocks.values_list('id', flat=True))
+                alloc_stocks = InventoryStock.objects.filter(id__in=alloc_stocks_ids)
+                alloc_stocks.update(reserved=True)
+                req.stocks.set(alloc_stocks, clear=False)
+                print(alloc_stocks_ids, alloc_stocks, size)
+        # # nothing if size = 0
+        # print('Final Stock >>>', req.stocks.all())
 
-    def __str__(self):
-        return f"Request ID: {self.id} by {self.user} - Status: {self.get_status_display()}"
-    
-    def clean(self):
-        if self.status == StateChoices.VERIFIED and not self.work_order:
-            ValidationError("Verified request must belong to a work order")
-        if self._user_collector and self._collector_collector:
-            raise ValidationError("Only one collector type can be assigned.")
-        if not (self._user_collector and self._collector_collector):
-            raise ValidationError("A collector must be assigned.")
-    
-    
+
+
 class WorkOrder(models.Model):
-    purpose = models.CharField(max_length=100)
+    designation = models.CharField(max_length=100)
     description = models.TextField(null=True, blank=True)
-    
+    created_by = models.ForeignKey(CustomUser, on_delete=models.SET(del_user), related_name='created_work_order')
     created_at = models.DateTimeField(auto_now_add=True)
+    closed_at = models.DateTimeField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
     
     def get_info(self):
         requests = getattr(self, 'collection_request')
         data = {
-            'name': self.purpose,
+            'designation': self.designation,
             'total_requests': requests.count(),
-            'approved_requests': requests.exclude(commander__isnull=True).count(),
-            'verified_requests': requests.filter(status=StateChoices.VERIFIED).count(),
+            'completed_requests': requests.filter(status__in=(StateChoices.APPROVED, StateChoices.COLLECTED, StateChoices.ISSUED, StateChoices.RETURNED)).count(),
+            'pending_requests': requests.filter(status__in=(StateChoices.PENDING, StateChoices.FORWARDED)).count(),
+            'collected_requests': requests.filter(status=StateChoices.COLLECTED).count(),
+            'rejected_requests': requests.filter(status=StateChoices.REJECTED).count(),
             'created_at': self.created_at,
-            # 'is_active': self.is_active
+            'closed_at': self.closed_at,
+            'created_by': self.created_by,
         }
         
-        data['new_requests'] = data['total_requests'] - data['verified_requests']
         return data
+
+    
+    def close_order(self):
+        self.is_active = False
+        self.closed_at = timezone.now()
+        self.save(update_fields=['is_active', 'closed_at'])
+        
+        send_mail(
+            subject=f"You Closed A Work Order",
+            message=(
+                f"Dear {self.created_by},\n\n"
+                f"You have closed work order with ID #{self.pk}\n\n"
+                f"If you didn't approve this request follow the link below:\n"
+                # f"{ request.build_absolute_uri(reverse("request_detail", kwargs={"pk": self.pk}))}\n\n"
+                f"Best regards,\n"
+                f"Your Team"
+            ),
+            from_email=settings.DEFAULT_FROM_EMAIL,  # Change this to your actual sender email
+            recipient_list=[getattr(self.created_by, 'email')]
+        )
+        
+        AuditLog(
+            user=self.created_by,
+            action='CLOSED',
+            item=f'Closed Work Order  #{self.pk}',
+            details=f"Work order of ID #{self.pk} was closed by '{str(self.created_by).upper()}'"
+        )
     
     def __str__(self):
-        return f'{self.purpose}'
+        return f'{self.designation}'
     
+    @classmethod
+    def get_active_order(cls):
+        work_orders = cls.objects.filter(is_active=True).values('id', 'designation')
+        return [('', '--------')] + [(work_order['id'], work_order['designation']) for work_order in work_orders]
+
 
 class StockReturnVoucher(models.Model):
     stock_request = models.OneToOneField("StockCollectionRequest", on_delete=models.CASCADE, related_name="return_info")
@@ -338,40 +521,111 @@ class Collector(models.Model):
     
     
 class DACollectionRequest(models.Model):
-    # TODO: Clarify iff only DA can make this request
-    requested_by = models.ForeignKey(CustomUser, on_delete=models.CASCADE)
-    reason = models.CharField(max_length=150)
-    # TODO: Clarify whether to add items not in inventory
+    class StatusChoices(models.TextChoices):
+        APPROVED = StateChoices.APPROVED
+        REJECTED = StateChoices.REJECTED
+        ISSUED = StateChoices.ISSUED
+        COLLECTED = StateChoices.COLLECTED
+        RETURNED = StateChoices.RETURNED
+        PENDING = StateChoices.PENDING
+        
+    collection_request = models.ForeignKey('StockCollectionRequest', on_delete=models.PROTECT, related_name='da_request')
     item = models.ForeignKey("InventoryItem", on_delete=models.CASCADE, related_name='wanted_at')
-    quantity = models.PositiveIntegerField()
-    
-    approved = models.BooleanField(default=False)
-    created_at = models.DateTimeField(auto_now_add=True)
-    stock_request = models.OneToOneField("StockCollectionRequest", on_delete=models.CASCADE, related_name="da_request", null=True, blank=True)
+    stocks = models.ManyToManyField('InventoryStock', related_name='request_instance')
+    requested_quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    forwarded_quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)],null=True, blank=True)
+    approved_quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)],null=True, blank=True)
+    returned_quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)],null=True, blank=True)
+    status = models.CharField(max_length=4, choices=StatusChoices, default=StatusChoices.PENDING)
     
     def __str__(self):
-        return f"DA-REQUEST -- {self.quantity} of {self.item} by {self.requested_by}"
+        return f"DA-REQUEST -- {self.requested_quantity} of {self.item} by {self.collection_request.user}"
     
-    def approve_request(self, eco, work_order, *, request_item, reason=None):
-        stock_request = StockCollectionRequest.objects.create(user=eco,
-                                              reason=reason or self.reason,
-                                              work_order=work_order,
-                                              status=StateChoices.VERIFIED,
-                                              )
+    def decline(self, eco):
+        self.status = self.StatusChoices.REJECTED
+        self.save(update_fields=['status'])
         
-        request_item.collection_request = stock_request
-        request_item.save()
-        return stock_request
-    
-    
-    
-    def save(self, *args, **kwargs):
-        obj = super().save(*args, **kwargs)
-        AuditLog(
-        
+        # Email for ECO
+        # TODO: Add link to invalidate session token and delete request
+        send_mail(
+            subject=f"Request Denied",
+            message=(
+                f"Dear {eco},\n\n"
+                f"Request for '{self.item.name}' by {self.requested_by} was declined with your signature.\n\n"
+                f"If you didn't approve this request follow the link below:\n"
+                # f"{ request.build_absolute_uri(reverse("request_detail", kwargs={"pk": self.pk}))}\n\n"
+                f"Best regards,\n\n"
+                f"Your Team"
+            ),
+            from_email=settings.DEFAULT_FROM_EMAIL,  # Change this to your actual sender email
+            recipient_list=[getattr(eco, 'email')]
         )
         
-        return obj
+        # To DA
+        send_mail(
+            subject=f"Request Denied",
+            message=(
+                f"Dear {self.requested_by},\n\n"
+                f"Your request for'{self.item.name}' was denied by {eco}.\n\n"
+                f"Best regards,\n"
+                f"Your Team"
+            ),
+            from_email=settings.DEFAULT_FROM_EMAIL,  # Change this to your actual sender email
+            recipient_list=[getattr(self.requested_by, 'email')]
+        )
         
+        AuditLog(
+            user=eco,
+            action='DECLINE',
+            item=f'DA Request Item #{self.pk}',
+            details=f"DA Request request for '{self.item.name}' has been declined by {eco}"
+        )
+        
+    def approve(self):
+        self.status = self.StatusChoices.ACCEPTED
+        self.save(update_fields=['status'])
+    
+    def notify_create(self, request):
+        send_mail(
+            subject=f"New Request Made",
+            message=(
+                f"Dear Team,\n\n"
+                f"A new request for '{self.item.name}' has been made by {self.requested_by}.\n\n"
+                f"For more details, please visit the following link:\n"
+                # f"{request.build_absolute_uri(reverse("da_request_list"))}\n\n"
+                f"Best regards,\n"
+                f"Your Team"
+            ),
+            from_email=settings.DEFAULT_FROM_EMAIL,  # Change this to your actual sender email
+            recipient_list=[user.email for user in CustomUser.objects.filter(
+                role=RoleChoices.ECO)]
+        )
+        
+        # Email for DA
+        # TODO: Add link to invalidate session token and delete request
+        send_mail(
+            subject=f"You Made A New Approval",
+            message=(
+                f"Dear {self.requested_by},\n\n"
+                f"A new request for '{ self.quantity } {str(self.item.name).upper()}' was recorded with your signature.\n\n"
+                f"If you didn't make this request follow the link below:\n"
+                # f"{ request.build_absolute_uri(reverse("request_detail", kwargs={"pk": self.pk}))}\n\n"
+                f"Best regards,\n"
+                f"Your Team"
+            ),
+            from_email=settings.DEFAULT_FROM_EMAIL,  # Change this to your actual sender email
+            recipient_list=[getattr(self.requested_by, 'email')]
+        )
+    
+    def return_stocks(self, stocks):
+        if stocks:
+            self.stocks.remove(*stocks)
+            self.returned_quantity += stocks.count()
+            self.save(update_fields=['returned_quantity'])
+            
+            if not self.stocks.exists():
+                self.status = self.StatusChoices.RETURNED
+                self.save(update_fields=['status'])
+                
     
     

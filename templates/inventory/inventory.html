@@ -119,7 +119,9 @@
 				</tbody>
 			</table>
 			<!-- Pagination -->
-			{% include 'pagination.html' %}
+			{% if page_obj.has_other_pages %}
+    {% include 'pagination.html' %}
+{% endif %}
 		</div>
 	</div>
 {% endblock content %}

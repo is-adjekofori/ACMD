@@ -38,15 +38,15 @@
                 {% for req in requests %}
                     <tr>
                         <td>{{ req.id }}</td>
-                        <td>{{ req.user.get_rank_display }} {{ req.user.first_name }}</td>
-                        <td>{{ req.request_date|date:"d M Y, H:i" }}</td>
+                        <td>{{ req.user }}</td>
+                        <td>{{ req.created_at|date:"d M Y, H:i" }}</td>
                         {% if req.get_status_display.upper == 'REJECTED' %}
                             <td class="text-danger">{{ req.get_status_display.upper }}</td>
                         {% else %}
                             <td class="text-success">{{ req.get_status_display.upper }}</td>
                         {% endif %}
                         <td>
-                            <a href="{% url 'completed_request_detail' req.id %}" class="btn btn-success">View Form</a>
+                            <a href="{% url 'view_request' req.id %}" class="btn btn-success">View Form</a>
                             {% comment %} {% if req.collected and request.user.role in STAFF_ROLES %} {% endcomment %}
                                 <a href="{% url 'preview' req.id %}" class="btn btn-primary">View Voucher</a>
                             {% comment %} {% endif %} {% endcomment %}
@@ -65,6 +65,8 @@
     </div>
 
     <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
     {% include 'pagination.html' %}
+    {% endif %}
 </div>
 {% endblock %}

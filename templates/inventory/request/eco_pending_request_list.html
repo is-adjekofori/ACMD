@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="px-5">
+
+    <h2 class="my-3">Pending Collection Requests</h2>
+
+        <!-- Alert messages -->
+        {% if messages %}
+            <div class="mb-5">
+                {% for message in messages %}
+                    <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+
+        <!-- Mini Nav Tabs for Supervisor and Commander -->
+    <ul class="nav nav-tabs" id="requestTabs" role="tablist">
+            <li class="nav-item" >
+                <a class="nav-link {% if tab == 'pending' %}active{% endif %}" href="?tab=pending">Pending</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if tab == 'forwarded' %}active{% endif %}" href="?tab=forwarded">Forwarded</a>
+            </li>
+
+        </ul>
+
+    {% if pending_requests %}
+        <ul class="list-group mt-3">
+              <div class="container mt-4">
+              <div class="row">
+                <div class="col-md-12">
+
+                  <table class="table table-striped table-hover">
+                    <thead>
+                      <tr>
+                        <th class="text-center">Requested By</th>
+                        <th class="text-center">Date</th>
+                        <th class="text-center">Reason</th>
+                        <th class="text-center">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {% for request in pending_requests %}
+                      <tr>
+                        <td class="text-center">{{ request.user }}</td>
+                        <td class="text-center">{{ request.created_at }}</td>
+                        <td class="text-center">{{ request.reason|slice:":50" }}{% if request.reason|length > 30 %}...{% endif %}</td>
+                          {% if tab == 'pending' %}
+                            <td class="d-flex  text-center justify-content-center gap-2">
+                                <a href="{% url 'eco_pending_requests_approve' request.id %}" class="btn btn-md btn-outline-primary">Forward Request</a>
+                            </td>
+                          {% else %}
+                            <td class="text-center">
+                                <a href="{% url 'view_request' request.id %}" role="button" class="btn btn-outline-success">Detail</a></th>
+                            </td>
+                          {% endif %}
+                      </tr>
+                      {% empty %}
+
+                      {% endfor %}
+                    </tbody>
+                  </table>
+                <!-- Pagination -->
+                </div>
+              </div>
+            </div>
+            </ul>
+
+        <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+        {% include 'pagination.html' %}
+    {% endif %}
+    {% else %}
+        <div class="alert alert-warning text-center mt-5">
+            <i class="bi bi-exclamation-circle"></i> No collection requests found.
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

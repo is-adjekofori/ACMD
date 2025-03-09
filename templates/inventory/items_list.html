@@ -84,7 +84,9 @@
                     <!-- Pagination -->
                 </tbody>
             </table>
-            {% include 'pagination.html' %}
+            {% if page_obj.has_other_pages %}
+    {% include 'pagination.html' %}
+{% endif %}
     </div>
 </div>
 

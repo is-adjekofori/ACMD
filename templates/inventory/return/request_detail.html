@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% load form_filters %}  <!-- Load the custom filter -->
+{% load crispy_forms_tags %}
+
+{% block content %}
+    <div class="container py-4">
+        <h2 class="text-center">STORE REQUISITION FORM</h2>
+
+        <!-- Display messages -->
+        {% if messages %}
+          <div class="mt-3">
+              {% for message in messages %}
+                  <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %}">
+                      {{ message }}
+                  </div>
+              {% endfor %}
+          </div>
+        {% endif %}
+
+        <!-- Form starts here -->
+        <div class="bg-light p-4 rounded shadow-sm">
+            <div class="form-group mb-4">
+
+                <div class="mb-5">
+                    <div class="mb-4 d-flex justify-content-end" style="width: 100%;">
+                        <button onclick="javascript:window.history.back()" class="btn btn-outline-success btn-lg" style="height: 50px;">Back</button>
+                    </div>
+                    <div class="mb-4 w-100 d-flex gap-4">
+                        <div class="w-50">
+                            <h5>Demanded By</h5>
+                            <p class="text-muted">{{ request.user }}</p>
+                        </div>
+                    </div>
+                    <div class="mb-4 w-100 d-flex gap-4">
+                        <div class="w-50">
+                            <h5>Request Forwarded By</h5>
+                            <p class="text-muted">{{ request.eco }}</p>
+                        </div>
+                    </div>
+
+                    <div class="mb-4 w-100 d-flex gap-4">
+                        <div class="w-50">
+                            <h5>Reason For Collection</h5>
+                            <textarea class="form-control" rows="4" disabled>{{ request.reason }}</textarea>
+                        </div>
+                        <div class="w-50">
+                            <h5>Work Order: <span class="text-muted">{{ request.work_order }}</span></h5>
+                            <textarea class="form-control" rows="4" disabled>{{ request.work_order.description }}</textarea>
+                        </div>
+                    </div>
+
+                    <hr>
+                    <div class="d-flex gap-3 justify-content-end">
+                        {% if request.created_at %}
+                            <p class="text-muted text-end small">Created: <span class="text-danger">{{ request.created_at|date:"F d, Y H:i A" }}</span></p>
+                        {% endif %}
+                        {% if request.forwarded_at %}
+                            <p class="text-muted text-end small">Forwarded: <span class="text-primary">{{ request.forwarded_at|date:"F d, Y H:i A" }}</span></p>
+                        {% endif %}
+                        {% if request.approved_at %}
+                            <p class="text-muted text-end small">Approved: <span class="text-danger">{{ request.approved_at|date:"F d, Y H:i A" }}</span></p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Requested Items Formset -->
+            <div class="requested-items-formset">
+                <h4 class="mb-3">Requested Items</h4>
+                <div id="formset-container">
+                    <table class="table table-hover table-bordered align-middle">
+                        <thead class="table-primary">
+                            <tr>
+                                <th class="text-center">Part Number</th>
+                                <th class="text-center">Designation</th>
+                                <th class="text-center">Requested Quantity</th>
+                                <th class="text-center">Approved Quantity</th>
+                                <th class="text-center">Returned Quantity</th>
+                                <th class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in request.da_request.all %}
+                                <tr>
+                                    <td class="text-center">{{ item.item.part_number }}</td>
+                                    <td class="text-center">{{ item.item.name }}</td>
+                                    <td class="text-center">{{ item.requested_quantity }}</td>
+                                    <td class="text-center">{{ item.approved_quantity }}</td>
+                                    <td class="text-center">{{ item.returned_quantity|default:0 }}</td>
+                                    <td class="text-center">
+                                        <a href="{% url 'perform_return' item.id %}" class="btn btn-success" role="button">Return Item</a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Submit Button -->
+            <div class="text-center mt-4">
+                <button type="submit" class="btn btn-success btn-lg">Approve Collection Request</button>
+            </div>
+        </div>
+    </div>
+{% endblock %}

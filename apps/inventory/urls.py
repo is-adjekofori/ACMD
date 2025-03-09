@@ -1,7 +1,4 @@
-from django.contrib import admin
-from django.urls import path
-
-from .models import WorkOrder
+from django.urls import path, re_path
 from .views import (
     Index,
     AdminDashBoard,
@@ -18,16 +15,14 @@ from .views import (
     SupervisorAddUser,
     ActiveUsersUpdateView,
     SupervisorUserDetailView,
-    StockRequestCollectionCreateView,
+    # StockRequestCollectionCreateView,
     CollectionRequestDetailView,
     ApproveCollectionView,
     CommanderPendingCollectionRequestsView,
-    SuperVisorPendingCollectionRequestsView,
-    PendingCollectionRequestsView,
     CommanderApproveCollectionView,
     ApproveCollectionActionView,
     CompletedRequestsView,
-    CompletedRequestDetailView,
+    # CompletedRequestDetailView,
     AuditLogView,
     CategoryCreateView,
     CategoryListView,
@@ -41,9 +36,11 @@ from .views import (
     CheckoutConfirmationView,
     CollectionPreviewView,
     BadStockListView,
-    RemoveBadStocksView, CollectorPageView, ListWorkOrderView, WorkOrderCreateView,
-    WorkOrderDetailView, StockReturnView, StockReturnVoucherView, StockReturnVoucherCreateView, AddCollectorView,
-    DACollectionRequestCreateView, DARequestListView
+    RemoveBadStocksView, CollectorPageView, WorkOrderListView, WorkOrderCreateView,
+    WorkOrderDetailView, StockReturnView, StockReturnVoucherView, AddCollectorView,
+    DACollectionRequestCreateView, DARequestListView, DARequestDetailView, DAApproveRequestView, DADeclineRequestView,
+    ActiveRequestEditView, RequestDetailView, PendingRequestListView, WorkOrderRequisitionView, SelectRequestReturnView,
+    PerformReturnView
 )
 from . import views
 from django.contrib.auth import views as auth_views
@@ -63,25 +60,33 @@ urlpatterns = [
     path('inventory/<int:pk>/', InventoryStockDetailView.as_view(), name='stock-detail'),
     path('inventory/expiring-stocks/', ExpiringByDateListView.as_view(), name='expiring_stocks'),
     path('inventory/expiring-stocks/warranty/', ExpiringByWarrantyListView.as_view(), name='expiring_warranty'),
-    path('/da-collection/', DACollectionRequestCreateView.as_view(), name='da_request_collection'),
-    path('/da-collection-list/', DARequestListView.as_view(), name='da_request_list'),
+    
+    
+    re_path(r'^da-collection/(?P<request_id>[\w-]+)?/?$', DACollectionRequestCreateView.as_view(), name='da_request_collection'),
+    path('da-collection-list/', DARequestListView.as_view(), name='da_request_list'),
+    path('da-collection-detail/<int:pk>', DARequestDetailView.as_view(), name='da_request_detail'),
+    re_path(r'^approve-da-request/(?P<pk>\d+)?/?$', DAApproveRequestView.as_view(), name='approve_da_request'),
+    path('da-decline/<int:pk>', DADeclineRequestView.as_view(), name='decline_da_request'),
 
-
+    
     path('supervisor/active-users/', SupervisorActiveUsersView.as_view(), name='supervisor_active_users'),
     path('supervisor/add-user/', SupervisorAddUser.as_view(), name='supervisor_pending_users'),
     path('supervisor/active-users/<int:pk>/', SupervisorUserDetailView.as_view(), name='supervisor_user_detail'),
     path('supervisor/active-users/<int:pk>/update/', ActiveUsersUpdateView.as_view(), name='active_user_update'),
     
     
-    path('create-requests/', StockRequestCollectionCreateView.as_view(), name='create_requests'),
-    path('pending-requests/', PendingCollectionRequestsView.as_view(), name='pending_requests'),
-    path('pending-requests/approve/commander/<int:request_id>/', CommanderApproveCollectionView.as_view(), name='commander_approve_request'),
+    # path('create-requests/', StockRequestCollectionCreateView.as_view(), name='create_requests'),
+    path('pending-requests/', PendingRequestListView.as_view(), name='pending_requests'),
+    path('pending-requests/approve/<int:pk>/', ActiveRequestEditView.as_view(), name='approve_request'),
     path('pending-requests/approve/<int:request_id>/', ApproveCollectionView.as_view(), name='approve_request'),
     path('pending-requests/approve-action/<int:request_id>/', ApproveCollectionActionView.as_view(), name='approve_request_action'),
-    path('pending-requests/supervisor/', SuperVisorPendingCollectionRequestsView.as_view(), name='pending_requests_supervisor'),
-    path('pending-requests/commander/', CommanderPendingCollectionRequestsView.as_view(), name='pending_requests_commander'),
+    path('pending-requests/forwarded/', CommanderPendingCollectionRequestsView.as_view(), name='pending_requests_commander'),
+    # path('pending-requests/request/', ECOPendingRequestListView.as_view(), name='eco_pending_requests'),
+    path('pending-requests/request/<int:pk>/', ActiveRequestEditView.as_view(), name='eco_pending_requests_approve'),
+    path('view-request/<int:pk>/', RequestDetailView.as_view(), name='view_request'),
+    
+    
     path('approved-requests/', CompletedRequestsView.as_view(), name='approved_requests'),
-    path('approved-requests/<int:request_id>/', CompletedRequestDetailView.as_view(), name='completed_request_detail'),
     path('approved-requests/collection-request/<int:pk>/', CollectionRequestDetailView.as_view(), name='collection_request_detail'),
 
 
@@ -112,14 +117,14 @@ urlpatterns = [
     path('remove-bad-stocks/', RemoveBadStocksView.as_view(), name='remove_bad_stocks'),
     
     
-    path('work-order/', ListWorkOrderView.as_view(), name='work_order'),
+    path('work-order/', WorkOrderListView.as_view(), name='work_order'),
     path('work-order/create/', WorkOrderCreateView.as_view(), name='create_work_order'),
-    path('work-order/detail/<int:pk>', WorkOrderDetailView.as_view(), name='work_order_detail'),
+    path('work-order/detail/<int:pk>/', WorkOrderDetailView.as_view(), name='work_order_detail'),
+    path('work-order/form/<int:pk>/', WorkOrderRequisitionView.as_view(), name='work_order_form'),
     
-    path('return-item/<int:pk>', StockReturnView.as_view(), name='return_item'),
     path('return/', StockReturnView.as_view(), name='return_page'),
-    path('return-detail/<int:pk>', StockReturnView.as_view(), name='return_detail'),
-    path('return-create/', StockReturnVoucherCreateView.as_view(), name='create_return_voucher'),
+    path('return-create/', SelectRequestReturnView.as_view(), name='create_return_voucher'),
+    path('perform-return/<int:pk>/', PerformReturnView.as_view(), name='perform_return'),
     path('return-voucher/<int:pk>', StockReturnVoucherView.as_view(), name='return_request_voucher'),
 
     

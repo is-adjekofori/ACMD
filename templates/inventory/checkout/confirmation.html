@@ -51,7 +51,7 @@
             <h4 class="mb-0">Checkout Information</h4>
         </div>
         <div class="card-body">
-            <p><strong>Checkout ID:</strong> {{ collection_request.id }}</p>
+            <p><strong>Request ID:</strong> {{ collection_request.rid }}</p>
             <p><strong>Work Order:</strong> {{ collection_request.work_order }}</p>
             <p><strong>Requested By:</strong> {{ collection_request.user.build_username }}</p>
             <p><strong>Collected By:</strong> {{ collector }}</p>
@@ -63,7 +63,7 @@
             </p>
             <p><strong>Reason for Request:</strong></p>
             <p class="border p-2 bg-light">{{ collection_request.reason }}</p>
-            <p><strong>Request Date:</strong> {{ collection_request.request_date|date:"Y-m-d H:i" }}</p>
+            <p><strong>Request Date:</strong> {{ collection_request.created_at|date:"Y-m-d H:i" }}</p>
 
 
 
@@ -84,6 +84,7 @@
                             >
                               Confirm Checkout
                             </button>
+
                             <div class="modal fade" id="myModal" tabindex="-1" aria-hidden="true">
                               <div class="modal-dialog">
                                 <div class="modal-content">

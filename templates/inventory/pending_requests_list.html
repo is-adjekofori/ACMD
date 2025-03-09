@@ -35,7 +35,9 @@
         </tbody>
     </table>
     <!-- Pagination -->
+{% if page_obj.has_other_pages %}
     {% include 'pagination.html' %}
+{% endif %}
 {% else %}
     <p>No pending requests at the moment.</p>
 {% endif %}

@@ -67,12 +67,14 @@
                 {% endif %}
             {% if request.user.role == DA %}
                     <li class="nav-item text-success {% if 'da-collection-list' in request.path %}active text-white bg-success{% endif %}">
+
                         <a class="nav-link " href="{% url 'da_request_list' %}">Requests</a>
                     </li>
             {% endif %}
                 {% if request.user.role == ECO %}
-                    <li class="nav-item text-success {% if 'da-collection-list' in request.path %}active text-white bg-success{% endif %}">
-                        <a class="nav-link " href="{% url 'da_request_list' %}">Requests</a>
+                    <li class="nav-item text-success {% if 'da-collection-list' in request.path or 'pending-requests' in request.path %}active text-white bg-success{% endif %}">
+                        <a class="nav-link " href="{% url 'pending_requests' %}">Requests</a>
+
                     </li>
                     <li class="nav-item text-success {% if 'work-order/' in request.path %}active text-white bg-success{% endif %}">
                         <a class="nav-link " href="{% url 'work_order' %}">Work Order</a>

@@ -1,10 +1,11 @@
 from django import forms
 from django.forms import inlineformset_factory
-
+from django.core.exceptions import ValidationError
 from utils.choices import StateChoices
-from .models import Category, InventoryItem, InventoryStock, StockCollectionRequest, RequestedItem, \
+from .models import Category, InventoryItem, InventoryStock, StockCollectionRequest, \
     WorkOrder, StockReturnVoucher, Collector, DACollectionRequest
 from django.contrib.auth import get_user_model
+
 
 class ProfileImageForm(forms.ModelForm):
     class Meta:
@@ -53,20 +54,91 @@ class InventoryStockForm(forms.ModelForm):
             'warranty': 'Warranty (in months)',  # Adjust the label here
         }
 
-		
 
 
-# Main request form
 class StockCollectionRequestForm(forms.ModelForm):
     class Meta:
         model = StockCollectionRequest
-        fields = ['reason', 'work_order']  # Include other main fields if necessary
-        
+        fields = ['reason', 'work_order']
         widgets = {
-            'reason': forms.Textarea(attrs={'rows': 3}),
+            'reason': forms.Textarea(attrs={'class': 'form-control', 'placeholder': 'Reason for request', 'rows': 4}),
+            'work_order': forms.Select(attrs={'class': 'form-control'}),
         }
+        
+    def __init__(self, *args, **kwargs):
+        work_order_choices = kwargs.pop("work_order_choices", [])
+        super().__init__(*args, **kwargs)
+        self.fields['work_order'].choices = work_order_choices
 
 
+class DACollectionRequestForm(forms.ModelForm):
+    
+    
+    class Meta:
+        
+        model = DACollectionRequest
+        fields = ['item', 'requested_quantity', 'forwarded_quantity', 'approved_quantity']
+        widgets = {
+            'item': forms.Select(attrs={'class': 'form-control'}),
+            'requested_quantity': forms.NumberInput(
+                attrs={'class': 'form-control', 'min': '1'}),
+            'forwarded_quantity': forms.NumberInput(
+                attrs={'class': 'form-control', 'min': '0'}),
+        }
+        
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        items = InventoryItem.objects.values('id', 'part_number', 'name')
+        choices = [(item['id'], f"{item['part_number']} - {item['name']}") for item in items]
+        choices = [('', '-------')] + choices
+        self.fields['item'].choices = choices
+        
+        # if for_approval:
+        #     self.fields['item'].widget.attrs['readonly'] = 'readonly'
+        #     self.fields['requested_quantity'].widget.attrs['readonly'] = 'readonly'
+    
+    def clean(self):
+        cleaned_data = super().clean()
+        
+        forwarded_quantity = cleaned_data.get("forwarded_quantity")
+        approved_quantity = cleaned_data.get("approved_quantity")
+        item = cleaned_data.get("item")
+        if item:
+            if forwarded_quantity is not None:
+                if forwarded_quantity > item.quantity:
+                    self.add_error('forwarded_quantity',
+                                   f"Forwarded quantity ({forwarded_quantity}) cannot exceed available quantity ({item.quantity}).")
+            
+            if approved_quantity is not None:
+                total_qty = item.quantity
+                if forwarded_quantity is not None:
+                    total_qty += forwarded_quantity
+                print(forwarded_quantity, total_qty, approved_quantity)
+                if approved_quantity > total_qty:
+                    self.add_error('approved_quantity',
+                                   f"Approved quantity ({approved_quantity}) cannot exceed total available quantity ({total_qty}).")
+        
+        return cleaned_data
+
+    
+
+DACollectionRequestFormSet = inlineformset_factory(
+    StockCollectionRequest,
+    DACollectionRequest,
+    form=DACollectionRequestForm,
+    extra=1,  # Start with one empty form
+    can_delete=False
+)
+    
+class ECOForwardStock(forms.ModelForm):
+    class Meta:
+        model = StockCollectionRequest
+        fields = ['reason', 'work_order']
+        widgets = {
+            'reason': forms.Textarea(attrs={'class': 'form-control', 'placeholder': 'Reason for request', 'rows': 4}),
+            'work_order': forms.Select(attrs={'class': 'form-control'}),
+        }
+#
 # class StockCollectorForm(forms.ModelForm):
 #
 #     class Meta:
@@ -76,73 +148,73 @@ class StockCollectionRequestForm(forms.ModelForm):
 
 
 # Requested item form
-class RequestedItemForm(forms.ModelForm):
-    class Meta:
-        model = RequestedItem
-        fields = ['item', 'requested_quantity']
-    
-    def __init__(self, *args, **kwargs):
-        is_commander = kwargs.pop('is_commander', False)
-        super().__init__(*args, **kwargs)
-
-        self.empty_permitted = False
-        
-        self.fields['item'].label_from_instance = lambda obj: f"{obj.part_number}"
-
-    # def clean(self):
-    #     cleaned_data = super().clean()
-    #     item = cleaned_data.get("field1")
-    #     requested_quantity = cleaned_data.get("field2")
-    #
-    #     # Custom validation logic
-    #     if item.calculate_stock_quantity() < requested_quantity:
-    #         raise forms.ValidationError("Requested more than available stock")
-    #
-    #     return cleaned_data
-    #
-
-
-# Formset creation
-RequestedItemFormSet = inlineformset_factory(
-    StockCollectionRequest, 
-    RequestedItem, 
-    form=RequestedItemForm, 
-    extra=1, 
-    can_delete=False
-)   
+# class RequestedItemForm(forms.ModelForm):
+#     class Meta:
+#         model = RequestedItem
+#         fields = ['item', 'requested_quantity']
+#
+#     def __init__(self, *args, **kwargs):
+#         is_commander = kwargs.pop('is_commander', False)
+#         super().__init__(*args, **kwargs)
+#
+#         self.empty_permitted = False
+#
+#         self.fields['item'].label_from_instance = lambda obj: f"{obj.part_number}"
+#
+#     # def clean(self):
+#     #     cleaned_data = super().clean()
+#     #     item = cleaned_data.get("field1")
+#     #     requested_quantity = cleaned_data.get("field2")
+#     #
+#     #     # Custom validation logic
+#     #     if item.calculate_stock_quantity() < requested_quantity:
+#     #         raise forms.ValidationError("Requested more than available stock")
+#     #
+#     #     return cleaned_data
+#     #
 
 
-class CommanderRequestedItemForm(forms.ModelForm):
-    class Meta:
-        model = RequestedItem
-        fields = ['item', 'requested_quantity', 'approved_quantity']
+# # Formset creation
+# RequestedItemFormSet = inlineformset_factory(
+#     StockCollectionRequest,
+#     RequestedItem,
+#     form=RequestedItemForm,
+#     extra=1,
+#     can_delete=False
+# )
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
 
-        self.fields['approved_quantity'].widget.attrs.update({
-            'max': self.instance.requested_quantity,
-        })
-        self.fields['approved_quantity'].help_text = f"Max: {self.instance.requested_quantity} (based on requested quantity)"
-        self.fields['approved_quantity'].initial = 0
-        self.fields['approved_quantity'].show_hidden_initial = True
-                # Access item quantity if self.instance has an associated item
-        if self.instance and hasattr(self.instance, 'item') and self.instance.item:
-            self.fields['item'].help_text = f"Available Quantity: {self.instance.item.quantity}"
-        
-        # Disable all fields except 'approved_quantity'
-        for field_name in self.fields:
-            if field_name != 'approved_quantity':
-                self.fields[field_name].disabled = True
+# class CommanderRequestedItemForm(forms.ModelForm):
+#     class Meta:
+#         model = RequestedItem
+#         fields = ['item', 'requested_quantity', 'approved_quantity']
+#
+#     def __init__(self, *args, **kwargs):
+#         super().__init__(*args, **kwargs)
+#
+#         self.fields['approved_quantity'].widget.attrs.update({
+#             'max': self.instance.requested_quantity,
+#         })
+#         self.fields['approved_quantity'].help_text = f"Max: {self.instance.requested_quantity} (based on requested quantity)"
+#         self.fields['approved_quantity'].initial = 0
+#         self.fields['approved_quantity'].show_hidden_initial = True
+#                 # Access item quantity if self.instance has an associated item
+#         if self.instance and hasattr(self.instance, 'item') and self.instance.item:
+#             self.fields['item'].help_text = f"Available Quantity: {self.instance.item.quantity}"
+#
+#         # Disable all fields except 'approved_quantity'
+#         for field_name in self.fields:
+#             if field_name != 'approved_quantity':
+#                 self.fields[field_name].disabled = True
                 
 
 class WorkOrderForm(forms.ModelForm):
     class Meta:
         model = WorkOrder
-        fields = ['purpose', 'description']
+        fields = ['designation', 'description']
 
         widgets = {
-            'purpose': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter purpose'}),
+            'designation': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter purpose'}),
             'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Enter description'}),
         }
  
@@ -197,14 +269,3 @@ class CollectorForm(forms.ModelForm):
         return signature
     
     
-class DACollectionRequestForm(forms.ModelForm):
-    class Meta:
-        model = DACollectionRequest
-        fields = ['reason', 'item', 'quantity']
-        widgets = {
-            'reason': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter reason'}),
-            'quantity': forms.NumberInput(attrs={'class': 'form-control'}),
-            'item': forms.Select(attrs={'class': 'form-control'}),
-            'requested_by': forms.Select(attrs={'class': 'form-control'}),
-            'stock_request': forms.Select(attrs={'class': 'form-control'}),
-        }

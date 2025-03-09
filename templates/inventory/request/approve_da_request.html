@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+{% load form_filters %}
+{% block content %}
+<div class="container mt-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="text-primary">DA Collection Requests</h2>
+        <div class="d-flex ">
+            <form method="GET" class="d-flex me-3">
+                <input type="text" name="q" class="form-control me-2" placeholder="Search requests..." value="{{ request.GET.q }}">
+                <button type="submit" class="btn btn-outline-primary"><i class="bi bi-search"></i></button>
+            </form>
+
+        </div>
+
+
+    </div>
+    {% if messages %}
+        <div class="mt-2 pe-3 ps-3">
+
+            {% for message in messages %}
+                <div class="alert mt-2
+                    {% if message.tags == 'success' %}alert-success{% elif message.tags == 'error' %}alert-danger{% elif message.tags == 'warning' %}alert-warning{% else %}alert-info{% endif %}
+                    alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        </div>
+    {%endif %}
+
+    <ul class="nav nav-tabs" id="requestTabs" role="tablist">
+        <li class="nav-item" >
+            <a class="nav-link {% if tab == 'pending' %}active{% endif %}" href="?tab=pending">Pending Requests</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {% if tab == 'declined' %}active{% endif %}" href="?tab=declined">Declined Requests</a>
+        </li>
+    </ul>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body">
+            {% if da_requests %}
+                    {% for group in da_requests %}
+            <table class="table table-hover table-bordered align-middle">
+                <thead class="table-primary">
+                    <tr>
+                        <th class="text-center">Details</th>
+                        <th class="text-center">Requested Quantity</th>
+                        <th class="text-center">Stock Amount</th>
+                        <th class="text-center">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td colspan="6" class="text-center fw-bold bg-light">RID: {{ group.rid }}</td>
+                    </tr>
+                    {% for req in group.lst %}
+                    <tr>
+                        <td class="text-left " style="width: 35%;">
+                            <p class="fw-bold">Name: <span class="fw-normal">{{req.record.requested_by }}</span></p>
+                            <p class="fw-bold">Item: <span class="fw-normal">{{req.record.item }}</span></p>
+                            <p class="fw-bold">Reason: <span class="fw-normal">{{ req.record.reason }}</span></p>
+                            <p class="fw-bold">Date: <span class="fw-normal">{{ req.record.created_at }}</span></p>
+                        </td>
+                        <td class="text-center">{{ req.record.quantity }}</td>
+                        <td class="text-center">{{ req.record.item.quantity }}</td>
+                        <th class="">
+                            <div class="d-flex justify-content-center w-100">
+
+                                {% if tab == 'pending' %}
+                                    <div class="">
+                                        <form method="post" action="{% url 'approve_da_request' req.record.id %}" class="" id="approve-form-{{ req.record.id }}">
+                                            {% csrf_token %}
+                                            {{ req.form.work_order }}
+                                            <hr>
+                                            <div style="height: 50px; width: 190px;" class="rounded-4 border border-1 d-flex">
+                                                {{ req.form.requested_quantity }}
+                                                <button type="submit" class="btn btn-outline-primary text-center h-100 w-50">Approve</button>
+                                            </div>
+                                        </form>
+                                        <hr>
+                                        <a role="button" href="{% url 'decline_da_request' req.record.id %}" class="btn btn-danger text-center w-100 ">Decline</a>
+                                    </div>
+                                {% else %}
+                                    <p class="text-danger">Declined</p>
+                                {% endif %}
+                            </div>
+                        </th>
+                    </tr>
+                    {% endfor %}
+                    <tr>
+                        <td colspan="6" class="text-center">.</td>
+                    </tr>
+
+                </tbody>
+            </table>
+                    {% endfor %}
+
+
+            {% else  %}
+            <div class="alert alert-warning text-center">
+                <i class="bi bi-exclamation-circle"></i> No collection requests found.
+            </div>
+            {% endif %}
+        </div>
+
+        <nav aria-label="Page navigation">
+    <ul class="pagination justify-content-center">
+        <!-- First & Previous -->
+        {% if page_obj.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page=1{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}" aria-label="First">
+                    <span aria-hidden="true">&laquo;&laquo;</span>
+                </a>
+            </li>
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}" aria-label="Previous">
+                    <span aria-hidden="true">&laquo;</span>
+                </a>
+            </li>
+        {% else %}
+
+        {% endif %}
+
+        <!-- Page Numbers -->
+        {% for num in page_obj.paginator.page_range %}
+            {% if num == page_obj.number %}
+                <li class="page-item active">
+                    <span class="page-link">{{ num }}</span>
+                </li>
+            {% elif num > page_obj.number|add:-3 and num < page_obj.number|add:3 %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ num }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}">{{ num }}</a>
+                </li>
+            {% endif %}
+        {% endfor %}
+
+        <!-- Next & Last -->
+        {% if page_obj.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}" aria-label="Next">
+                    <span aria-hidden="true">&raquo;</span>
+                </a>
+            </li>
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}" aria-label="Last">
+                    <span aria-hidden="true">&raquo;&raquo;</span>
+                </a>
+            </li>
+        {% else %}
+
+        {% endif %}
+    </ul>
+</nav>
+
+    </div>
+</div>
+
+<script>
+    $(document).ready(function() {
+        $('.select2-dropdown').select2({
+            width: '100%',  // Ensure the dropdown fits well
+            placeholder: "Select work order",
+            allowClear: true
+        });
+    });
+
+</script>
+{% endblock %}

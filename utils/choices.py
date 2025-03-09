@@ -33,12 +33,14 @@ class RankChoices(models.TextChoices):
 	
 class StateChoices(models.TextChoices):
 	# TODO: Switch approve to issued
-	VERIFIED = "V", "Verified"
-	PENDING = 'P', 'Pending'
-	REJECTED = 'R', 'Rejected'
-	APPROVED = 'A',  'Approved'
-	ISSUED = "IS", "Issued"
-	COLLECTED = "CO", "Collected"
-	RETURNED = 'RE',  'Returned'
+	CANCEL = "CAN", "Canceled"
+	ACCEPTED = "ACCP", "Accepted"
+	PENDING = 'PEND', 'Pending'
+	REJECTED = 'REJ', 'Rejected'
+	APPROVED = 'APPR',  'Approved'
+	ISSUED = "ISD", "Issued"
+	COLLECTED = "COLL", "Collected"
+	RETURNED = 'RET',  'Returned'
+	FORWARDED = 'FOR', 'Forwarded'
 
 	

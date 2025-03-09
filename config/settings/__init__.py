@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     'crispy_forms',
     'crispy_bootstrap5',
     'django_celery_beat',
+                     'widget_tweaks',
 ] + [
     'apps.inventory',
     'apps.user'
@@ -75,6 +76,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'apps.inventory.context_processors.pending_user_count',
                 'apps.inventory.context_processors.pending_requests_count',
+                'apps.inventory.context_processors.status',
                 'apps.inventory.context_processors.staff_roles',
                 'apps.inventory.context_processors.check_profile',
                 'apps.inventory.context_processors.bad_stocks',

@@ -85,6 +85,9 @@
                             <th class="text-center">Requested Quantity</th>
                             <th class="text-center">Forwarded Quantity</th>
                             <th class="text-center">Approved Quantity</th>
+                            {% if request.status == ISSUED or request.status == COLLECTED %}
+                            <th class="text-center">Collected Quantity</th>
+                            {% endif %}
                             <th class="text-center">Status</th>
                         </tr>
                         </thead>
@@ -96,9 +99,13 @@
                             <td class="text-center">{{ da_request.requested_quantity }}</td>
                             <td class="text-center">{{ da_request.forwarded_quantity }}</td>
                             <td class="text-center">{{ da_request.approved_quantity }}</td>
+                            {% if request.status == ISSUED or request.status == COLLECTED %}
+                            <th class="text-center">{{ da_request.collected_quantity }}</th>
+                            {% endif %}
                             <td class="text-center">{{ da_request.get_status_display }}</td>
                         </tr>
                         {% endfor %}
+                        {{request.status}}
 
                         </tbody>
                     </table>

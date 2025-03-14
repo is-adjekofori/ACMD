@@ -104,20 +104,15 @@ class DACollectionRequestForm(forms.ModelForm):
         approved_quantity = cleaned_data.get("approved_quantity")
         item = cleaned_data.get("item")
         if item:
-            if forwarded_quantity is not None:
-                if forwarded_quantity > item.quantity:
-                    self.add_error('forwarded_quantity',
-                                   f"Forwarded quantity ({forwarded_quantity}) cannot exceed available quantity ({item.quantity}).")
-            
-            if approved_quantity is not None:
-                total_qty = item.quantity
-                if forwarded_quantity is not None:
-                    total_qty += forwarded_quantity
-                print(forwarded_quantity, total_qty, approved_quantity)
-                if approved_quantity > total_qty:
+            if approved_quantity:
+                if approved_quantity - forwarded_quantity > item.stock_bal:
                     self.add_error('approved_quantity',
-                                   f"Approved quantity ({approved_quantity}) cannot exceed total available quantity ({total_qty}).")
-        
+                                   f"Cannot reserve more than available stock balance.")
+            
+            elif forwarded_quantity:
+                if forwarded_quantity > item.stock_bal:
+                    self.add_error('forwarded_quantity',
+                                   f"Cannot reserve more than available stock balance.")
         return cleaned_data
 
     

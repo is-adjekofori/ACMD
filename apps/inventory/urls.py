@@ -40,7 +40,7 @@ from .views import (
     WorkOrderDetailView, StockReturnView, StockReturnVoucherView, AddCollectorView,
     DACollectionRequestCreateView, DARequestListView, DARequestDetailView, DAApproveRequestView, DADeclineRequestView,
     ActiveRequestEditView, RequestDetailView, PendingRequestListView, WorkOrderRequisitionView, SelectRequestReturnView,
-    PerformReturnView
+    PerformReturnView, search_items, SelectStockPage
 )
 from . import views
 from django.contrib.auth import views as auth_views
@@ -109,7 +109,8 @@ urlpatterns = [
     path('checkout/', CheckoutPageView.as_view(), name='checkout_page'),
     path('checkout/<int:pk>/confirm/', CheckoutConfirmationView.as_view(), name='checkout_confirm'),
     path('checkout/<int:pk>/preview/', CollectionPreviewView.as_view(), name='preview'),
-    path('checkout/<int:item_id>/select-collector/', CollectorPageView.as_view(), name='select_collector'),
+    path('checkout/select-stocks/<int:pk>/', SelectStockPage.as_view(), name='select_stocks'),
+    path('checkout/select-collector/<int:pk>/', CollectorPageView.as_view(), name='select_collector'),
     path('checkout/add-collector/', AddCollectorView.as_view(), name='add-collector'),
     path('checkout/add-collector/', AddCollectorView.as_view(), name='add-collector'),
 
@@ -126,6 +127,10 @@ urlpatterns = [
     path('return-create/', SelectRequestReturnView.as_view(), name='create_return_voucher'),
     path('perform-return/<int:pk>/', PerformReturnView.as_view(), name='perform_return'),
     path('return-voucher/<int:pk>', StockReturnVoucherView.as_view(), name='return_request_voucher'),
-
+    
+    
+    path('search-item', search_items, name='search_items'),
+    
+    
     
 ]

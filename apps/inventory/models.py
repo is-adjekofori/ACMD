@@ -13,7 +13,6 @@ from django.core.exceptions import ValidationError
 from utils import choices
 from utils.choices import StateChoices, RoleChoices, RankChoices
 from django.urls import reverse
-import base58
 
 
 CustomUser = get_user_model()
@@ -44,7 +43,7 @@ class ShelfLocation(models.Model):
 class InventoryItem(models.Model):
     name = models.CharField(max_length=200, unique=True)
     quantity = models.PositiveIntegerField(default=0)
-    store_bal = models.PositiveIntegerField(default=0)
+    # stock_bal = models.PositiveIntegerField( default=0)
     category = models.ForeignKey('Category', on_delete=models.SET_NULL, blank=True, null=True, related_name='items')
     part_number = models.CharField(max_length=200, blank=False, null=False, unique=True)
     item_image = models.ImageField(upload_to='inventory_images/', blank=True, null=True)
@@ -53,28 +52,90 @@ class InventoryItem(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=False)
     limit = models.PositiveIntegerField(default=0)
 
+    reserved_quantity = models.PositiveIntegerField(default=0)
+    
+    @property
+    def stock_bal(self):
+        return self.quantity - self.reserved_quantity - getattr(self, 'stocks').filter(status=InventoryStock.BAD).filter(
+            models.Q(expiry_date__gte=timezone.now().date()) | models.Q(expiry_date__isnull=True)
+        ).count()
     
     def calculate_stock_quantity(self, qty=None):
         """
         Calculate the total stock quantity of this item.
         This can be 'good' stocks, or whatever you need to count.
         """
-    
-        quantity = self.stocks.filter(
+        
+        quantity = self.stocks.filter(status=InventoryStock.GOOD, collected=False).count()
+        stock_bal = self.stocks.filter(
             status=InventoryStock.GOOD,
             reserved=False,
-             collected=False
+            collected=False
         ).count()
         if quantity != self.quantity:
             self.quantity = quantity
             self.save(update_fields=['quantity'])
-        return quantity
+            
+        if stock_bal != self.stock_bal:
+            self.stock_bal = stock_bal
+            self.save(update_fields=['stock_bal'])
+            
+        return quantity, stock_bal
     
     def update_quantity(self, _quantity):
         if self.quantity + _quantity >= 0:
             self.quantity = self.quantity + _quantity
             self.save(update_fields=['quantity'])
 
+    def reserve_stocks(self, size):
+        print(size, self.stock_bal, self.reserved_quantity)
+        assert self.stock_bal >= size and size * -1 < self.reserved_quantity, 'Allocation inconsistent with available quantity'
+        self.reserved_quantity += size
+        self.save(update_fields=['reserved_quantity'])
+            
+            
+    def alloc_stocks(self, stock_ids, auto=False, size=0):
+        if auto:
+            assert size, 'Need size for automatic allocation'
+            stock_ids = list(self.stocks.filter(
+                collected=False,
+                status=InventoryStock.GOOD
+            ).filter(
+                models.Q(expiry_date__gte=timezone.now().date()) | models.Q(expiry_date__isnull=True)
+            ).order_by(
+                'expiry_date',
+                'warranty'
+            ).values_list('id', flat=True)[:size])
+            count = InventoryStock.objects.filter(id__in=stock_ids).update(collected=True)
+            self.quantity -= count
+            self.reserved_quantity -= count
+            
+        else:
+            count = self.stocks.filter(collected=False, id__in=stock_ids).update(collected=True)
+            assert count == len(stock_ids), 'Request inconsistent with data'
+            self.quantity -= count
+            self.reserved_quantity -= count
+            #
+        self.save(update_fields=['reserved_quantity', 'quantity'])
+        return stock_ids
+    
+    def free_reserved_stocks(self, stock_ids):
+        stocks = getattr(self, 'stocks')
+        if stocks:
+            with transaction.atomic():
+                self.stock_bal += stocks.filter(id__in=stock_ids).update(reserved=False)
+                self.save(update_fields=['stock_bal'])
+                
+    def collect_stocks(self, select_stock):
+        stocks = getattr(self, 'stocks')
+        if stocks:
+            if isinstance(select_stock, list):
+                self.quantity -= stocks.filter(id__in=select_stock).update(collected=True)
+            else:
+                # trust -- select_stock can only be queryset directly from request
+                self.quantity -= select_stock.all().update(collected=True)
+            self.save(update_fields=['quantity'])
+    
     def save(self, *args, **kwargs):
         # TODO: Don't trigger email when inventory is entered for the first time
         if self.quantity < self.limit:
@@ -109,7 +170,7 @@ class InventoryStock(models.Model):
     warranty = models.PositiveIntegerField(blank=True, null=True)
     purchase_date = models.DateField(null=False)
     status = models.CharField(max_length=1, choices=STOCK_STATUS_CHOICES, default=GOOD)
-    reserved = models.BooleanField(default=False) 
+    # reserved = models.BooleanField(default=False)
     shelf_location = models.ForeignKey('ShelfLocation', on_delete=models.SET_NULL, blank=False, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -220,19 +281,11 @@ class StockCollectionRequest(models.Model):
     def __str__(self):
         return f"Request ID: {self.id}  - Status: {self.get_status_display()}"
     
-    def get_rid(self):
-        """A human friendly string for the uuid pk"""
-        return base58.b58encode(self.id.bytes).decode('utf-8')
-    
     @property
     def items(self):
         """Returns all inventory items requested in associated DA requests"""
         return (da_req.item for da_req in getattr(self, 'da_request').all())
     
-    @staticmethod
-    def get_id(encoded_str):
-        return uuid.UUID(bytes=base58.b58decode(encoded_str))
-
     def add_stock(self):
         pass
     
@@ -252,11 +305,11 @@ class StockCollectionRequest(models.Model):
         req_id = []
         for req in da_request:
             req_id.append(req.id)
-            self.alloc_stock(req, req.approved_quantity - req.forwarded_quantity)
+            req.reserve()
             
         DACollectionRequest.objects.filter(id__in=req_id).update(status=StateChoices.APPROVED)
         self.save(update_fields=['status', 'commander', 'approval_date'])
-    
+     
     def issue_request(self, supervisor):
         self.status = StateChoices.ISSUED
         self.supervisor = supervisor
@@ -278,7 +331,7 @@ class StockCollectionRequest(models.Model):
         self.status = StateChoices.FORWARDED
 
         for req in da_request:
-            self.alloc_stock(req, req.forwarded_quantity)
+            req.reserve()
 
         self.save(update_fields=['eco', 'forwarded_at', 'status'])
         
@@ -359,41 +412,6 @@ class StockCollectionRequest(models.Model):
         #         details=f"DA Request request for '{self.items}' has been approved by {self.eco}"
         #     )
         super().save(*args, **kwargs)
-    
-    @staticmethod
-    def alloc_stock(req, size):
-        # print('Size >>>', size, '\n', 'Init Stock >>>', stocks)
-        if size < 0:
-            # deallocate {size} stock
-            stocks = req.stocks.all()
-            with transaction.atomic():
-                # TODO: add filter
-                dalloc_stocks = stocks[size:]
-                dalloc_stocks_ids = list(dalloc_stocks.values_list('id', flat=True))
-                dalloc_stocks = InventoryStock.objects.filter(id__in=dalloc_stocks_ids)
-                dalloc_stocks.update(reserved=False)
-                req.stocks.set(stocks[:size])
-        elif size > 0:
-            # allocate extra {size} stock
-            with transaction.atomic():
-                alloc_stocks = InventoryStock.objects.filter(
-                                    item=req.item,
-                                    reserved=False,
-                                    status=InventoryStock.GOOD
-                                ).filter(
-                                  models.Q(expiry_date__gte=timezone.now().date()) | models.Q(expiry_date__isnull=True)
-                                ).order_by(
-                                    'expiry_date',
-                                    'warranty'
-                                )[:size]
-                alloc_stocks_ids = list(alloc_stocks.values_list('id', flat=True))
-                alloc_stocks = InventoryStock.objects.filter(id__in=alloc_stocks_ids)
-                alloc_stocks.update(reserved=True)
-                req.stocks.set(alloc_stocks, clear=False)
-                print(alloc_stocks_ids, alloc_stocks, size)
-        # # nothing if size = 0
-        # print('Final Stock >>>', req.stocks.all())
-
 
 
 class WorkOrder(models.Model):
@@ -533,13 +551,17 @@ class DACollectionRequest(models.Model):
     item = models.ForeignKey("InventoryItem", on_delete=models.CASCADE, related_name='wanted_at')
     stocks = models.ManyToManyField('InventoryStock', related_name='request_instance')
     requested_quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
-    forwarded_quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)],null=True, blank=True)
-    approved_quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)],null=True, blank=True)
-    returned_quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)],null=True, blank=True)
+    forwarded_quantity = models.PositiveIntegerField(default=0)
+    approved_quantity = models.PositiveIntegerField(default=0)
+    returned_quantity = models.PositiveIntegerField(default=0)
     status = models.CharField(max_length=4, choices=StatusChoices, default=StatusChoices.PENDING)
     
     def __str__(self):
         return f"DA-REQUEST -- {self.requested_quantity} of {self.item} by {self.collection_request.user}"
+    
+    @property
+    def collected_quantity(self):
+        return self.stocks.count()
     
     def decline(self, eco):
         self.status = self.StatusChoices.REJECTED
@@ -618,14 +640,33 @@ class DACollectionRequest(models.Model):
         )
     
     def return_stocks(self, stocks):
-        if stocks:
+        print(self.collected_quantity, self.returned_quantity, stocks)
+        with transaction.atomic():
+            stocks = InventoryStock.objects.filter(id__in=stocks)
             self.stocks.remove(*stocks)
-            self.returned_quantity += stocks.count()
-            self.save(update_fields=['returned_quantity'])
+            stocks.update(reserved=False, collected=False)
+            self.item
+            self.returned_quantity += len(stocks)
+            print(self.collected_quantity, self.returned_quantity)
+            self.collected_quantity -= self.returned_quantity
+            self.save(update_fields=['returned_quantity', "collected_quantity"])
+        
+        if not self.stocks.exists():
+            self.status = self.StatusChoices.RETURNED
+            self.save(update_fields=['status'])
             
-            if not self.stocks.exists():
-                self.status = self.StatusChoices.RETURNED
-                self.save(update_fields=['status'])
-                
+    def reserve(self):
+        if self.approved_quantity:
+            print('here', self.approved_quantity, self.forwarded_quantity)
+            self.item.reserve_stocks(self.approved_quantity - self.forwarded_quantity)
+        else:
+            self.item.reserve_stocks(self.forwarded_quantity)
+            
+    def collect(self, stocks=None):
+        # guaranteed that stocks belong to self.item.stocks
+        self.stocks.add(*self.item.alloc_stocks(stocks, auto=not bool(stocks), size=self.approved_quantity))
+        
+   
+            
     
-    
+            

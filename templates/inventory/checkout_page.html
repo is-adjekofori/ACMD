@@ -42,7 +42,7 @@
                     <td>{{ request.get_status_display }}</td>
                     <td>
                         <!-- Button to Checkout Confirmation -->
-                        <a href="{% url 'select_collector' item_id=request.id %}" class="btn btn-success btn-sm">Checkout</a>
+                        <a href="{% url 'select_collector' request.id %}" class="btn btn-success btn-sm">Checkout</a>
                         <!-- Button to View Details -->
                         <a href="{% url 'collection_request_detail' request.id %}?from_checkout=true" class="btn btn-primary btn-sm">Details</a>
                     </td>

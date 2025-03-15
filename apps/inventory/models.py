@@ -13,7 +13,7 @@ from django.core.exceptions import ValidationError
 from utils import choices
 from utils.choices import StateChoices, RoleChoices, RankChoices
 from django.urls import reverse
-import base58
+
 
 
 CustomUser = get_user_model()
@@ -220,18 +220,18 @@ class StockCollectionRequest(models.Model):
     def __str__(self):
         return f"Request ID: {self.id}  - Status: {self.get_status_display()}"
     
-    def get_rid(self):
-        """A human friendly string for the uuid pk"""
-        return base58.b58encode(self.id.bytes).decode('utf-8')
+    # def get_rid(self):
+    #     """A human friendly string for the uuid pk"""
+    #     return base58.b58encode(self.id.bytes).decode('utf-8')
     
     @property
     def items(self):
         """Returns all inventory items requested in associated DA requests"""
         return (da_req.item for da_req in getattr(self, 'da_request').all())
     
-    @staticmethod
-    def get_id(encoded_str):
-        return uuid.UUID(bytes=base58.b58decode(encoded_str))
+    # @staticmethod
+    # def get_id(encoded_str):
+    #     return uuid.UUID(bytes=base58.b58decode(encoded_str))
 
     def add_stock(self):
         pass

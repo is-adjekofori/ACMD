@@ -102,9 +102,9 @@
 						</td>
 						<td class="text-center align-middle">{{ item.name }}</td>
 						{% if item.id in low_inventory_ids %}
-							<td class="text-center align-middle text-danger">{{ item.calculate_stock_quantity }}</td>
+							<td class="text-center align-middle text-danger">{{ item.quantity }}</td>
 						{% else %}
-							<td class="text-center align-middle text-success">{{ item.calculate_stock_quantity }}</td>
+							<td class="text-center align-middle text-success">{{ item.quantity }}</td>
 						{% endif %}
 						<td class="text-center align-middle">{{ item.category.name }}</td>
 					

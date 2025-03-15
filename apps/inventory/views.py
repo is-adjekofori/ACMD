@@ -1,4 +1,5 @@
 from decimal import Context
+from shutil import which
 
 from django.http import HttpResponseForbidden
 from django.urls import reverse_lazy, reverse
@@ -536,11 +537,9 @@ class InventoryItemDetailView(LoginRequiredMixin, DetailView):
 
         # Base queryset filtered by tab
         if tab == 'available':
-            base_queryset = self.object.stocks.filter(reserved=False, collected=False, status=InventoryStock.GOOD).order_by('created_at')
+            base_queryset = self.object.stocks.filter(collected=False, status=InventoryStock.GOOD).order_by('created_at')
         elif tab == 'bad':
             base_queryset = self.object.stocks.filter(status=InventoryStock.BAD, collected=False, disposed=False).order_by('created_at')
-        elif tab == 'reserved':
-            base_queryset = self.object.stocks.filter(reserved=True, collected=False).order_by('created_at')
         elif tab == 'collected':
             base_queryset = self.object.stocks.filter(collected=True).order_by('created_at')
         else:
@@ -1280,9 +1279,63 @@ class CollectorPageView(PersonnelMixin, ListView):
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['collection_request_id'] = self.kwargs.get('item_id')
+        context['collection_request_id'] = self.kwargs.get('pk')
         return context
 
+class SelectStockPage(PersonnelMixin, View):
+    def get(self, request, **kwargs):
+        context = {
+            'request': StockCollectionRequest.objects.get(pk=kwargs.get('pk'))
+        }
+        # print(context['request'].eco)
+        return render(request, 'inventory/collection/select_stock.html', context=context)
+    
+    def post(self, request, **kwargs):
+        
+        # Get the collection request
+        try:
+            stock_req = StockCollectionRequest.objects.prefetch_related('da_request').get(pk=kwargs.get('pk'))
+        except StockCollectionRequest.DoesNotExist:
+            messages.error(request, 'Stock collection request not found')
+            return self.get(request, **kwargs)
+        
+        # Get ID of da_request to modify
+        da_id = request.GET.get('da-id')
+        if not da_id:
+            messages.error(request, 'Distribution approval ID is required')
+            return self.get(request, **kwargs)
+        else:
+            # da_reqs = stock_req.da_request.all()
+            # has_stocks = da_reqs.filter(stocks__isnull=True).distinct().exists()
+            # if not has_stocks:
+            #     messages.error(request, 'At least one stock must be checkout')
+            #     return self.get(request, **kwargs)
+        # Get the distribution approval request
+            try:
+                da_request = stock_req.da_request.get(pk=da_id)
+            except DACollectionRequest.DoesNotExist:
+                messages.error(request, 'Distribution approval request not found')
+                return self.get(request, **kwargs)
+            
+            selected_stocks = request.POST.getlist('selected_stocks', [])
+    
+            # Validate quantity doesn't exceed approved amount
+            if len(selected_stocks) > da_request.approved_quantity:
+                messages.error(
+                    request,
+                    f'You cannot select more items than approved. Approved: {da_request.approved_quantity}, Selected: {len(selected_stocks)}'
+                )
+                return self.get(request, **kwargs)
+            
+            # Process the collection
+            try:
+                da_request.collect(selected_stocks)
+                messages.success(request, f'Successfully collected {len(selected_stocks)} items')
+            except Exception as e:
+                messages.error(request, f'Error collecting stocks: {str(e)}')
+                return self.get(request, **kwargs)
+        
+        return redirect(reverse_lazy('checkout_confirm', kwargs={'pk': kwargs.get('pk')}) + f'?c={request.GET.get('c')}&type={request.GET.get('type')}')
 
 class AddCollectorView(PersonnelMixin, CreateView):
     form_class = CollectorForm
@@ -1315,7 +1368,6 @@ class CheckoutConfirmationView(PersonnelMixin, TemplateView):
         collection_id = kwargs.get('pk')
         collection_request = get_object_or_404(StockCollectionRequest, pk=collection_id)
         if request.GET.get('type') == 'sys-user':
-            print('here')
             collector = get_object_or_404(CustomUser, pk=request.GET.get('c'))
             collection_request.approve_collect(request.user, sys_col=collector)
         else:
@@ -1424,7 +1476,6 @@ class DACollectionRequestCreateView(DAMixin, CreateView):
                 messages.success(self.request, "Your collection request has been submitted.")
                 return redirect(self.success_url)
         else:
-            print(f"{form.errors} \n {formset.errors}", formset.is_valid())
             messages.error(self.request, f"{form.errors} \n {formset.errors}")
             return self.form_invalid(form)
 
@@ -1949,15 +2000,20 @@ class PerformReturnView(PersonnelMixin, UpdateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['all_items'] = self.object.stocks.all()
-        print(context['all_items'], 'here', self.object.stocks.all())
+        # print(context['all_items'], 'here', self.object.stocks.all())
         context['selected_items'] = []
         return context
     
     def form_valid(self, form):
-        print(form.instance)
-        form.instance.return_stocks(form.cleaned_data.get("stocks"))
-        messages.success(self.request, f'You have successfully removed { ' | '.join(str(item) for item in form.cleaned_data.get("stocks"))}')
-        return redirect(self.get_success_url())
+        print(self.request.POST)
+        rm_stocks = self.request.POST.getlist('stocks')
+        if rm_stocks:
+            obj = form.save(commit=False)
+            obj.return_stocks(rm_stocks) # saves what is necessary for this operation
+            messages.success(self.request, f'You have successfully removed { ' | '.join(str(item) for item in obj.stocks.all())}')
+        else:
+            messages.error(self.request, f'Select at least one item to return')
+        return self.get(self.request, *self.args, **self.kwargs)
         
     def get_success_url(self):
         return reverse_lazy('perform_return', kwargs={'pk': self.kwargs.get('pk')})
@@ -1975,3 +2031,34 @@ class StockReturnVoucherView(LoginRequiredMixin, DetailView):
     # def get_context_data(self, **kwargs):
     #     context = super().get_context_data(**kwargs)
     #     context['to'] = self.object.
+
+from django.http import JsonResponse
+from django.views.decorators.http import require_POST
+from django.views.decorators.csrf import csrf_exempt
+
+
+@require_POST
+@csrf_exempt  # For simplicity, but consider using proper CSRF protection
+def search_items(request):
+    try:
+        # Parse JSON body
+        data = json.loads(request.body)
+        _id = data.get('id')
+        search_term = data.get('search_term', '')
+        
+        # Check if ID exists
+        if not _id:
+            return JsonResponse({'error': 'ID parameter is required'}, status=400)
+        
+        # Get the inventory item and filter its stocks
+        try:
+            stocks_item = InventoryItem.objects.get(pk=_id).stocks.filter(serial_number__icontains=search_term, collected=False)
+            items_data = [{'id': item.id, 'serial_number': item.serial_number} for item in stocks_item]
+            
+            return JsonResponse({'items': items_data})
+        except InventoryItem.DoesNotExist:
+            return JsonResponse({'error': 'Inventory item not found'}, status=404)
+    
+    except json.JSONDecodeError:
+        return JsonResponse({'error': 'Invalid JSON body'}, status=400)
+

@@ -30,6 +30,8 @@
         <div class="col-md-6">
             <p><strong>Part Number:</strong> {{ item.part_number }}</p>
             <p><strong>Quantity:</strong> {{ item.quantity }}</p>
+            <p><strong>Reserved Quantity:</strong> {{ item.reserved_quantity }}</p>
+            <p><strong>Stock Balance:</strong> {{ item.stock_bal }}</p>
             <p><strong>Category:</strong> {{ item.category.name }}</p>
             <p><strong>Created At:</strong> {{ item.created_at }}</p>
             <p><strong>Updated At:</strong> {{ item.updated_at }}</p>
@@ -52,9 +54,7 @@
             <li class="nav-item">
                 <a class="nav-link {% if tab == 'bad' %}active{% endif %}" href="?tab=bad">Bad Stock</a>
             </li>
-            <li class="nav-item">
-                <a class="nav-link {% if tab == 'reserved' %}active{% endif %}" href="?tab=reserved">Reserved Stock</a>
-            </li>
+
             <li class="nav-item">
                 <a class="nav-link {% if tab == 'collected' %}active{% endif %}" href="?tab=collected">Collected Stock</a>
             </li>
@@ -66,8 +66,6 @@
         <div class="tab-pane fade show active">
             {% if tab == 'available' %}
                 <h3>Available Stock</h3>
-            {% elif tab == 'reserved'%}
-                <h3>Reserved Stock</h3>
             {% elif tab == 'bad'%}
                 <h3>Bad Stock</h3>
             {% elif tab == 'collected'%}

@@ -80,8 +80,8 @@
                                 <th class="text-center">Part Number</th>
                                 <th class="text-center">Designation</th>
                                 <th class="text-center">Requested Quantity</th>
-                                <th class="text-center">Stock Balance</th>
                                 <th class="text-center">Forwarded Quantity</th>
+                                <th class="text-center">Stock Balance</th>
                                 <th class="text-center">Available Quantity</th>
                                 <th class="text-center">Approved Quantity</th>
                                 <th class="text-center"></th>
@@ -100,10 +100,10 @@
                                 <td class="text-center">{{ subform.instance.item.part_number }}</td>
                                 <td class="text-center">{{ subform.instance.item.name }}</td>
                                 <td class="text-center">{{ subform.instance.requested_quantity }}</td>
+                                <td class="text-center">{{ subform.instance.forwarded_quantity }}</td>
+                                <td class="text-center">{{ subform.instance.item.stock_bal }}</td>
                                 <td class="text-center">{{ subform.instance.item.quantity }}</td>
 
-                                <td class="text-center">{{ subform.instance.forwarded_quantity }}</td>
-                                <td class="text-center">{{ subform.instance.item.quantity|add:subform.instance.forwarded_quantity }}</td>
                                 <td class="text-center">
                                     {{ subform.approved_quantity|add_class:"form-control quantity-input" }}
                                 </td>

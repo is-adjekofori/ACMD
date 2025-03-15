@@ -66,6 +66,7 @@
                                 <th class="text-center">Designation</th>
                                 <th class="text-center">Requested Quantity</th>
                                 <th class="text-center">Available Quantity</th>
+                                <th class="text-center">Stock Balance</th>
                                 <th class="text-center">Forwarded Quantity</th>
                                 <th class="text-center"></th>
                             </tr>
@@ -84,6 +85,7 @@
                                 <td class="text-center">{{ subform.instance.item.name }}</td>
                                 <td class="text-center">{{ subform.instance.requested_quantity }}</td>
                                 <td class="text-center">{{ subform.instance.item.quantity }}</td>
+                                <td class="text-center">{{ subform.instance.item.stock_bal }}</td>
                                 <td class="text-center">
                                     {{ subform.forwarded_quantity|with_attrs:"class:form-control, class: quantity-input,required:required" }}
                                     {{ subform.forwarded_quantity.errors }}

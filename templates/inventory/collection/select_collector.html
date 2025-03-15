@@ -84,7 +84,7 @@
 						{% endif %}
 <!--                        <td class="text-center align-middle">{{ item.service_no}}</td>-->
 
-						<td class="text-center align-middle"><a href="{% url 'checkout_confirm' pk=collection_request_id %}?c={{ item.id }}&type={{ item.type }}" class="btn btn-outline-primary">Select</a></td>
+						<td class="text-center align-middle"><a href="{% url 'select_stocks' collection_request_id%}?c={{ item.id }}&type={{ item.type }}" class="btn btn-outline-primary">Select</a></td>
 						<!-- This next line was Added by Ayomide Atoro -->
 						<!--  -->
 						{% comment %} <td><a href="{% url 'delete-item' item.id %}" class="btn btn-secondary">Delete</a></td> {% endcomment %}

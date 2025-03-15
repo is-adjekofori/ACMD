@@ -1,232 +1,222 @@
-{% extends 'base.html' %}
-{% load form_filters %}  <!-- Load the custom filter -->
+{% extends 'base.html' %} {% load form_filters %}
+<!-- Load the custom filter -->
 
 {% block content %}
-    <div class="container py-4">
-        <h2 class="text-center">STORE REQUISITION FORM</h2>
+<div class="container py-4">
+  <h2 class="text-center">STORE REQUISITION FORM</h2>
 
-        <!-- Display messages -->
-        {% if messages %}
-          <div class="mt-3">
-              {% for message in messages %}
-                  <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %}">
-                      {{ message }}
-                  </div>
-              {% endfor %}
-          </div>
-        {% endif %}
+  <!-- Display messages -->
+  {% if messages %}
+  <div class="mt-3">
+    {% for message in messages %}
+    <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %}">{{ message }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
 
-        <!-- Form starts here -->
-        <form method="POST" class="bg-light p-4 rounded shadow-sm">
-            {% csrf_token %}
+  <!-- Form starts here -->
+  <form method="POST" class="bg-light p-4 rounded shadow-sm">
+    {% csrf_token %}
 
-
-            <!-- Request Reason -->
-            <div class="form-group mb-4">
-                <label for="id_reason" class="form-label">Reason for Collection</label>
-                {{ form.reason|add_class:"form-control" }}
-                {% if form.reason.errors %}
-                    <div class="invalid-feedback">
-                        {% for error in form.reason.errors %}
-                            <p>{{ error }}</p>
-                        {% endfor %}
-                    </div>
-                {% endif %}
-
-            </div>
-
-            <!-- Requested Items Formset -->
-            <div class="requested-items-formset">
-                <h4 class="mb-3">Requested Items</h4>
-                <div id="formset-container">
-                        {{ formset.management_form }}
-                    {% for subform in formset %}
-                        {{ subform.forwarded_quantity.as_hidden }}
-                        {{ subform.returned_quantity.as_hidden }}
-                        {{ subform.approved_quantity.as_hidden }}
-                        {{ subform.id.as_hidden }}
-                        <div class="row g-3 mb-3 border-bottom pb-3 formset-item">
-                            <div class="col-md-3">
-                                <label for="{{ subform.item.id_for_label }}" class="form-label">Part No:</label>
-                                {{ subform.item|add_class:"form-control item-select" }}
-                                {% if subform.item.errors %}
-                                    <div class="invalid-feedback">
-                                        {% for error in subform.item.errors %}            <!-- Submit Button -->
-                                            <p>{{ error }}</p>
-                                        {% endfor %}
-                                    </div>
-                                {% endif %}
-                            </div>
-                            <div class="col-md-3">
-                                <label class="form-label">Designation</label>
-                                <input type="text" class="form-control item-name" placeholder="Item name will appear here" readonly>
-                            </div>
-                            <div class="col-md-3">
-                                <label for="{{ subform.requested_quantity.id_for_label }}" class="form-label">Quantity</label>
-                                {{ subform.requested_quantity|add_class:"form-control quantity-input" }}
-                                <small class="text-muted quantity-help-text"></small>
-                                {% if subform.quantity.errors %}
-                                    <div class="invalid-feedback">
-                                        {% for error in subform.requested_quantity.errors %}
-                                            <p>{{ error }}</p>
-                                        {% endfor %}
-                                    </div>
-                                {% endif %}
-                            </div>
-
-                            <div class="col-md-2 d-flex align-items-center">
-                                {% if subform.DELETE %}
-                                    <label for="{{ subform.DELETE.id_for_label }}" class="form-label me-2">Remove</label>
-                                    {{ subform.DELETE|add_class:"form-check-input mt-1" }}
-                                {% endif %}
-                            </div>
-                        </div>
-                    {% endfor %}
-                </div>
-
-                <!-- Add Item Button -->
-                <div class="text-center">
-                    <button type="button" id="add-item" class="btn btn-outline-secondary mt-3">Add Another Item</button>
-                </div>
-            </div>
-
-            <!-- Submit Button -->
-            <div class="text-center mt-4">
-                <button type="submit" class="btn btn-success btn-lg">Submit Collection Request</button>
-            </div>
-        </form>
+    <!-- Request Reason -->
+    <div class="form-group mb-4">
+      <label for="id_reason" class="form-label">Reason for Collection</label>
+      {{ form.reason|add_class:"form-control" }} {% if form.reason.errors %}
+      <div class="invalid-feedback">
+        {% for error in form.reason.errors %}
+        <p>{{ error }}</p>
+        {% endfor %}
+      </div>
+      {% endif %}
     </div>
 
-     <script>
-             document.getElementById('stocks-container').style.display = 'none';
+    <!-- Requested Items Formset -->
+    <div class="requested-items-formset">
+      <h4 class="mb-3">Requested Items</h4>
+      <div id="formset-container">
+        {{ formset.management_form }} {% for subform in formset %} {{ subform.forwarded_quantity.as_hidden }} {{ subform.returned_quantity.as_hidden}}
+        {{ subform.approved_quantity.as_hidden }} {{ subform.id.as_hidden }}
+        <div class="row g-3 mb-3 border-bottom pb-3 formset-item">
+          <div class="col-md-3">
+            <label for="{{ subform.item.id_for_label }}" class="form-label">Part No:</label>
+            {{ subform.item|add_class:"form-control item-select" }} {% if subform.item.errors %}
+            <div class="invalid-feedback">
+              {% for error in subform.item.errors %}
+              <!-- Submit Button -->
+              <p>{{ error }}</p>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Designation</label>
+            <input type="text" class="form-control item-name" placeholder="Item name will appear here" readonly />
+          </div>
+          <div class="col-md-3">
+            <label for="{{ subform.requested_quantity.id_for_label }}" class="form-label">Quantity</label>
+            {{ subform.requested_quantity|add_class:"form-control quantity-input" }}
+            <small class="text-muted quantity-help-text"></small>
+            {% if subform.quantity.errors %}
+            <div class="invalid-feedback">
+              {% for error in subform.requested_quantity.errors %}
+              <p>{{ error }}</p>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
 
-        document.addEventListener('DOMContentLoaded', function () {
-            const formsetContainer = document.getElementById('formset-container');
-            const addItemButton = document.getElementById('add-item');
-            const totalForms = document.getElementById('id_da_request-TOTAL_FORMS');
+          <div class="col-md-2 d-flex align-items-center">
+            {% if subform.DELETE %}
+            <label for="{{ subform.DELETE.id_for_label }}" class="form-label me-2">Remove</label>
+            {{ subform.DELETE|add_class:"form-check-input mt-1" }} {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
 
-            // Initialize Select2 for a given select element
-            function initializeSelect2(selectElement) {
-                if ($(selectElement).data('select2')) {
-                    $(selectElement).select2('destroy'); // Destroy previous instance
-                }
-                $(selectElement).select2({
-                    placeholder: 'Select an item',
-                    allowClear: true,
-                });
-            }
+      <!-- Add Item Button -->
+      <div class="text-center">
+        <button type="button" id="add-item" class="btn btn-outline-secondary mt-3">Add Another Item</button>
+      </div>
+    </div>
 
-                // Copy options from the first select element
-                function copyOptionsToSelect(newSelect) {
-                    const firstSelect = document.querySelector('.item-select');
-                    if (firstSelect) {
-                        const options = firstSelect.querySelectorAll('option');
-                        options.forEach(option => {
-                            const newOption = document.createElement('option');
-                            newOption.value = option.value;
-                            newOption.textContent = option.textContent;
-                            newSelect.appendChild(newOption);
-                        });
-                    }
-                }
+    <!-- Submit Button -->
+    <div class="text-center mt-4">
+      <button type="submit" class="btn btn-success btn-lg">Submit Collection Request</button>
+    </div>
+  </form>
+</div>
 
-            // Function to handle item selection changes
-            function bindItemSelect(selectElement, quantityInput, helpTextElement, itemNameField) {
-                console.log('Binding change event to:', selectElement);
-                const id = selectElement.id
-                console.log(id, 'iiiid')
-                $(`#${id}`).on('change', function () {
-                    const selectedItem = selectElement.value;
-                    const labelSelect = selectElement.options[selectElement.selectedIndex].text;
+<script>
+  //   document.getElementById("stocks-container").style.display = "none";
 
+  document.addEventListener("DOMContentLoaded", function () {
+    const formsetContainer = document.getElementById("formset-container");
+    const addItemButton = document.getElementById("add-item");
+    const totalForms = document.getElementById("id_da_request-TOTAL_FORMS");
 
+    // Initialize Select2 for a given select element
+    function initializeSelect2(selectElement) {
+      if ($(selectElement).data("select2")) {
+        $(selectElement).select2("destroy"); // Destroy previous instance
+      }
+      $(selectElement).select2({
+        placeholder: "Select an item",
+        allowClear: true,
+      });
+    }
 
-                    const itemName = labelSelect.split('-')[1] || 'Unknown';
-                    itemNameField.value = itemName;
-                });
-            }
-
-            // Bind initial item select elements
-            document.querySelectorAll('.formset-item').forEach(formsetItem => {
-                const itemSelect = formsetItem.querySelector('.item-select');
-                const quantityInput = formsetItem.querySelector('.quantity-input');
-                const helpTextElement = formsetItem.querySelector('.quantity-help-text');
-                const itemNameField = formsetItem.querySelector('.item-name');
-                initializeSelect2(itemSelect);
-                bindItemSelect(itemSelect, quantityInput, helpTextElement, itemNameField);
-            });
-
-            // Function to add a new formset item
-            addItemButton.addEventListener('click', function () {
-                const currentFormCount = parseInt(totalForms.value);
-
-               const newForm = document.createElement('div');
-               newForm.classList.add('row', 'g-3', 'mb-3', 'border-bottom', 'pb-3', 'formset-item');
-               newForm.innerHTML = `
-                   <div class="col-md-3">
-                       <label for="id_da_request-${currentFormCount}-item" class="form-label">Part No:</label>
-                       <select name="da_request-${currentFormCount}-item" class="form-control item-select" id="id_da_request-${currentFormCount}-item" required></select>
-                   </div>
-                   <div class="col-md-3">
-                       <label class="form-label">Designation</label>
-                       <input type="text" name="da_request-${currentFormCount}-name" class="form-control item-name" placeholder="Item name will appear here" readonly>
-                   </div>
-                   <div class="col-md-3">
-                       <label for="id_da_request-${currentFormCount}-requested_quantity" class="form-label">Quantity</label>
-                       <input type="number" name="da_request-${currentFormCount}-requested_quantity" id="id_da_request-${currentFormCount}-requested_quantity" class="form-control quantity-input" min="0" required>
-                       <small class="text-muted quantity-help-text"></small>
-                   </div>
-                   <div class="col-md-2 d-flex align-items-center">
-                       <button type="button" class="btn btn-danger btn-sm delete-formset">Delete</button>
-                   </div>
-               `;
-
-
-
-                // Append the new formset item to the formset container
-                formsetContainer.appendChild(newForm);
-                totalForms.value = currentFormCount + 1;
-
-                // Bind item select event to update max and help text for the new formset item
-                const itemSelect = newForm.querySelector('.item-select');
-                const quantityInput = newForm.querySelector('.quantity-input');
-                const helpTextElement = newForm.querySelector('.quantity-help-text');
-                const itemNameField = newForm.querySelector('.item-name');
-                const deleteButton = newForm.querySelector('.delete-formset')
-
-                copyOptionsToSelect(itemSelect);
-                initializeSelect2(itemSelect);
-                bindItemSelect(itemSelect, quantityInput, helpTextElement, itemNameField);
-
-
-                // Event listener to delete the formset when delete button is clicked
-                deleteButton.addEventListener('click', function () {
-                    newForm.remove();
-                    totalForms.value = parseInt(totalForms.value) - 1;
-                    updateFormIndices();
-                });
-            });
-
-            // Function to update form indices after a formset is removed
-            function updateFormIndices() {
-                const forms = formsetContainer.querySelectorAll('.formset-item');
-                forms.forEach((form, index) => {
-                    form.querySelectorAll('input, select, label, span').forEach(element => {
-                        if (element.name) {
-                            element.name = element.name.replace(/-\d+-/, `-${index}-`);
-                        }
-                        if (element.id) {
-                            element.id = element.id.replace(/-\d+-/, `-${index}-`);
-                        }
-                        if (element.htmlFor) {
-                            element.htmlFor = element.htmlFor.replace(/-\d+-/, `-${index}-`);
-                        }
-                        if (element.hasAttribute('data-select2-id')) {
-                            initializeSelect2(element)
-                        }
-                    });
-                });
-            }
+    // Copy options from the first select element
+    function copyOptionsToSelect(newSelect) {
+      const firstSelect = document.querySelector(".item-select");
+      if (firstSelect) {
+        const options = firstSelect.querySelectorAll("option");
+        options.forEach((option) => {
+          const newOption = document.createElement("option");
+          newOption.value = option.value;
+          newOption.textContent = option.textContent;
+          newSelect.appendChild(newOption);
         });
-    </script>
+      }
+    }
+
+    // Function to handle item selection changes
+    function bindItemSelect(selectElement, quantityInput, helpTextElement, itemNameField) {
+      console.log("Binding change event to:", selectElement);
+      const id = selectElement.id;
+      $(`#${id}`).on("change", function () {
+        const selectedItem = selectElement.value;
+        const labelSelect = selectElement.options[selectElement.selectedIndex].text;
+
+        const itemName = labelSelect.split("-")[1] || "Unknown";
+        itemNameField.value = itemName;
+      });
+    }
+
+    // Bind initial item select elements
+    document.querySelectorAll(".formset-item").forEach((formsetItem) => {
+      const itemSelect = formsetItem.querySelector(".item-select");
+      const quantityInput = formsetItem.querySelector(".quantity-input");
+      const helpTextElement = formsetItem.querySelector(".quantity-help-text");
+      const itemNameField = formsetItem.querySelector(".item-name");
+      initializeSelect2(itemSelect);
+      bindItemSelect(itemSelect, quantityInput, helpTextElement, itemNameField);
+    });
+
+    // Function to add a new formset item
+    addItemButton.addEventListener("click", function () {
+      console.log("here");
+      const currentFormCount = parseInt(totalForms.value);
+
+      const newForm = document.createElement("div");
+      newForm.classList.add("row", "g-3", "mb-3", "border-bottom", "pb-3", "formset-item");
+      newForm.innerHTML = `
+               <div class="col-md-3">
+                   <label for="id_da_request-${currentFormCount}-item" class="form-label">Part No:</label>
+                   <select name="da_request-${currentFormCount}-item" class="form-control item-select" id="id_da_request-${currentFormCount}-item" required></select>
+               </div>
+               <div class="col-md-3">
+                   <label class="form-label">Designation</label>
+                   <input type="text" name="da_request-${currentFormCount}-name" class="form-control item-name" placeholder="Item name will appear here" readonly>
+               </div>
+               <div class="col-md-3">
+                   <label for="id_da_request-${currentFormCount}-requested_quantity" class="form-label">Quantity</label>
+                   <input type="number" name="da_request-${currentFormCount}-requested_quantity" id="id_da_request-${currentFormCount}-requested_quantity" class="form-control quantity-input" min="0" required>
+                   <small class="text-muted quantity-help-text"></small>
+               </div>
+               <div class="col-md-2 d-flex align-items-center">
+                   <button type="button" class="btn btn-danger btn-sm delete-formset">Delete</button>
+               </div>
+               <!-- Hidden fields -->
+               <input type="hidden" name="da_request-${currentFormCount}-forwarded_quantity" id="id_da_request-${currentFormCount}-forwarded_quantity" value="0">
+               <input type="hidden" name="da_request-${currentFormCount}-returned_quantity" id="id_da_request-${currentFormCount}-returned_quantity" value="0">
+               <input type="hidden" name="da_request-${currentFormCount}-approved_quantity" id="id_da_request-${currentFormCount}-approved_quantity" value="0">
+               <input type="hidden" name="da_request-${currentFormCount}-id" id="id_da_request-${currentFormCount}-id" value="">
+           `;
+
+      // Append the new formset item to the formset container
+      formsetContainer.appendChild(newForm);
+      totalForms.value = currentFormCount + 1;
+
+      // Bind item select event to update max and help text for the new formset item
+      const itemSelect = newForm.querySelector(".item-select");
+      const quantityInput = newForm.querySelector(".quantity-input");
+      const helpTextElement = newForm.querySelector(".quantity-help-text");
+      const itemNameField = newForm.querySelector(".item-name");
+      const deleteButton = newForm.querySelector(".delete-formset");
+
+      copyOptionsToSelect(itemSelect);
+      initializeSelect2(itemSelect);
+      bindItemSelect(itemSelect, quantityInput, helpTextElement, itemNameField);
+
+      // Event listener to delete the formset when delete button is clicked
+      deleteButton.addEventListener("click", function () {
+        newForm.remove();
+        totalForms.value = parseInt(totalForms.value) - 1;
+        updateFormIndices();
+      });
+    });
+
+    // Function to update form indices after a formset is removed
+    function updateFormIndices() {
+      const forms = formsetContainer.querySelectorAll(".formset-item");
+      forms.forEach((form, index) => {
+        form.querySelectorAll("input, select, label, span").forEach((element) => {
+          if (element.name) {
+            element.name = element.name.replace(/-\d+-/, `-${index}-`);
+          }
+          if (element.id) {
+            element.id = element.id.replace(/-\d+-/, `-${index}-`);
+          }
+          if (element.htmlFor) {
+            element.htmlFor = element.htmlFor.replace(/-\d+-/, `-${index}-`);
+          }
+          if (element.hasAttribute("data-select2-id")) {
+            initializeSelect2(element);
+          }
+        });
+      });
+    }
+  });
+</script>
 {% endblock %}

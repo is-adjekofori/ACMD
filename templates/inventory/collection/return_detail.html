@@ -57,11 +57,11 @@
             </p>
             <p><strong>Reason for Request:</strong></p>
             <p class="border p-2 bg-light">{{ collection_request.reason }}</p>
-            <p><strong>Request Date:</strong> {{ collection_request.request_date|date:"Y-m-d H:i" }}</p>
+            <p><strong>Request Date:</strong> {{ collection_request.created_at|date:"Y-m-d H:i" }}</p>
             <p>
                 <strong>Collection Status:</strong> 
-                {% if collection_request.collected %}
-                <span class="text-success">Collected on {{ collection_request.collected_date|date:"Y-m-d H:i" }}</span>
+                {% if collection_request.status == COLLECTED %}
+                <span class="text-success">Collected on {{ collection_request.collected_at|date:"Y-m-d H:i" }}</span>
                 {% else %}
                 <span class="text-danger">Not Yet Collected</span>
                 {% endif %}

@@ -94,28 +94,31 @@ class InventoryItem(models.Model):
         self.save(update_fields=['reserved_quantity'])
             
             
-    def alloc_stocks(self, stock_ids, auto=False, size=0):
-        if auto:
-            assert size, 'Need size for automatic allocation'
-            stock_ids = list(self.stocks.filter(
-                collected=False,
-                status=InventoryStock.GOOD
-            ).filter(
-                models.Q(expiry_date__gte=timezone.now().date()) | models.Q(expiry_date__isnull=True)
-            ).order_by(
-                'expiry_date',
-                'warranty'
-            ).values_list('id', flat=True)[:size])
-            count = InventoryStock.objects.filter(id__in=stock_ids).update(collected=True)
-            self.quantity -= count
-            self.reserved_quantity -= count
-            
-        else:
-            count = self.stocks.filter(collected=False, id__in=stock_ids).update(collected=True)
-            assert count == len(stock_ids), 'Request inconsistent with data'
-            self.quantity -= count
-            self.reserved_quantity -= count
-            #
+    def alloc_stocks(self, stock_ids, size):
+        # if auto:
+        #     assert size, 'Need size for automatic allocation'
+        #     stock_ids = list(self.stocks.filter(
+        #         collected=False,
+        #         status=InventoryStock.GOOD
+        #     ).filter(
+        #         models.Q(expiry_date__gte=timezone.now().date()) | models.Q(expiry_date__isnull=True)
+        #     ).order_by(
+        #         'expiry_date',
+        #         'warranty'
+        #     ).values_list('id', flat=True)[:size])
+        #     count = InventoryStock.objects.filter(id__in=stock_ids).update(collected=True)
+        #     self.quantity -= count
+        #     self.reserved_quantity -= count
+        #
+        # else:
+        
+        print(size, self.reserved_quantity)
+        count = self.stocks.filter(collected=False, id__in=stock_ids).update(collected=True)
+        assert count == len(stock_ids), 'Request inconsistent with data'
+        self.quantity -= count
+        self.reserved_quantity -= size
+        #
+        print(size, self.reserved_quantity)
         self.save(update_fields=['reserved_quantity', 'quantity'])
         return stock_ids
     
@@ -248,13 +251,19 @@ class StockCollectionRequest(models.Model):
     rid = models.UUIDField(default=uuid.uuid4, db_index=True, unique=True)
     
     user = models.ForeignKey(CustomUser, on_delete=models.CASCADE)
-
-    commander = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='commander_approvals', null=True, on_delete=models.SET_NULL, blank=True)
-    supervisor = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='supervisor_approvals', null=True, on_delete=models.SET_NULL, blank=True)
-    personnel = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='personnel_approvals', null=True, on_delete=models.SET_NULL, blank=True)
-    eco = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='eco_approvals', null=True, on_delete=models.SET_NULL, blank=True)
-    _user_collector = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, blank=True, null=True, related_name='collected')
-    _collector_collector = models.ForeignKey('Collector', on_delete=models.PROTECT, blank=True, null=True, related_name='collected')
+    commander = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='commander_approvals', null=True,
+                                  on_delete=models.SET_NULL, blank=True)
+    supervisor = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='supervisor_approvals', null=True,
+                                   on_delete=models.SET_NULL, blank=True)
+    personnel = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='personnel_approvals', null=True,
+                                  on_delete=models.SET_NULL, blank=True)
+    eco = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='eco_approvals', null=True,
+                            on_delete=models.SET_NULL, blank=True)
+    
+    _user_collector = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, blank=True, null=True,
+                                        related_name='collected')
+    _collector_collector = models.ForeignKey('Collector', on_delete=models.PROTECT, blank=True, null=True,
+                                             related_name='collected')
     
     # TODO: Add a separate table for collector <A one-off user of the system >
     # DATES
@@ -269,6 +278,9 @@ class StockCollectionRequest(models.Model):
     work_order = models.ForeignKey('WorkOrder', on_delete=models.PROTECT, related_name='collection_request', null=True, blank=True)
     reason = models.TextField()
     
+    
+    init_collect = models.BooleanField(default=False)
+    init_return = models.BooleanField(default=False)
     # reason
     
     # def is_valid_request_item(self):
@@ -286,12 +298,11 @@ class StockCollectionRequest(models.Model):
         """Returns all inventory items requested in associated DA requests"""
         return (da_req.item for da_req in getattr(self, 'da_request').all())
     
-    def add_stock(self):
-        pass
-    
     @property
     def collector(self):
         return self._user_collector or self._collector_collector
+    
+    
     
     @property
     def requested_by(self):
@@ -335,17 +346,9 @@ class StockCollectionRequest(models.Model):
 
         self.save(update_fields=['eco', 'forwarded_at', 'status'])
         
-    def approve_collect(self, issuer, sys_col=None, agt_col=None):
-        if sys_col:
-            self._user_collector = sys_col
-        elif agt_col:
-            self._collector_collector = agt_col
-        else:
-            raise ValidationError("A collector must be assigned.")
-        self.personnel = issuer
-        self.status = StateChoices.COLLECTED
-        self.collected_at = timezone.now()
-        self.save()
+    def collect_request(self, issuer, sys_col=None, agt_col=None):
+        da_request = getattr(self, "da_request")
+        
         
     def approve_reject(self, request):
         self.status = StateChoices.REJECTED
@@ -556,6 +559,8 @@ class DACollectionRequest(models.Model):
     returned_quantity = models.PositiveIntegerField(default=0)
     status = models.CharField(max_length=4, choices=StatusChoices, default=StatusChoices.PENDING)
     
+    # collectors = models.ForeignKey()
+    
     def __str__(self):
         return f"DA-REQUEST -- {self.requested_quantity} of {self.item} by {self.collection_request.user}"
     
@@ -640,16 +645,12 @@ class DACollectionRequest(models.Model):
         )
     
     def return_stocks(self, stocks):
-        print(self.collected_quantity, self.returned_quantity, stocks)
         with transaction.atomic():
-            stocks = InventoryStock.objects.filter(id__in=stocks)
-            self.stocks.remove(*stocks)
-            stocks.update(reserved=False, collected=False)
-            self.item
+            stocks = self.stocks.filter(id__in=stocks)
             self.returned_quantity += len(stocks)
-            print(self.collected_quantity, self.returned_quantity)
-            self.collected_quantity -= self.returned_quantity
-            self.save(update_fields=['returned_quantity', "collected_quantity"])
+            self.stocks.remove(*stocks)
+            stocks.update(collected=False)
+            self.save(update_fields=['returned_quantity'])
         
         if not self.stocks.exists():
             self.status = self.StatusChoices.RETURNED
@@ -657,15 +658,12 @@ class DACollectionRequest(models.Model):
             
     def reserve(self):
         if self.approved_quantity:
-            print('here', self.approved_quantity, self.forwarded_quantity)
             self.item.reserve_stocks(self.approved_quantity - self.forwarded_quantity)
         else:
             self.item.reserve_stocks(self.forwarded_quantity)
             
-    def collect(self, stocks=None):
-        # guaranteed that stocks belong to self.item.stocks
-        self.stocks.add(*self.item.alloc_stocks(stocks, auto=not bool(stocks), size=self.approved_quantity))
-        
+    def collect(self, stocks):
+        self.stocks.add(*self.item.alloc_stocks(stocks, self.approved_quantity))
    
             
     

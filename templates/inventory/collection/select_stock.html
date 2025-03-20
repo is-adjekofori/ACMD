@@ -10,9 +10,7 @@
       </div>
       <div class="modal-body">
         <!-- Your existing multi-select code goes here -->
-        <form method="post" id="multi-select-form">
-          {% csrf_token %}
-
+        <div>
           <!-- Search section -->
           <div class="mb-3">
             <label for="search-input" class="form-label">Search Items</label>
@@ -29,49 +27,34 @@
 
           <!-- Items list -->
           <div class="list-group mb-4" style="max-height: 300px; overflow-y: auto" id="items-container">
-            {% for item in items %}
-            <div
-              class="list-group-item list-group-item-action d-flex align-items-center item-entry"
-              data-id="{{ item.id }}"
-              data-name="{{ item.serial_number }}"
-            >
-              <div class="form-check">
-                <input class="form-check-input item-checkbox" type="checkbox" value="{{ item.id }}" id="item-{{ item.id }}" />
-                <label class="form-check-label" for="item-{{ item.id }}">{{ item.serial_number }}</label>
-              </div>
-            </div>
-            {% empty %}
             <div class="list-group-item text-center text-muted" id="no-items-message">No items found.</div>
-            {% endfor %}
           </div>
 
           <!-- Selected items display -->
-          <div id="selected-items-container" class="mt-3 d-none">
+          <div id="selected-items-container" class="mt-3">
             <h6>Selected Items:</h6>
             <div id="selected-tags" class="d-flex flex-wrap mb-3"></div>
           </div>
 
           <!-- Submit button -->
-        </form>
+        </div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-        <button type="button" class="btn btn-primary" id="modal-submit-btn">Submit Selection</button>
+        <button type="button" class="btn btn-primary" id="modal-submit-btn">Select</button>
       </div>
     </div>
   </div>
 </div>
 
 <div class="container py-5">
-  <h2 class="text-center">STORE REQUISITION REQUEST</h2>
+  <h2 class="text-center">SELECT STOCKS</h2>
   <!-- Display messages -->
-  {% if messages %}
   <div class="mt-3">
     {% for message in messages %}
     <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %}">{{ message }}</div>
     {% endfor %}
   </div>
-  {% endif %}
 
   <!-- Form starts here -->
   <div class="bg-light p-4 rounded shadow-sm">
@@ -132,54 +115,59 @@
     <!-- Requested Items Formset -->
     <div class="requested-items-formset">
       <h4 class="mb-3">Requested Items</h4>
-      <div id="formset-container">
-        <table class="table table-hover table-bordered align-middle">
-          {% for da_request in request.da_request.all %}
-          <thead class="table-primary">
-            <tr>
-              <th class="text-center">Part Number</th>
-              <th class="text-center">Designation</th>
-              <th class="text-center">Requested Quantity</th>
-              <th class="text-center">Approved Quantity</th>
-              <th class="text-center">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td class="text-center">{{ da_request.item.part_number }}</td>
-              <td class="text-center">{{ da_request.item.name }}</td>
-              <td class="text-center">{{ da_request.requested_quantity }}</td>
-              <td class="text-center">{{ da_request.approved_quantity }}</td>
-              <td class="text-center">{{ da_request.get_status_display }}</td>
-            </tr>
-            <tr>
-              <td class="text-start" colspan="4">
-                {% for stock in da_request.stocks.all %}
-                <span class="badge rounded-pill bg-primary">{{ stock.serial_number }}</span>
-                {% endfor %}
-              </td>
-              <td class="text-center" colspan="1">
-                <button
-                  type="button"
-                  class="btn btn-primary"
-                  data-bs-toggle="modal"
-                  data-bs-target="#multiSelectModal"
-                  data-form-action="{% url 'select_stocks' request.id %}?da-id={{da_request.id}}"
-                  data-item-id="{{da_request.item.pk}}"
-                  data-modal-title="Select stock"
-                  onclick="setupMultiSelectModal()"
-                >
-                  Select Stock
-                </button>
-              </td>
-            </tr>
+      <form id="multi-select-form" method="post">
+        <div id="formset-container">
+          <table class="table table-hover table-bordered align-middle">
+            {% csrf_token %} {% for da_request in request.da_request.all %}
+            <thead class="table-primary">
+              <tr>
+                <th class="text-center">Part Number</th>
+                <th class="text-center">Designation</th>
+                <th class="text-center">Requested Quantity</th>
+                <th class="text-center">Approved Quantity</th>
+                <th class="text-center">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="text-center">{{ da_request.item.part_number }}</td>
+                <td class="text-center">{{ da_request.item.name }}</td>
+                <td class="text-center">{{ da_request.requested_quantity }}</td>
+                <td class="text-center">{{ da_request.approved_quantity }}</td>
+                <td class="text-center">{{ da_request.get_status_display }}</td>
+              </tr>
+              <tr>
+                <td class="text-start" colspan="4">
+                  <div id="da-req-container-{{ da_request.pk }}" class="text-wrap" style="max-width: 80%">
+                    {% for stock in da_request.stocks.all %}
+                    <span class="badge rounded-pill bg-success me-2 mb-2 selected-tag">{{ stock.serial_number }}</span>
+                    {% endfor %}
+                  </div>
+                </td>
+                <td class="text-center" colspan="1">
+                  <button
+                    type="button"
+                    class="btn btn-primary"
+                    data-bs-toggle="modal"
+                    data-bs-target="#multiSelectModal"
+                    data-item-id="{{da_request.item.pk}}"
+                    data-da-request-id="da-req-{{da_request.pk}}"
+                    data-input-container="da-req-container-{{ da_request.pk }}"
+                    data-modal-title="Select stock"
+                    onclick="setupMultiSelectModal()"
+                  >
+                    Select Stock
+                  </button>
+                </td>
+              </tr>
+            </tbody>
             {% endfor %}
-          </tbody>
-        </table>
-      </div>
+          </table>
+        </div>
 
-      <!-- Add Item Button -->
-      <a href="?rf=true" role="button" class="btn btn-danger mt-4" style="width: 100%">Requisition Form</a>
+        <!-- Add Item Button -->
+        <button type="submit" class="btn btn-danger mt-4" style="width: 100%">Finish Selection</button>
+      </form>
     </div>
   </div>
 </div>
@@ -187,213 +175,339 @@
 <!-- Modal container -->
 
 <script>
-  const handleClick = () => {};
+  const selectionsByContainer = {};
 
+  // Function to handle the multi-select modal setup and functionality
   function setupMultiSelectModal() {
-    console.log("button");
-
-    // Get references to elements
+    // Get references to elements - cached for performance
     const multiSelectModal = document.getElementById("multiSelectModal");
     const multiSelectForm = document.getElementById("multi-select-form");
     const modalSubmitBtn = document.getElementById("modal-submit-btn");
     const searchInput = document.getElementById("search-input");
+    const itemsContainer = document.getElementById("items-container");
+    const noItemsMessage = document.getElementById("no-items-message");
+    const selectedItemsContainer = document.getElementById("selected-items-container");
+    const selectedTags = document.getElementById("selected-tags");
+    const selectionCount = document.getElementById("selection-count");
+    const selectedItemsInputs = document.getElementById("selected-items-inputs");
+    const modalTitle = document.getElementById("multiSelectModalLabel");
 
-    // Listen for when the modal is about to be shown
-    multiSelectModal.addEventListener("show.bs.modal", function (event) {
-      // Get the button that triggered the modal
-      const button = event.relatedTarget;
+    // Global storage for selections by container ID
+    let debounceTimeout;
+    let currentItemId = null;
+    let currentInputContainer = null;
+    let currentRequestId = null;
 
-      // Extract the form action URL from the button's data attribute
-      const formAction = button.getAttribute("data-form-action");
-      const itemId = button.getAttribute("data-item-id");
-      console.log(itemId, formAction);
+    // Add selected tag
+    function addSelectedTag(item) {
+      const tagElement = document.createElement("span");
+      tagElement.className = "badge rounded-pill bg-primary me-2 mb-2 selected-tag";
+      tagElement.dataset.id = item.id;
+      tagElement.textContent = item.serial_number;
+      selectedTags.appendChild(tagElement);
+    }
 
-      // Set the form's action attribute
-      if (formAction) {
-        multiSelectForm.setAttribute("action", formAction);
+    // Remove selected tag
+    function removeSelectedTag(itemId) {
+      const tag = selectedTags.querySelector(`.selected-tag[data-id="${itemId}"]`);
+      if (tag) tag.remove();
+    }
+
+    // Search items with debounce
+    function handleSearch() {
+      clearTimeout(debounceTimeout);
+      debounceTimeout = setTimeout(() => {
+        const searchTerm = searchInput.value.trim();
+        const itemId = currentItemId;
+
+        if (!itemId) return;
+
+        fetch(SEARCH_ITEMS_URL, {
+          method: "POST",
+          body: JSON.stringify({ search_term: searchTerm, id: itemId }),
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": CSRF_TOKEN,
+          },
+        })
+          .then((response) => response.json())
+          .then((data) => {
+            // Clear current items
+            itemsContainer.querySelectorAll(".item-entry").forEach((el) => el.remove());
+
+            // Get the current selected items for this container
+            const selectedItems = selectionsByContainer[currentInputContainer] || [];
+
+            // Add filtered items
+            if (data.items.length > 0) {
+              const fragment = document.createDocumentFragment();
+
+              data.items.forEach((item) => {
+                const isSelected = selectedItems.some((selectedItem) => selectedItem.id === item.id);
+                const itemElement = document.createElement("div");
+                itemElement.className = `list-group-item list-group-item-action d-flex align-items-center item-entry ${isSelected ? "active" : ""}`;
+                itemElement.dataset.id = item.id;
+                itemElement.dataset.name = item.serial_number;
+
+                itemElement.innerHTML = `
+                <div class="form-check">
+                  <input class="form-check-input item-checkbox" type="checkbox" value="${item.id}"
+                         id="item-${item.id}" ${isSelected ? "checked" : ""}>
+                  <label class="form-check-label" for="item-${item.id}">${item.serial_number}</label>
+                </div>
+              `;
+                itemElement.querySelector(".item-checkbox").addEventListener("change", handleItemToggle);
+
+                fragment.appendChild(itemElement);
+              });
+
+              itemsContainer.insertBefore(fragment, noItemsMessage);
+              noItemsMessage.classList.add("d-none");
+            } else {
+              noItemsMessage.classList.remove("d-none");
+            }
+          })
+          .catch((error) => console.error("Error searching items:", error));
+      }, 300);
+    }
+
+    // Toggle item selection
+    function handleItemToggle(e) {
+      if (!e.target.classList.contains("item-checkbox")) return;
+
+      const checkbox = e.target;
+      const itemEntry = checkbox.closest(".item-entry");
+      const itemId = parseInt(itemEntry.dataset.id);
+      const itemName = itemEntry.dataset.name;
+
+      // Initialize container's selections if needed
+      if (!selectionsByContainer[currentInputContainer]) {
+        selectionsByContainer[currentInputContainer] = [];
       }
 
-      // You can also extract and set other attributes if needed
-      const modalTitle = button.getAttribute("data-modal-title");
-      if (modalTitle) {
-        document.getElementById("multiSelectModalLabel").textContent = modalTitle;
+      const selectedItems = selectionsByContainer[currentInputContainer];
+
+      if (checkbox.checked) {
+        // Add to selected items if not already selected
+        if (!selectedItems.some((item) => item.id === itemId)) {
+          const newItem = { id: itemId, serial_number: itemName };
+          selectedItems.push(newItem);
+          itemEntry.classList.add("active");
+          addSelectedTag(newItem);
+        }
+      } else {
+        // Remove from selected items
+        const newSelections = selectedItems.filter((item) => item.id !== itemId);
+        selectionsByContainer[currentInputContainer] = newSelections;
+        itemEntry.classList.remove("active");
+        removeSelectedTag(itemId);
       }
 
-      const itemsContainer = document.getElementById("items-container");
-      const noItemsMessage = document.getElementById("no-items-message");
-      const selectedItemsContainer = document.getElementById("selected-items-container");
-      const selectedTags = document.getElementById("selected-tags");
-      const selectionCount = document.getElementById("selection-count");
-      const selectedItemsInputs = document.getElementById("selected-items-inputs");
-      const form = document.getElementById("multi-select-form");
+      updateSelectionCount();
+    }
 
-      let selectedItems = [];
-
-      // Update selection count and hidden inputs
-      function updateSelection() {
+    // Update selection count display
+    function updateSelectionCount() {
+      const selectedItems = selectionsByContainer[currentInputContainer] || [];
+      if (selectionCount) {
         selectionCount.textContent = selectedItems.length;
+      }
+    }
 
-        // Update hidden inputs
-        selectedItemsInputs.innerHTML = "";
+    // Handle tag removal
+    function handleTagRemoval(e) {
+      if (!e.target.classList.contains("selected-tag")) return;
+
+      const tag = e.target;
+      const itemId = parseInt(tag.dataset.id);
+
+      // Update checkbox
+      const checkbox = itemsContainer.querySelector(`#item-${itemId}`);
+      if (checkbox) {
+        checkbox.checked = false;
+        const itemEntry = checkbox.closest(".item-entry");
+        if (itemEntry) itemEntry.classList.remove("active");
+      }
+
+      // Remove from selected items
+      if (selectionsByContainer[currentInputContainer]) {
+        selectionsByContainer[currentInputContainer] = selectionsByContainer[currentInputContainer].filter((item) => item.id !== itemId);
+      }
+
+      tag.remove();
+      updateSelectionCount();
+    }
+
+    // Function to handle form submission
+    function handleSelect() {
+      const selectedItems = selectionsByContainer[currentInputContainer] || [];
+      const inputContainer = document.getElementById(currentInputContainer);
+      if (inputContainer) {
+        // Clear previous content
+        const existingItems = inputContainer.querySelectorAll(`input[name="${currentRequestId}"]`);
+        existingItems.forEach((item) => item.parentElement?.removeChild(item));
+        // Remove existing badges
+        const existingBadges = inputContainer.querySelectorAll(".badge.rounded-pill.bg-primary");
+        existingBadges.forEach((badge) => badge.parentElement?.removeChild(badge));
+        // Add new selected items
+        const fragment = document.createDocumentFragment();
         selectedItems.forEach((item) => {
           const input = document.createElement("input");
+          const span = document.createElement("span");
+          span.className = "badge rounded-pill bg-primary me-1 mb-1";
+          span.textContent = item.serial_number;
           input.type = "hidden";
-          input.name = "selected_stocks";
+          input.name = currentRequestId;
           input.value = item.id;
-          selectedItemsInputs.appendChild(input);
+          fragment.appendChild(input);
+          fragment.appendChild(span);
         });
-
-        // Show/hide selected items container
-        if (selectedItems.length > 0) {
-          selectedItemsContainer.classList.remove("d-none");
-        } else {
-          selectedItemsContainer.classList.add("d-none");
-        }
+        inputContainer.appendChild(fragment);
       }
-      // Toggle item selection
-      itemsContainer.addEventListener("change", function (e) {
-        if (!e.target.classList.contains("item-checkbox")) return;
+      // Close the modal
+      const bootstrapModal = bootstrap.Modal.getInstance(multiSelectModal);
+      if (bootstrapModal) {
+        bootstrapModal.hide();
+      }
+    }
+    // Function to populate tags from current selection
+    function populateTagsFromSelection() {
+      // Clear existing tags
+      selectedTags.innerHTML = "";
 
-        const checkbox = e.target;
-        const itemEntry = checkbox.closest(".item-entry");
-        const itemId = parseInt(itemEntry.getAttribute("data-id"));
-        const itemName = itemEntry.getAttribute("data-name");
+      // Get current selection
+      const selectedItems = selectionsByContainer[currentInputContainer] || [];
 
-        if (checkbox.checked) {
-          // Add to selected items if not already selected
-          if (!selectedItems.some((item) => item.id === itemId)) {
-            selectedItems.push({ id: itemId, serial_number: itemName });
-            itemEntry.classList.add("active");
-            addSelectedTag({ id: itemId, serial_number: itemName });
-          }
-        } else {
-          // Remove from selected items
-          selectedItems = selectedItems.filter((item) => item.id !== itemId);
-          itemEntry.classList.remove("active");
-          removeSelectedTag(itemId);
-        }
-
-        updateSelection();
+      // Add tags for each selected item
+      selectedItems.forEach((item) => {
+        addSelectedTag(item);
       });
 
-      // Add selected tag
-      function addSelectedTag(item) {
-        const tagElement = document.createElement("span");
-        tagElement.className = "badge bg-primary me-2 mb-2 selected-tag";
-        tagElement.setAttribute("data-id", item.id);
-        tagElement.textContent = item.serial_number;
-        selectedTags.appendChild(tagElement);
-      }
+      // Update count
+      updateSelectionCount();
+    }
 
-      // Remove selected tag
-      function removeSelectedTag(itemId) {
-        const tag = selectedTags.querySelector(`.selected-tag[data-id="${itemId}"]`);
-        if (tag) {
-          tag.remove();
+    // Event Listeners
+    // Modal setup - use normal event listener to keep tracking selections
+    multiSelectModal.addEventListener(
+      "show.bs.modal",
+      function (event) {
+        const button = event.relatedTarget;
+        const itemId = button.dataset.itemId;
+        const daRequestId = button.dataset.daRequestId;
+        const inputContainerId = button.dataset.inputContainer;
+
+        // Store current context
+        currentItemId = itemId;
+        currentInputContainer = inputContainerId;
+        currentRequestId = daRequestId;
+
+        // Initialize container's selections if needed
+        if (!selectionsByContainer[inputContainerId]) {
+          selectionsByContainer[inputContainerId] = [];
         }
-      }
 
-      // Click handler for selected tags (to deselect)
-      selectedTags.addEventListener("click", function (e) {
-        if (e.target.classList.contains("selected-tag")) {
-          const tag = e.target;
-          const itemId = parseInt(tag.getAttribute("data-id"));
+        // Set form properties
+        // multiSelectForm.dataset.itemId = itemId;
 
-          // Update checkbox
-          const checkbox = itemsContainer.querySelector(`#item-${itemId}`);
-          if (checkbox) {
-            checkbox.checked = false;
-            const itemEntry = checkbox.closest(".item-entry");
-            if (itemEntry) {
-              itemEntry.classList.remove("active");
-            }
+        // Set modal title if provided
+        if (button.dataset.modalTitle) modalTitle.textContent = button.dataset.modalTitle;
+
+        // Reset search input
+        searchInput.value = "";
+
+        // Populate tags from current selection
+        populateTagsFromSelection();
+
+        // Trigger initial search
+
+        handleSearch();
+
+        // Submit button - use separate function for the submit button
+      },
+      { once: true }
+    );
+
+    function handleSubmit(event) {
+      console.log("here");
+      const form = event.target;
+      event.preventDefault();
+
+      const formData = new FormData(form);
+
+      const csrfToken = formData.get("csrfmiddlewaretoken");
+
+      const dataByIdMap = {};
+
+      for (const [key, value] of formData.entries()) {
+        if (key === "csrfmiddlewaretoken") continue;
+
+        if (key.startsWith("da-req-")) {
+          const reqId = key.split("-")[2];
+
+          if (!dataByIdMap[reqId]) {
+            dataByIdMap[reqId] = {
+              id: parseInt(reqId),
+              stocks: [],
+            };
           }
 
-          // Remove from selected items
-          selectedItems = selectedItems.filter((item) => item.id !== itemId);
-
-          // Remove tag
-          tag.remove();
-
-          updateSelection();
+          dataByIdMap[reqId].stocks.push(parseInt(value));
         }
-      });
+      }
 
-      // Search items
-      let debounceTimeout;
-
-      const handleInput = () => {
-        clearTimeout(debounceTimeout);
-        debounceTimeout = setTimeout(function () {
-          const searchTerm = searchInput.value.trim();
-
-          if (itemId)
-            fetch(`{% url "search_items" %}`, {
-              method: "POST",
-              body: JSON.stringify({ search_term: searchTerm, id: itemId }),
-              headers: {
-                "Content-Type": "application/json",
-                "X-CSRFToken": "{{ csrf_token }}",
-              },
-            })
-              .then((response) => response.json())
-              .then((data) => {
-                // Clear current items (except the no-items message)
-                const elements = itemsContainer.querySelectorAll(".item-entry");
-                elements.forEach((el) => el.remove());
-
-                // Add filtered items
-                if (data.items.length > 0) {
-                  //   noItemsMessage.classList.add("d-none");
-
-                  data.items.forEach((item) => {
-                    const isSelected = selectedItems.some((selectedItem) => selectedItem.id === item.id);
-                    const itemElement = document.createElement("div");
-                    itemElement.className = `list-group-item list-group-item-action d-flex align-items-center item-entry ${
-                      isSelected ? "active" : ""
-                    }`;
-                    itemElement.setAttribute("data-id", item.id);
-                    itemElement.setAttribute("data-name", item.serial_number);
-
-                    itemElement.innerHTML = `
-                            <div class="form-check">
-                                <input class="form-check-input item-checkbox" type="checkbox" value="${item.id}"
-                                       id="item-${item.id}" ${isSelected ? "checked" : ""}>
-                                <label class="form-check-label" for="item-${item.id}">${item.serial_number}</label>
-                            </div>
-                        `;
-
-                    itemsContainer.insertBefore(itemElement, noItemsMessage);
-                  });
-                } else {
-                  noItemsMessage.classList.remove("d-none");
-                }
-              })
-              .catch((error) => {
-                console.error("Error searching items:", error);
-              });
-        }, 300); // 300ms debounce
+      const structuredData = {
+        "da-req": Object.values(dataByIdMap),
       };
 
-      searchInput.removeEventListener("input", handleInput);
-      searchInput.addEventListener("input", handleInput);
-    });
+      fetch(form.action, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": csrfToken,
+        },
+        body: JSON.stringify(structuredData),
+      })
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error("Network response was not ok");
+          }
+          const contentType = response.headers.get("content-type");
+          if (contentType && contentType.includes("application/json")) {
+            return response.json();
+          } else {
+            // Handle redirect by checking the final URL
+            window.location.href = response.url;
+            return null;
+          }
+        })
+        .then((data) => {
+          console.log("Success:", data);
+        })
+        .catch((error) => {
+          console.error("Error:", error);
+        });
+    }
 
-    // Set up the submit button to submit the form
-    modalSubmitBtn.addEventListener("click", function () {
-      multiSelectForm.submit();
-    });
+    modalSubmitBtn.removeEventListener("click", handleSelect);
+    modalSubmitBtn.addEventListener("click", handleSelect);
+
+    // Focus search input when modal is shown
+    multiSelectModal.addEventListener("shown.bs.modal", () => searchInput.focus());
+
+    // Event delegation for tag removal
+    selectedTags.addEventListener("click", handleTagRemoval);
+
+    // Search input
+    searchInput.addEventListener("input", handleSearch);
+
+    multiSelectForm.addEventListener("submit", handleSubmit, { once: true });
   }
-  setupMultiSelectModal();
 
-  // document.addEventListener("DOMContentLoaded", function () {});
+  const SEARCH_ITEMS_URL = "{% url 'search_items' %}";
+  const CSRF_TOKEN = "{{ csrf_token }}";
 
-  document.getElementById("multiSelectModal").addEventListener("shown.bs.modal", function () {
-    document.getElementById("search-input").focus();
-  });
-
-  document.getElementById("modal-submit-btn").addEventListener("click", function () {
-    document.getElementById("multi-select-form").submit();
-  });
+  // Initialize when DOM is ready
+  document.addEventListener("DOMContentLoaded", setupMultiSelectModal);
 </script>
 {% endblock %}

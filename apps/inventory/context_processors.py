@@ -23,7 +23,7 @@ def pending_requests_count(request):
 
 def staff_roles(request):
     admin_roles = RoleChoices.COMMANDER, RoleChoices.CO
-    staff_roles = [RoleChoices.COMMANDER, RoleChoices.INVENTORY_MANAGER, RoleChoices.CO]
+    staff_roles = [RoleChoices.COMMANDER, RoleChoices.INVENTORY_MANAGER, RoleChoices.CO, RoleChoices.ECO]
     inventory_roles = RoleChoices.INVENTORY_MANAGER, RoleChoices.CO
     
     return {

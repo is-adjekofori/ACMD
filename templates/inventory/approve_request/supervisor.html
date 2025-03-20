@@ -58,11 +58,11 @@
                             <tr>
                                 <th class="text-center">Part Number</th>
                                 <th class="text-center">Designation</th>
-                                <th class="text-center">Requested Quantity</th>
                                 <th class="text-center">Stock Balance</th>
                                 <th class="text-center">Available Quantity</th>
                                 <th class="text-center">Forwarded Quantity</th>
                                 <th class="text-center">Approved Quantity</th>
+                                <th class="text-center">Requested Quantity</th>
                             </tr>
                             </thead>
                         {% for da_request in da_requests %}
@@ -72,11 +72,11 @@
                                 <!-- This are all for informatics purposes-->
                                 <td class="text-center">{{ da_request.item.part_number }}</td>
                                 <td class="text-center">{{ da_request.item.name }}</td>
-                                <td class="text-center">{{ da_request.requested_quantity }}</td>
                                 <td class="text-center">{{ da_request.item.stock_bal }}</td>
                                 <td class="text-center">{{ da_request.item.quantity }}</td>
                                 <td class="text-center">{{ da_request.forwarded_quantity }}</td>
                                 <td class="text-center">{{ da_request.approved_quantity }} </td>
+                                <td class="text-center">{{ da_request.requested_quantity }}</td>
                             </tr>
                             {% endfor %}
 

@@ -40,3 +40,6 @@ EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD')  # Use the app password here
 DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
 EMAIL_USE_TLS = False
 EMAIL_USE_SSL = True
+
+
+# TODO: Set up redis CACHES for production

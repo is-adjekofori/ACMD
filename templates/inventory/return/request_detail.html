@@ -74,7 +74,7 @@
                                 <th class="text-center">Part Number</th>
                                 <th class="text-center">Designation</th>
                                 <th class="text-center">Requested Quantity</th>
-                                <th class="text-center">Approved Quantity</th>
+                                <th class="text-center">Collected Quantity</th>
                                 <th class="text-center">Returned Quantity</th>
                                 <th class="text-center">Action</th>
                             </tr>
@@ -85,8 +85,8 @@
                                     <td class="text-center">{{ item.item.part_number }}</td>
                                     <td class="text-center">{{ item.item.name }}</td>
                                     <td class="text-center">{{ item.requested_quantity }}</td>
-                                    <td class="text-center">{{ item.approved_quantity }}</td>
-                                    <td class="text-center">{{ item.returned_quantity|default:0 }}</td>
+                                    <td class="text-center">{{ item.collected_quantity }}</td>
+                                    <td class="text-center">{{ item.returned_quantity }}</td>
                                     <td class="text-center">
                                         <a href="{% url 'perform_return' item.id %}" class="btn btn-success" role="button">Return Item</a>
                                     </td>

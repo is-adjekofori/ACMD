@@ -9,9 +9,9 @@ from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from .forms import InventoryItemForm, InventoryStockForm, \
     StockCollectionRequestForm, \
     ProfileImageForm, WorkOrderForm, StockReturnVoucherForm, CollectorForm, DACollectionRequestForm, \
-    DACollectionRequestFormSet
+    DACollectionRequestFormSet, NonStockableTransactionForm
 from .models import InventoryItem, Category, InventoryStock, StockCollectionRequest, AuditLog, \
-     ShelfLocation, WorkOrder, StockReturnVoucher, Collector, DACollectionRequest
+     ShelfLocation, WorkOrder, StockReturnVoucher, Collector, DACollectionRequest, NonStockableItemTransaction
 from config.settings import LOW_QUANTITY
 from .permission import SupervisorMixin, SupervisorPersonnelMixin, PersonnelMixin, StaffMixin, AdminMixin, DAECOMixin, \
     DAMixin, ECOMixin, ECOAdminMixin
@@ -612,6 +612,99 @@ class  InventoryItemCreateOrUpdate(SupervisorPersonnelMixin, View):
         return render(request, self.template_name, {'form': form})
 
 
+
+
+class NonStockableItemTransactionCreateOrUpdateView(View):
+    model = NonStockableItemTransaction
+    form_class = NonStockableTransactionForm
+    success_url = reverse_lazy('inventory')
+    template_name = 'inventory/stock_form.html'
+
+    def get(self, request, *args, **kwargs):
+        product_id = kwargs.get('id')
+        pk = kwargs.get('pk')
+        product = get_object_or_404(InventoryItem, pk=product_id)
+
+        if product.item_type != InventoryItem.NON_STOCKABLE:
+            messages.error(request, "This view is only for non-stockable items.")
+            return redirect('inventory')
+
+        if pk:
+            obj = get_object_or_404(self.model, pk=pk)
+            form = self.form_class(instance=obj)
+        else:
+            form = self.form_class(initial={
+                'inventory_item': product,
+                'transaction_type': NonStockableItemTransaction.ADDITION
+            })
+
+        return render(request, self.template_name, {'form': form, 'product_id': product_id})
+
+    def post(self, request, *args, **kwargs):
+        pk = kwargs.get('pk')
+        id = kwargs.get('id')
+        obj = None
+        action = 'CREATE'
+        product = get_object_or_404(InventoryItem, pk=id)
+
+        if product.item_type != InventoryItem.NON_STOCKABLE:
+            messages.error(request, "This view is only for non-stockable items.")
+            return redirect('inventory')
+
+        if pk:
+            action = 'UPDATE'
+            obj = get_object_or_404(self.model, pk=pk, user=request.user)
+            original_data = model_to_dict(obj)
+            form = self.form_class(request.POST, instance=obj)
+        else:
+            original_data = {}
+            form = self.form_class(request.POST, user=request.user)
+            
+
+        try:
+            if form.is_valid():
+                obj = form.save(commit=False)
+                changes = get_changes(original_data, form.cleaned_data)
+                
+                if obj.transaction_type.lower() == NonStockableItemTransaction.REMOVAL:
+                    print('here')
+                    messages.error(request, f"Removal Operation not allowed!")
+                    return render(request, self.template_name, {'form': form, 'product_id': id})
+                
+                if action == 'CREATE':
+                    product.quantity += obj.quantity_changed
+                    changes = f"Added {obj.quantity_changed} {product.unit_of_measurement} to {product.name}."
+
+                elif action == 'UPDATE':
+                    product.quantity -= original_data.get("quantity_changed", 0)
+                    product.quantity += obj.quantity_changed
+                    changes = f"Updated {obj.quantity_changed} from {original_data.get("quantity_changed", 0)} {product.unit_of_measurement} from {product.name}."
+
+                product.save()
+                obj.user = request.user
+                obj.save()
+
+                # Log the action in the audit log
+                AuditLog.objects.create(
+                    user=request.user,
+                    action=action,
+                    item=product.name,
+                    details=f"NON-STOCK TRANSACTION {changes} by {request.user.get_rank_display()} {request.user.first_name} {request.user.last_name}"
+                )
+
+                messages.success(request, "Transaction recorded successfully.")
+                return redirect(reverse_lazy('product-detail', kwargs={'pk': product.id}))
+            else:
+                messages.warning(request, "Please correct the errors below.")
+        except Exception as e:
+            messages.error(request, f"An unexpected error occurred: {str(e)}")
+
+        return render(request, self.template_name, {'form': form, 'product_id': id})
+
+
+
+
+
 class InventoryItemDelete(SupervisorPersonnelMixin, DeleteView):
     model = InventoryItem
     success_url = reverse_lazy('product')
@@ -660,7 +753,7 @@ class InventoryStockCreateOrUpdateView(SupervisorPersonnelMixin, View):
         if pk:
             action = 'UPDATE'
             obj = get_object_or_404(self.model, pk=pk)
-            if obj.collected or obj.reserved:
+            if obj.collected:
                 form = self.form_class(request.POST, instance=obj)
                 messages.error(request, f"You cannot update a collected or reserved stock")
                 return render(request, self.template_name, {'form': form, 'product_id':id})

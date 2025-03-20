@@ -72,7 +72,6 @@
 						<th class="text-center align-middle" scope="col">Image</th>
 						<th class="text-center align-middle" scope="col">Designation</th>
 						<th class="text-center align-middle" scope="col">Qty</th>
-						<th class="text-center align-middle" scope="col">Stock Bal</th>
 						<th class="text-center align-middle" scope="col">Category</th>
 						<!-- This line was added by Ayomide Atoro -->
 						<!-- <th scope="col">Part number</th>
@@ -103,11 +102,9 @@
 						</td>
 						<td class="text-center align-middle">{{ item.name }}</td>
 						{% if item.id in low_inventory_ids %}
-							<td class="text-center align-middle text-danger">{{ item.quantity }}</td>
-							<td class="text-center align-middle text-danger">{{ item.stock_bal }}</td>
+							<td class="text-center align-middle text-danger">{{ item.quantity }} {{ item.unit_of_mesurement }}</td>
 						{% else %}
-							<td class="text-center align-middle text-success">{{ item.quantity }}</td>
-							<td class="text-center align-middle text-success">{{ item.stock_bal }}</td>
+							<td class="text-center align-middle text-success">{{ item.quantity }} {{ item.unit_of_mesurement }}</td>
 						{% endif %}
 						<td class="text-center align-middle">{{ item.category.name }}</td>
 					

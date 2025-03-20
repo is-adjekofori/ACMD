@@ -3,7 +3,7 @@ from django.forms import inlineformset_factory
 from django.core.exceptions import ValidationError
 from utils.choices import StateChoices
 from .models import Category, InventoryItem, InventoryStock, StockCollectionRequest, \
-    WorkOrder, StockReturnVoucher, Collector, DACollectionRequest
+    WorkOrder, StockReturnVoucher, Collector, DACollectionRequest, NonStockableItemTransaction
 from django.contrib.auth import get_user_model
 
 
@@ -25,17 +25,19 @@ class InventoryItemForm(forms.ModelForm):
     category = forms.ModelChoiceField(queryset=Category.objects.all(), initial=0)
     class Meta:
         model = InventoryItem
-        fields = ['name', 'item_image', 'category', 'part_number', 'limit']
+        fields = ['name', 'item_image', 'category', 'part_number', 'item_type', 'unit_of_measurement', 'limit']
         labels = {
-            'name': 'Designation'
+            'name': 'Designation',
+            'item_type': 'Type',
+            'unit_of_measurement': 'unit'
         }
             
 
-class SuperVisorInventoryItemForm(forms.ModelForm):
-	category = forms.ModelChoiceField(queryset=Category.objects.all(), initial=0)
-	class Meta:
-		model = InventoryItem
-		fields = ['name', 'item_image', 'category', 'part_number', 'user']
+# class SuperVisorInventoryItemForm(forms.ModelForm):
+# 	category = forms.ModelChoiceField(queryset=Category.objects.all(), initial=0)
+# 	class Meta:
+# 		model = InventoryItem
+# 		fields = ['name', 'item_image', 'category', 'part_number', 'user']
 
 
 class InventoryStockForm(forms.ModelForm):
@@ -53,6 +55,49 @@ class InventoryStockForm(forms.ModelForm):
         labels = {
             'warranty': 'Warranty (in months)',  # Adjust the label here
         }
+        
+class NonStockableTransactionForm(forms.ModelForm):
+    class Meta:
+        model = NonStockableItemTransaction
+        fields = ['inventory_item', 'transaction_type', 'quantity_changed']
+        widgets = {
+            'inventory_item': forms.Select(attrs={'class': 'form-control'}),
+            'quantity_changed': forms.NumberInput(attrs={'class': 'form-control'}),
+            'transaction_type': forms.HiddenInput(),  # Hidden field for submission
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        initial_transaction_type = kwargs.get('initial', {}).pop('transaction_type', None)
+
+        if initial_transaction_type:
+            self.fields['transaction_type'].initial = initial_transaction_type
+
+        # Readonly input for transaction type display
+        self.fields['transaction_type_display'] = forms.CharField(
+            initial=initial_transaction_type,
+            widget=forms.TextInput(attrs={'class': 'form-control', 'readonly': 'readonly', 'required': False}),
+            label='Transaction Type'
+        )
+
+    def clean_transaction_type(self):
+        # Ensure the value is submitted from the hidden field
+        return self.initial.get('transaction_type') or self.cleaned_data.get('transaction_type')
+
+    def clean(self):
+        cleaned_data = super().clean()
+        inventory_item = cleaned_data.get('inventory_item')
+        transaction_type = cleaned_data.get('transaction_type')
+        quantity_changed = cleaned_data.get('quantity_changed')
+
+        if inventory_item.item_type != InventoryItem.NON_STOCKABLE:
+            raise forms.ValidationError("You can only create transactions for non-stockable items.")
+
+        if transaction_type == NonStockableItemTransaction.REMOVAL and inventory_item.quantity < quantity_changed:
+            raise forms.ValidationError("Not enough stock available for removal.")
+
+        return cleaned_data
+
 
 
 

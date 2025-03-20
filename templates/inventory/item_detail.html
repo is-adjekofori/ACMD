@@ -6,7 +6,11 @@
         <span>Inventory Item: {{ item.name }}</span>
         <span>
             {% if request.user.role in INVENTORY_ROLES %}
-                <a href="{% url 'add-stock' item.id %}" class="btn btn-outline-success fw-bold fs-2 px-5 py-0">+</a>
+                {% if item.item_type.lower == 'stockable' %}
+                    <a href="{% url 'add-stock' item.id %}" class="btn btn-outline-success fw-bold fs-2 px-5 py-0">+</a>
+                {% else %}
+                    <a href="{% url 'add-nonstockable' item.id %}" class="btn btn-outline-success fw-bold fs-2 px-5 py-0">+</a>
+                {% endif %}
             {% endif %}
             <a href="{% url 'inventory' %}" class="btn btn-outline-secondary fs-5 px-5 py-2">Back</a>
         </span>
@@ -31,7 +35,7 @@
             <p><strong>Part Number:</strong> {{ item.part_number }}</p>
             <p><strong>Quantity:</strong> {{ item.quantity }}</p>
             <p><strong>Reserved Quantity:</strong> {{ item.reserved_quantity }}</p>
-            <p><strong>Stock Balance:</strong> {{ item.stock_bal }}</p>
+            {% if item.item_type == 'stockable' %}<p><strong>Stock Balance:</strong> {{ item.stock_bal }}</p>{% endif %}
             <p><strong>Category:</strong> {{ item.category.name }}</p>
             <p><strong>Created At:</strong> {{ item.created_at }}</p>
             <p><strong>Updated At:</strong> {{ item.updated_at }}</p>
@@ -42,108 +46,109 @@
             {% endif %}
         </div>
     </div>
+    {% if item.item_type.lower == 'stockable' %}
+        <hr>
 
-    <hr>
+        {% if request.user.role in STAFF_ROLES %}
+            <!-- Bootstrap Tabs Navigation -->
+            <ul class="nav nav-tabs" id="stockTabs" role="tablist">
+                <li class="nav-item">
+                    <a class="nav-link {% if tab == 'available' %}active{% endif %}" href="?tab=available">Available Stock</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if tab == 'bad' %}active{% endif %}" href="?tab=bad">Bad Stock</a>
+                </li>
 
-    {% if request.user.role in STAFF_ROLES %}
-        <!-- Bootstrap Tabs Navigation -->
-        <ul class="nav nav-tabs" id="stockTabs" role="tablist">
-            <li class="nav-item">
-                <a class="nav-link {% if tab == 'available' %}active{% endif %}" href="?tab=available">Available Stock</a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link {% if tab == 'bad' %}active{% endif %}" href="?tab=bad">Bad Stock</a>
-            </li>
-
-            <li class="nav-item">
-                <a class="nav-link {% if tab == 'collected' %}active{% endif %}" href="?tab=collected">Collected Stock</a>
-            </li>
-        </ul>
-    {% endif %}
+                <li class="nav-item">
+                    <a class="nav-link {% if tab == 'collected' %}active{% endif %}" href="?tab=collected">Collected Stock</a>
+                </li>
+            </ul>
+        {% endif %}
 
 
-    <div class="tab-content mt-4">
-        <div class="tab-pane fade show active">
-            {% if tab == 'available' %}
-                <h3>Available Stock</h3>
-            {% elif tab == 'bad'%}
-                <h3>Bad Stock</h3>
-            {% elif tab == 'collected'%}
-                <h3>Collected Stock</h3>
-            {% endif %}
-            <!-- Search Bar -->
-            <div class="mt-3">
-                <form method="get" action="" class="d-flex">
-                    <input type="hidden" name="tab" value="{{ tab }}"> <!-- Preserve current tab -->
-                    <input type="text" name="search" class="form-control me-2" placeholder="Search by Serial Number" value="{{ request.GET.search|default:"" }}">
-                    <button type="submit" class="btn btn-primary">Search</button>
-                </form>
+        <div class="tab-content mt-4">
+            <div class="tab-pane fade show active">
+                {% if tab == 'available' %}
+                    <h3>Available Stock</h3>
+                {% elif tab == 'bad'%}
+                    <h3>Bad Stock</h3>
+                {% elif tab == 'collected'%}
+                    <h3>Collected Stock</h3>
+                {% endif %}
+                <!-- Search Bar -->
+                <div class="mt-3">
+                    <form method="get" action="" class="d-flex">
+                        <input type="hidden" name="tab" value="{{ tab }}"> <!-- Preserve current tab -->
+                        <input type="text" name="search" class="form-control me-2" placeholder="Search by Serial Number" value="{{ request.GET.search|default:"" }}">
+                        <button type="submit" class="btn btn-primary">Search</button>
+                    </form>
+                </div>
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>S/N</th>
+                            <th>Serial Number</th>
+                            <th>Warranty(months)</th>
+                            <th>Shelf Life</th>
+                            <th>Status</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for stock in stocks %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td>{{ stock.serial_number }}</td>
+                            <td>{{ stock.warranty }}</td>
+                            <td>{{ stock.expiry_date }}</td>
+                            <td>{{ stock.get_status_display }}</td>
+                            <td class="">
+                                <div class="d-flex w-100 justify-content-center gap-4 align-items-center">
+                                    {% if request.user.role in INVENTORY_ROLES %}
+                                        <a href="{% url 'update-stock' item.id stock.id %}" class="btn btn-outline-success btn-sm">Update</a>
+                                    {% endif %}
+                                    <a href="{% url 'stock-detail' stock.id %}" class="btn btn-outline-success btn-sm">Detail</a>
+                                    {% comment %} <a href="{% url 'stock-delete' stock.id %}" class="btn btn-outline-danger btn-sm">Delete</a> {% endcomment %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5">No stock information available.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <!-- Pagination Controls -->
+                {% if stocks.has_other_pages %}
+                <nav aria-label="Page navigation">
+                    <ul class="pagination justify-content-center">
+                        {% if stocks.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?tab={{ tab }}&page=1">&laquo; First</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?tab={{ tab }}&page={{ stocks.previous_page_number }}">&lsaquo; Previous</a>
+                            </li>
+                        {% endif %}
+
+                        <li class="page-item disabled">
+                            <span class="page-link">Page {{ stocks.number }} of {{ stocks.paginator.num_pages }}</span>
+                        </li>
+
+                        {% if stocks.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?tab={{ tab }}&page={{ stocks.next_page_number }}">Next &rsaquo;</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?tab={{ tab }}&page={{ stocks.paginator.num_pages }}">Last &raquo;</a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                {% endif %}
             </div>
-            <table class="table table-striped">
-                <thead>
-                    <tr>
-                        <th>S/N</th>
-                        <th>Serial Number</th>
-                        <th>Warranty(months)</th>
-                        <th>Shelf Life</th>
-                        <th>Status</th>
-                        <th class="text-center">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for stock in stocks %}
-                    <tr>
-                        <td>{{ forloop.counter }}</td>
-                        <td>{{ stock.serial_number }}</td>
-                        <td>{{ stock.warranty }}</td>
-                        <td>{{ stock.expiry_date }}</td>
-                        <td>{{ stock.get_status_display }}</td>
-                        <td class="">
-                            <div class="d-flex w-100 justify-content-center gap-4 align-items-center">
-                                {% if request.user.role in INVENTORY_ROLES %}
-                                    <a href="{% url 'update-stock' item.id stock.id %}" class="btn btn-outline-success btn-sm">Update</a>
-                                {% endif %}
-                                <a href="{% url 'stock-detail' stock.id %}" class="btn btn-outline-success btn-sm">Detail</a>
-                                {% comment %} <a href="{% url 'stock-delete' stock.id %}" class="btn btn-outline-danger btn-sm">Delete</a> {% endcomment %}
-                            </div>
-                        </td>
-                    </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="5">No stock information available.</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-            <!-- Pagination Controls -->
-            {% if stocks.has_other_pages %}
-            <nav aria-label="Page navigation">
-                <ul class="pagination justify-content-center">
-                    {% if stocks.has_previous %}
-                        <li class="page-item">
-                            <a class="page-link" href="?tab={{ tab }}&page=1">&laquo; First</a>
-                        </li>
-                        <li class="page-item">
-                            <a class="page-link" href="?tab={{ tab }}&page={{ stocks.previous_page_number }}">&lsaquo; Previous</a>
-                        </li>
-                    {% endif %}
-
-                    <li class="page-item disabled">
-                        <span class="page-link">Page {{ stocks.number }} of {{ stocks.paginator.num_pages }}</span>
-                    </li>
-
-                    {% if stocks.has_next %}
-                        <li class="page-item">
-                            <a class="page-link" href="?tab={{ tab }}&page={{ stocks.next_page_number }}">Next &rsaquo;</a>
-                        </li>
-                        <li class="page-item">
-                            <a class="page-link" href="?tab={{ tab }}&page={{ stocks.paginator.num_pages }}">Last &raquo;</a>
-                        </li>
-                    {% endif %}
-                </ul>
-            </nav>
-            {% endif %}
         </div>
-    </div>
+    {% endif %}
 </div>
 {% endblock %}

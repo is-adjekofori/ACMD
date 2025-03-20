@@ -41,7 +41,24 @@ class ShelfLocation(models.Model):
 
 
 class InventoryItem(models.Model):
+    STOCKABLE = 'stockable'
+    NON_STOCKABLE = 'non-stockable'
+
+    ITEM_TYPE_CHOICES = [
+        (STOCKABLE, 'Stockable'),
+        (NON_STOCKABLE, 'Non-Stockable'),
+    ]
+
+    UNIT_CHOICES = [
+        ('pcs', 'Pieces'),
+        ('litres', 'Litres'),
+        ('gallons', 'Gallons'),
+        ('kg', 'Kilograms'),
+        ('grams', 'Grams'),
+    ]
     name = models.CharField(max_length=200, unique=True)
+    item_type = models.CharField(max_length=20, choices=ITEM_TYPE_CHOICES, default=NON_STOCKABLE)
+    unit_of_measurement = models.CharField(max_length=20, choices=UNIT_CHOICES, default='pcs')
     quantity = models.PositiveIntegerField(default=0)
     # stock_bal = models.PositiveIntegerField( default=0)
     category = models.ForeignKey('Category', on_delete=models.SET_NULL, blank=True, null=True, related_name='items')
@@ -51,7 +68,6 @@ class InventoryItem(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=False)
     limit = models.PositiveIntegerField(default=0)
-
     reserved_quantity = models.PositiveIntegerField(default=0)
     
     @property
@@ -69,7 +85,6 @@ class InventoryItem(models.Model):
         quantity = self.stocks.filter(status=InventoryStock.GOOD, collected=False).count()
         stock_bal = self.stocks.filter(
             status=InventoryStock.GOOD,
-            reserved=False,
             collected=False
         ).count()
         if quantity != self.quantity:
@@ -237,6 +252,32 @@ class InventoryStock(models.Model):
 
     def __str__(self):
         return f"{self.item.name} # SN - {self.serial_number} "
+
+
+
+
+class NonStockableItemTransaction(models.Model):
+    """Tracks updates (additions, removals, etc.) for non-stockable items."""
+    ADDITION = 'addition'
+    REMOVAL = 'removal'
+    TRANSACTION_TYPES = [
+        (ADDITION, 'Addition'),
+        (REMOVAL, 'Removal'),
+    ]
+
+    inventory_item = models.ForeignKey(
+        InventoryItem,
+        on_delete=models.CASCADE,
+        related_name='non_stock_transactions',
+        limit_choices_to={'item_type': InventoryItem.NON_STOCKABLE}
+    )
+    transaction_type = models.CharField(max_length=10, choices=TRANSACTION_TYPES)
+    quantity_changed = models.PositiveIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
+
+    def __str__(self):
+        return f"{self.transaction_type.capitalize()} - {self.quantity_changed} {self.inventory_item.unit_of_measurement} of {self.inventory_item.name}"
 
 
 class RequestedItem(models.Model):

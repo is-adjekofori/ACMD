@@ -96,12 +96,24 @@
                      <div class="mb-3">
                         {{ form.stocks.errors }}
                         <label for="id_stocks" class="form-label">Collected Stock</label>
-                        <select name="stocks" id="id_stocks" multiple class="form-select select2-multiple" style="height: 300px;">
+
+                         {% if non_stockable %}
+                            <div class="input-group">
+                                <span class="input-group-text">Qty</span>
+                                <input type="number" name="quantity" id="id_quantity" class="form-control" min="1" value="1">
+                                <input type="hidden" name="stocks" value="non-stockable">
+                            </div>
+                        <div class="form-text text-muted">Return quantity may not exceed {{ all_items }} </div>
+
+                         {% else %}
+                         <select name="stocks" id="id_stocks" multiple class="form-select select2-multiple" style="height: 300px;">
                             {% for item in all_items %}
                                 <option value="{{ item.id }}" {% if item in selected_items %}selected{% endif %}>{{ item }}</option>
                             {% endfor %}
                         </select>
                         <div class="form-text text-muted">Click and start typing to search, Ctrl + Click to select multiple items </div>
+                         {% endif %}
+
                     </div>
                     {{ form.stock.as_p }}
                    <div class="text-center mt-4">

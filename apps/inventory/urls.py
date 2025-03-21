@@ -59,7 +59,6 @@ urlpatterns = [
     path('inventory/<int:id>/add/', InventoryStockCreateOrUpdateView.as_view(), name='add-stock'),
     path('inventory/<int:id>/add/<int:pk>', InventoryStockCreateOrUpdateView.as_view(), name='update-stock'),
     path('inventory/non-stockable/<int:id>/add/', NonStockableItemTransactionCreateOrUpdateView.as_view(), name='add-nonstockable'),
-    # path('inventory/non-stockable/<int:id>/add/<int:pk>', NonStockableItemTransactionCreateOrUpdateView.as_view(), name='update-nonstockable'),
     path('inventory/<int:pk>/', InventoryStockDetailView.as_view(), name='stock-detail'),
     path('inventory/expiring-stocks/', ExpiringByDateListView.as_view(), name='expiring_stocks'),
     path('inventory/expiring-stocks/warranty/', ExpiringByWarrantyListView.as_view(), name='expiring_warranty'),
@@ -78,13 +77,11 @@ urlpatterns = [
     path('supervisor/active-users/<int:pk>/update/', ActiveUsersUpdateView.as_view(), name='active_user_update'),
     
     
-    # path('create-requests/', StockRequestCollectionCreateView.as_view(), name='create_requests'),
     path('pending-requests/', PendingRequestListView.as_view(), name='pending_requests'),
     path('pending-requests/approve/<int:pk>/', ActiveRequestEditView.as_view(), name='approve_request'),
     path('pending-requests/approve/<int:request_id>/', ApproveCollectionView.as_view(), name='approve_request'),
     path('pending-requests/approve-action/<int:request_id>/', ApproveCollectionActionView.as_view(), name='approve_request_action'),
     path('pending-requests/forwarded/', CommanderPendingCollectionRequestsView.as_view(), name='pending_requests_commander'),
-    # path('pending-requests/request/', ECOPendingRequestListView.as_view(), name='eco_pending_requests'),
     path('pending-requests/request/<int:pk>/', ActiveRequestEditView.as_view(), name='eco_pending_requests_approve'),
     path('view-request/<int:pk>/', RequestDetailView.as_view(), name='view_request'),
     

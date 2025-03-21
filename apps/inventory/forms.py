@@ -59,11 +59,12 @@ class InventoryStockForm(forms.ModelForm):
 class NonStockableTransactionForm(forms.ModelForm):
     class Meta:
         model = NonStockableItemTransaction
-        fields = ['inventory_item', 'transaction_type', 'quantity_changed']
+        fields = ['inventory_item', 'transaction_type', 'quantity_changed', 'user']
         widgets = {
             'inventory_item': forms.Select(attrs={'class': 'form-control'}),
             'quantity_changed': forms.NumberInput(attrs={'class': 'form-control'}),
             'transaction_type': forms.HiddenInput(),  # Hidden field for submission
+            'user': forms.HiddenInput(),  # Hidden field for submission
         }
 
     def __init__(self, *args, **kwargs):

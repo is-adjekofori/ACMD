@@ -57,7 +57,7 @@ class InventoryItem(models.Model):
         ('grams', 'Grams'),
     ]
     name = models.CharField(max_length=200, unique=True)
-    item_type = models.CharField(max_length=20, choices=ITEM_TYPE_CHOICES, default=NON_STOCKABLE)
+    item_type = models.CharField(max_length=20, choices=ITEM_TYPE_CHOICES, default=STOCKABLE)
     unit_of_measurement = models.CharField(max_length=20, choices=UNIT_CHOICES, default='pcs')
     quantity = models.PositiveIntegerField(default=0)
     # stock_bal = models.PositiveIntegerField( default=0)
@@ -109,7 +109,7 @@ class InventoryItem(models.Model):
         self.save(update_fields=['reserved_quantity'])
             
             
-    def alloc_stocks(self, stock_ids, size):
+    def alloc_stockable_stocks(self, stock_ids, size):
         # if auto:
         #     assert size, 'Need size for automatic allocation'
         #     stock_ids = list(self.stocks.filter(
@@ -127,16 +127,23 @@ class InventoryItem(models.Model):
         #
         # else:
         
-        print(size, self.reserved_quantity)
         count = self.stocks.filter(collected=False, id__in=stock_ids).update(collected=True)
         assert count == len(stock_ids), 'Request inconsistent with data'
         self.quantity -= count
         self.reserved_quantity -= size
         #
-        print(size, self.reserved_quantity)
         self.save(update_fields=['reserved_quantity', 'quantity'])
         return stock_ids
-    
+        
+    def alloc_non_stockable_stocks(self, qty, size):
+        # assert count <= len(stock_ids), 'Request inconsistent with data'
+        obj = NonStockableItemTransaction.objects.create(inventory_item=self, transaction_type=NonStockableItemTransaction.REMOVAL, quantity_changed=qty)
+        self.quantity -= qty
+        self.reserved_quantity -= size
+        #
+        self.save(update_fields=['reserved_quantity', 'quantity'])
+        return obj
+
     def free_reserved_stocks(self, stock_ids):
         stocks = getattr(self, 'stocks')
         if stocks:
@@ -254,8 +261,6 @@ class InventoryStock(models.Model):
         return f"{self.item.name} # SN - {self.serial_number} "
 
 
-
-
 class NonStockableItemTransaction(models.Model):
     """Tracks updates (additions, removals, etc.) for non-stockable items."""
     ADDITION = 'addition'
@@ -279,11 +284,6 @@ class NonStockableItemTransaction(models.Model):
     def __str__(self):
         return f"{self.transaction_type.capitalize()} - {self.quantity_changed} {self.inventory_item.unit_of_measurement} of {self.inventory_item.name}"
 
-
-class RequestedItem(models.Model):
-    collection_request = models.ForeignKey('StockCollectionRequest', related_name='requested_items',
-                                           on_delete=models.CASCADE)
-    
 
 class StockCollectionRequest(models.Model):
     #  ASSOCIATED USERS
@@ -387,10 +387,16 @@ class StockCollectionRequest(models.Model):
 
         self.save(update_fields=['eco', 'forwarded_at', 'status'])
         
-    def collect_request(self, issuer, sys_col=None, agt_col=None):
-        da_request = getattr(self, "da_request")
+    def collect_request(self, da_req_items):
+        da_requests = self.da_request.all().select_related('item')
+        for req in da_requests:
+            req.collect(da_req_items.get(str(req.pk)))
         
-        
+        self.status = StateChoices.COLLECTED
+        da_requests.update(status=StateChoices.COLLECTED)
+        self.save(update_fields=['status'])
+        return da_requests
+    
     def approve_reject(self, request):
         self.status = StateChoices.REJECTED
         self.commander = request.user
@@ -594,6 +600,7 @@ class DACollectionRequest(models.Model):
     collection_request = models.ForeignKey('StockCollectionRequest', on_delete=models.PROTECT, related_name='da_request')
     item = models.ForeignKey("InventoryItem", on_delete=models.CASCADE, related_name='wanted_at')
     stocks = models.ManyToManyField('InventoryStock', related_name='request_instance')
+    consumables = models.ForeignKey('NonStockableItemTransaction', related_name='request_instance', null=True, blank=True, on_delete=models.PROTECT)
     requested_quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
     forwarded_quantity = models.PositiveIntegerField(default=0)
     approved_quantity = models.PositiveIntegerField(default=0)
@@ -690,13 +697,31 @@ class DACollectionRequest(models.Model):
             stocks = self.stocks.filter(id__in=stocks)
             self.returned_quantity += len(stocks)
             self.stocks.remove(*stocks)
-            stocks.update(collected=False)
+            self.item.quantity += stocks.update(collected=False)
+            self.item.save(update_fields=['quantity'])
             self.save(update_fields=['returned_quantity'])
         
         if not self.stocks.exists():
             self.status = self.StatusChoices.RETURNED
             self.save(update_fields=['status'])
             
+           
+            
+    def return_consumable(self, qty):
+        with transaction.atomic():
+            assert self.consumables.quantity_changed > qty, f"Not enough collected for return of {qty}"
+            
+            self.returned_quantity += qty
+            self.consumables.quantity_changed -= qty
+            self.item.quantity += qty
+            self.consumables.save(update_fields=['quantity_changed'])
+            self.item.save(update_fields=['quantity'])
+            self.save(update_fields=['returned_quantity'])
+        
+        if not self.stocks.exists():
+            self.status = self.StatusChoices.RETURNED
+            self.save(update_fields=['status'])
+    
     def reserve(self):
         if self.approved_quantity:
             self.item.reserve_stocks(self.approved_quantity - self.forwarded_quantity)
@@ -704,8 +729,12 @@ class DACollectionRequest(models.Model):
             self.item.reserve_stocks(self.forwarded_quantity)
             
     def collect(self, stocks):
-        self.stocks.add(*self.item.alloc_stocks(stocks, self.approved_quantity))
-   
+        if self.item.item_type == InventoryItem.STOCKABLE:
+            self.stocks.add(*self.item.alloc_stockable_stocks(stocks or [], self.approved_quantity))
+        else:
+            self.consumables.add(self.item.alloc_non_stockable_stocks((stocks or [0])[0], self.approved_quantity))
+            
+            
             
     
             

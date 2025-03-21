@@ -126,6 +126,7 @@
                 <th class="text-center">Requested Quantity</th>
                 <th class="text-center">Approved Quantity</th>
                 <th class="text-center">Status</th>
+                <th class="text-center">Action</th>
               </tr>
             </thead>
             <tbody>
@@ -135,16 +136,8 @@
                 <td class="text-center">{{ da_request.requested_quantity }}</td>
                 <td class="text-center">{{ da_request.approved_quantity }}</td>
                 <td class="text-center">{{ da_request.get_status_display }}</td>
-              </tr>
-              <tr>
-                <td class="text-start" colspan="4">
-                  <div id="da-req-container-{{ da_request.pk }}" class="text-wrap" style="max-width: 80%">
-                    {% for stock in da_request.stocks.all %}
-                    <span class="badge rounded-pill bg-success me-2 mb-2 selected-tag">{{ stock.serial_number }}</span>
-                    {% endfor %}
-                  </div>
-                </td>
-                <td class="text-center" colspan="1">
+                <td class="text-center">
+                  {% if da_request.item.item_type == 'stockable' %}
                   <button
                     type="button"
                     class="btn btn-primary"
@@ -158,8 +151,24 @@
                   >
                     Select Stock
                   </button>
+                  {% else %}
+                  <button
+                    type="button"
+                    class="btn btn-primary"
+                    data-item-id="{{da_request.item.pk}}"
+                    data-da-request-id="da-req-{{da_request.pk}}"
+                    data-input-container="da-req-container-{{ da_request.pk }}"
+                    data-modal-title="Select stock"
+                    onclick="addQuantityInput()"
+                  >
+                    Select Stock
+                  </button>
+
+                  {% endif %}
                 </td>
               </tr>
+
+              <tr id="da-req-container-{{ da_request.pk }}"></tr>
             </tbody>
             {% endfor %}
           </table>
@@ -176,12 +185,13 @@
 
 <script>
   const selectionsByContainer = {};
+  const multiSelectForm = document.getElementById("multi-select-form");
 
   // Function to handle the multi-select modal setup and functionality
   function setupMultiSelectModal() {
+    console.log(2000);
     // Get references to elements - cached for performance
     const multiSelectModal = document.getElementById("multiSelectModal");
-    const multiSelectForm = document.getElementById("multi-select-form");
     const modalSubmitBtn = document.getElementById("modal-submit-btn");
     const searchInput = document.getElementById("search-input");
     const itemsContainer = document.getElementById("items-container");
@@ -352,15 +362,20 @@
         // Add new selected items
         const fragment = document.createDocumentFragment();
         selectedItems.forEach((item) => {
+          const cell = document.createElement("td");
+          cell.colSpan = 6; // Use colSpan (camelCase), not ariaColSpan
           const input = document.createElement("input");
-          const span = document.createElement("span");
-          span.className = "badge rounded-pill bg-primary me-1 mb-1";
-          span.textContent = item.serial_number;
           input.type = "hidden";
           input.name = currentRequestId;
           input.value = item.id;
-          fragment.appendChild(input);
-          fragment.appendChild(span);
+          const span = document.createElement("span");
+          span.className = "badge rounded-pill bg-primary me-1 mb-1";
+          span.textContent = item.serial_number;
+
+          // Assemble the elements
+          cell.appendChild(input);
+          cell.appendChild(span);
+          fragment.appendChild(cell);
         });
         inputContainer.appendChild(fragment);
       }
@@ -428,67 +443,6 @@
       { once: true }
     );
 
-    function handleSubmit(event) {
-      console.log("here");
-      const form = event.target;
-      event.preventDefault();
-
-      const formData = new FormData(form);
-
-      const csrfToken = formData.get("csrfmiddlewaretoken");
-
-      const dataByIdMap = {};
-
-      for (const [key, value] of formData.entries()) {
-        if (key === "csrfmiddlewaretoken") continue;
-
-        if (key.startsWith("da-req-")) {
-          const reqId = key.split("-")[2];
-
-          if (!dataByIdMap[reqId]) {
-            dataByIdMap[reqId] = {
-              id: parseInt(reqId),
-              stocks: [],
-            };
-          }
-
-          dataByIdMap[reqId].stocks.push(parseInt(value));
-        }
-      }
-
-      const structuredData = {
-        "da-req": Object.values(dataByIdMap),
-      };
-
-      fetch(form.action, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-CSRFToken": csrfToken,
-        },
-        body: JSON.stringify(structuredData),
-      })
-        .then((response) => {
-          if (!response.ok) {
-            throw new Error("Network response was not ok");
-          }
-          const contentType = response.headers.get("content-type");
-          if (contentType && contentType.includes("application/json")) {
-            return response.json();
-          } else {
-            // Handle redirect by checking the final URL
-            window.location.href = response.url;
-            return null;
-          }
-        })
-        .then((data) => {
-          console.log("Success:", data);
-        })
-        .catch((error) => {
-          console.error("Error:", error);
-        });
-    }
-
     modalSubmitBtn.removeEventListener("click", handleSelect);
     modalSubmitBtn.addEventListener("click", handleSelect);
 
@@ -500,14 +454,124 @@
 
     // Search input
     searchInput.addEventListener("input", handleSearch);
-
-    multiSelectForm.addEventListener("submit", handleSubmit, { once: true });
   }
+
+  function addQuantityInput() {
+    // Get the current context from the clicked button
+    const button = event.currentTarget;
+    const daRequestId = button.dataset.daRequestId;
+    const inputContainerId = button.dataset.inputContainer;
+    const inputContainer = document.getElementById(inputContainerId);
+
+    // Check if an input already exists for this request
+    if (inputContainer) {
+      const existingQuantityInput = inputContainer.querySelector(`input[name="${daRequestId}"][type="number"]`);
+
+      // If an input already exists, just focus on it and exit the function
+      if (existingQuantityInput) {
+        existingQuantityInput.focus();
+        return;
+      }
+
+      // Clear previous content
+      const existingItems = inputContainer.querySelectorAll(`input[name="${daRequestId}"]`);
+      existingItems.forEach((item) => item.parentElement?.removeChild(item));
+
+      // Remove existing badges
+      const existingBadges = inputContainer.querySelectorAll(".badge.rounded-pill");
+      existingBadges.forEach((badge) => badge.parentElement?.removeChild(badge));
+
+      // Create number input with label
+      const inputGroup = document.createElement("div");
+      inputGroup.className = "input-group input-group-sm mb-2";
+
+      const quantityInput = document.createElement("input");
+      quantityInput.type = "number";
+      quantityInput.className = "form-control";
+      quantityInput.name = daRequestId;
+      quantityInput.min = "1";
+      quantityInput.value = "1";
+      quantityInput.placeholder = "Quantity";
+
+      const labelSpan = document.createElement("span");
+      labelSpan.className = "input-group-text";
+      labelSpan.textContent = "Qty";
+
+      // Assemble and append
+      inputGroup.appendChild(labelSpan);
+      inputGroup.appendChild(quantityInput);
+      inputContainer.appendChild(inputGroup);
+
+      // Focus on the newly created input
+      quantityInput.focus();
+    }
+  }
+
+  function handleSubmit(event) {
+    console.log("here");
+    const form = event.target;
+    event.preventDefault();
+
+    const formData = new FormData(form);
+
+    const csrfToken = formData.get("csrfmiddlewaretoken");
+
+    const dataByIdMap = {};
+
+    for (const [key, value] of formData.entries()) {
+      if (key === "csrfmiddlewaretoken") continue;
+
+      if (key.startsWith("da-req-")) {
+        const reqId = key.split("-")[2];
+
+        if (!dataByIdMap[reqId]) {
+          dataByIdMap[reqId] = {
+            id: parseInt(reqId),
+            stocks: [],
+          };
+        }
+
+        dataByIdMap[reqId].stocks.push(parseInt(value));
+      }
+    }
+
+    const structuredData = {
+      "da-req": Object.values(dataByIdMap),
+    };
+
+    fetch(form.action, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRFToken": csrfToken,
+      },
+      body: JSON.stringify(structuredData),
+    })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error("Network response was not ok");
+        }
+        const contentType = response.headers.get("content-type");
+        if (contentType && contentType.includes("application/json")) {
+          return response.json();
+        } else {
+          // Handle redirect by checking the final URL
+          window.location.href = response.url;
+          return null;
+        }
+      })
+      .then((data) => {
+        console.log("Success:", data);
+      })
+      .catch((error) => {
+        console.error("Error:", error);
+      });
+  }
+
+  multiSelectForm.addEventListener("submit", handleSubmit, { once: true });
+  multiSelectForm.addEventListener("DOM", setupMultiSelectModal);
 
   const SEARCH_ITEMS_URL = "{% url 'search_items' %}";
   const CSRF_TOKEN = "{{ csrf_token }}";
-
-  // Initialize when DOM is ready
-  document.addEventListener("DOMContentLoaded", setupMultiSelectModal);
 </script>
 {% endblock %}

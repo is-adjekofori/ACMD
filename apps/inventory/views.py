@@ -610,8 +610,6 @@ class  InventoryItemCreateOrUpdate(SupervisorPersonnelMixin, View):
         return render(request, self.template_name, {'form': form})
 
 
-
-
 class NonStockableItemTransactionCreateOrUpdateView(View):
     model = NonStockableItemTransaction
     form_class = NonStockableTransactionForm
@@ -633,7 +631,8 @@ class NonStockableItemTransactionCreateOrUpdateView(View):
         else:
             form = self.form_class(initial={
                 'inventory_item': product,
-                'transaction_type': NonStockableItemTransaction.ADDITION
+                'transaction_type': NonStockableItemTransaction.ADDITION,
+                'user': request.user
             })
 
         return render(request, self.template_name, {'form': form, 'product_id': product_id})
@@ -656,7 +655,7 @@ class NonStockableItemTransactionCreateOrUpdateView(View):
             form = self.form_class(request.POST, instance=obj)
         else:
             original_data = {}
-            form = self.form_class(request.POST, user=request.user)
+            form = self.form_class(request.POST)
             
 
         try:
@@ -698,9 +697,6 @@ class NonStockableItemTransactionCreateOrUpdateView(View):
             messages.error(request, f"An unexpected error occurred: {str(e)}")
 
         return render(request, self.template_name, {'form': form, 'product_id': id})
-
-
-
 
 
 class InventoryItemDelete(SupervisorPersonnelMixin, DeleteView):
@@ -858,7 +854,7 @@ class SupervisorAddUser(SupervisorMixin, View):
         return redirect(f'{reverse('signup')}?fr=sp')
 
 
-class ActiveUsersUpdateView(SupervisorMixin, UpdateView):
+class ActiveUsersUpdateView(AdminMixin, UpdateView):
     model = CustomUser
     fields = ['email', 'first_name', 'last_name', 'rank', 'role']
     template_name = 'admin/user_update.html'
@@ -968,7 +964,7 @@ class CommanderApproveCollectionView(AdminMixin, UpdateView):
         return super().form_valid(form)
     
     def get_queryset(self):
-        return self.model.objects.prefetch_related('da_request').all()
+        return self.model.objects.select_related('item').all()
     
 
     # def post(self, request, *args, **kwargs):
@@ -1324,12 +1320,12 @@ class LocationDeleteView(SupervisorPersonnelMixin, DeleteView):
 
 class CheckoutPageView(PersonnelMixin, ListView):
     model = StockCollectionRequest
-    template_name = 'inventory/checkout_page.html'
+    template_name = 'inventory/checkout/checkout_list.html'
     context_object_name = 'collection_requests'
     paginate_by = 10  # Optional: Use pagination
 
     def get_queryset(self):
-        queryset = StockCollectionRequest.objects.filter(status=StateChoices.ISSUED).order_by('created_at')  # Filter by approved status
+        queryset = StockCollectionRequest.objects.filter(status=StateChoices.ISSUED).order_by('-created_at')  # Filter by approved status
         search_query = self.request.GET.get('q')
 
 
@@ -1414,17 +1410,19 @@ class SelectStockPage(PersonnelMixin, View):
         
         # Create a dictionary from DA requests for O(1) lookups
         da_req_val_dict = {
-            str(id): qty for id, qty in stock_req.da_request.filter(id__in=da_req_items.keys()).values_list('id', 'approved_quantity')
+            str(_id): [qty, _type] for _id, qty, _type in stock_req.da_request.select_related('item').filter(id__in=da_req_items.keys()).values_list('id', 'approved_quantity', 'item__item_type')
         }
         print(da_req_val_dict, da_req_items)
         for k, v in da_req_items.items():
-            if len(v) > da_req_val_dict[k]:
-                messages.error(
-                    request,
-                    f'Cannot collect more than issued quantity for request #{k}'
-                )
+            quantity_exceeded = (
+                len(v) > da_req_val_dict[k][0] if da_req_val_dict[k][1] == InventoryItem.STOCKABLE
+                else v[0] > da_req_val_dict[k][0]
+            )
+            
+            if quantity_exceeded:
+                messages.error(request, f'Cannot collect more than issued quantity for request #{k}')
                 return HttpResponseRedirect(request.path + redirect_params)
-        
+                
         cache.set(f'req_coll_{kwargs.get("pk")}', {
             'collector': collector,
             'coll_type': coll_type,
@@ -1441,7 +1439,6 @@ class AddCollectorView(PersonnelMixin, CreateView):
     
     def get_success_url(self):
         return reverse('preview', kwargs={'pk': self.request.GET.get('from-id')})
-
 
 
 class CheckoutConfirmationView(PersonnelMixin, TemplateView):
@@ -1494,16 +1491,8 @@ class CheckoutConfirmationView(PersonnelMixin, TemplateView):
                 # Only save if we made changes
                 if collector:
                     collection_request.save(update_fields=['_user_collector', '_collector_collector'])
-            
-            # Fetch all DA requests in one query with prefetched related data
-            da_requests = collection_request.da_request.all().select_related('item')
-            
-            collection_request.collect()
-            for req in da_requests:
-                req.collect(da_req_items.get(str(req.pk), []))
-            
-            collection_request.status = StateChoices.COLLECTED
-            da_requests.update(status=StateChoices.COLLECTED)
+                    
+            da_requests =  collection_request.collect_request(da_req_items)
             cache.delete(f'req_coll_{collection_id}')
         
         # Pre-compute requested items data for audit log to avoid N+1 query issues
@@ -2096,6 +2085,7 @@ class SelectRequestReturnView(PersonnelMixin, ListView):
     context_object_name = 'requests'
     
     def get(self, request, **kwargs):
+        print(self.request.user.get_role_display())
         _id = request.GET.get('id')
         if _id:
             try:
@@ -2134,20 +2124,31 @@ class PerformReturnView(PersonnelMixin, UpdateView):
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['all_items'] = self.object.stocks.all()
-        # print(context['all_items'], 'here', self.object.stocks.all())
-        context['selected_items'] = []
+        context['all_items'] = self.object.stocks.all() or self.object.consumables
+        context['non_stockable'] = self.object.item.item_type == InventoryItem.NON_STOCKABLE
         return context
-    
+
+   
+        
     def form_valid(self, form):
         print(self.request.POST)
-        rm_stocks = self.request.POST.getlist('stocks')
-        if rm_stocks:
-            obj = form.save(commit=False)
-            obj.return_stocks(rm_stocks) # saves what is necessary for this operation
-            messages.success(self.request, f'You have successfully removed { ' | '.join(str(item) for item in obj.stocks.all())}')
+        obj = form.save(commit=False)
+        if obj.item.item_type == InventoryItem.STOCKABLE:
+            rm_stocks = self.request.POST.getlist('stocks')
+            if rm_stocks:
+                obj.return_stocks(rm_stocks)  # saves what is necessary for this operation
+                messages.success(self.request,
+                                 f'You have successfully removed {' | '.join(str(item) for item in obj.stocks.all())}')
+            else:
+                messages.error(self.request, f'Select at least one item to return')
         else:
-            messages.error(self.request, f'Select at least one item to return')
+            qty = self.request.POST.get('quantity')
+            if qty:
+                obj.return_consumable(qty)  # saves what is necessary for this operation
+                messages.success(self.request,
+                                 f'You have successfully removed {qty} from collection')
+            else:
+                messages.error(self.request, f'Select at least one item to return')
         return self.get(self.request, *self.args, **self.kwargs)
         
     def get_success_url(self):
@@ -2175,6 +2176,7 @@ from django.views.decorators.csrf import csrf_exempt
 @require_POST
 @csrf_exempt  # For simplicity, but consider using proper CSRF protection
 def search_items(request):
+    print('here')
     try:
         # Parse JSON body
         data = json.loads(request.body)

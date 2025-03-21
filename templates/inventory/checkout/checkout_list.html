@@ -38,7 +38,7 @@
                 <tr>
                     <td>{{ request.id }}</td>
                     <td> {{ request.user.get_rank_display }} {{ request.user.first_name }} {{ request.user.last_name }}</td>
-                    <td>{{ request.request_date }}</td>
+                    <td>{{ request.created_at }}</td>
                     <td>{{ request.get_status_display }}</td>
                     <td>
                         <!-- Button to Checkout Confirmation -->

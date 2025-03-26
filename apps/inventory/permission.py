@@ -1,7 +1,7 @@
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import HttpResponseForbidden
 from django.contrib.auth.mixins import UserPassesTestMixin
-
+from django.contrib.auth.views import redirect_to_login
 from utils.choices import RoleChoices
 
 
@@ -10,6 +10,8 @@ class ECOAdminMixin(LoginRequiredMixin, UserPassesTestMixin):
         return self.request.user.role in (RoleChoices.ECO, RoleChoices.COMMANDER, RoleChoices.CO)
     
     def handle_no_permission(self):
+        if not self.request.user.is_authenticated:
+            return redirect_to_login(self.request.get_full_path())
         # Return a 403 Forbidden response if the permission check fails
         return HttpResponseForbidden("You do not have permission to perform this action.")
 
@@ -23,6 +25,8 @@ class AdminMixin(LoginRequiredMixin, UserPassesTestMixin):
         return self.request.user.role == RoleChoices.CO or self.request.user.role == RoleChoices.COMMANDER
 
     def handle_no_permission(self):
+        if not self.request.user.is_authenticated:
+            return redirect_to_login(self.request.get_full_path())
         # Return a 403 Forbidden response if the permission check fails
         return HttpResponseForbidden("You do not have permission to perform this action.")
     
@@ -38,6 +42,8 @@ class StaffMixin(LoginRequiredMixin, UserPassesTestMixin):
         return self.request.user.role == RoleChoices.CO or self.request.user.role == RoleChoices.INVENTORY_MANAGER or self.request.user.role == RoleChoices.COMMANDER  or self.request.user.role == RoleChoices.ECO
 
     def handle_no_permission(self):
+        if not self.request.user.is_authenticated:
+            return redirect_to_login(self.request.get_full_path())
         # Return a 403 Forbidden response if the permission check fails
         return HttpResponseForbidden("You do not have permission to perform this action.")
     
@@ -52,6 +58,8 @@ class SupervisorMixin(LoginRequiredMixin, UserPassesTestMixin):
         return self.request.user.role == RoleChoices.CO
     
     def handle_no_permission(self):
+        if not self.request.user.is_authenticated:
+            return redirect_to_login(self.request.get_full_path())
         # Return a 403 Forbidden response if the permission check fails
         return HttpResponseForbidden("You do not have permission to perform this action.")
 
@@ -66,6 +74,8 @@ class ECOMixin(LoginRequiredMixin, UserPassesTestMixin):
         return self.request.user.role == RoleChoices.ECO
 
     def handle_no_permission(self):
+        if not self.request.user.is_authenticated:
+            return redirect_to_login(self.request.get_full_path())
         # Return a 403 Forbidden response if the permission check fails
         return HttpResponseForbidden("You do not have permission to perform this action.")
     
@@ -80,6 +90,8 @@ class DAMixin(LoginRequiredMixin, UserPassesTestMixin):
         return self.request.user.role == RoleChoices.DA
 
     def handle_no_permission(self):
+        if not self.request.user.is_authenticated:
+            return redirect_to_login(self.request.get_full_path())
         # Return a 403 Forbidden response if the permission check fails
         return HttpResponseForbidden("You do not have permission to perform this action.")
     
@@ -94,6 +106,8 @@ class DAECOMixin(LoginRequiredMixin, UserPassesTestMixin):
         return self.request.user.role == RoleChoices.ECO or self.request.user.role == RoleChoices.DA
 
     def handle_no_permission(self):
+        if not self.request.user.is_authenticated:
+            return redirect_to_login(self.request.get_full_path())
         # Return a 403 Forbidden response if the permission check fails
         return HttpResponseForbidden("You do not have permission to perform this action.")
     
@@ -108,6 +122,8 @@ class SupervisorPersonnelMixin(LoginRequiredMixin, UserPassesTestMixin):
         return self.request.user.role == RoleChoices.CO or self.request.user.role == RoleChoices.INVENTORY_MANAGER
 
     def handle_no_permission(self):
+        if not self.request.user.is_authenticated:
+            return redirect_to_login(self.request.get_full_path())
         # Return a 403 Forbidden response if the permission check fails
         return HttpResponseForbidden("You do not have permission to perform this action.")
     
@@ -120,5 +136,7 @@ class PersonnelMixin(LoginRequiredMixin, UserPassesTestMixin):
         return self.request.user.role == RoleChoices.INVENTORY_MANAGER
 
     def handle_no_permission(self):
+        if not self.request.user.is_authenticated:
+            return redirect_to_login(self.request.get_full_path())
         # Return a 403 Forbidden response if the permission check fails
         return HttpResponseForbidden("You do not have permission to perform this action.")

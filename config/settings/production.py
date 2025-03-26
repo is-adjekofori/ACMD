@@ -1,4 +1,4 @@
-# myproject/settings/production.py
+
 import os
 from pathlib import Path
 

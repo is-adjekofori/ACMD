@@ -74,9 +74,12 @@
         </div>
 
         <!-- Buttons for Update and Delete -->
-        <div class="card-footer text-center">
+        <div class="card-footer d-flex w-100 justify-content-between align-items-center">
             {% if not object.collected and request.user.role in INVENTORY_ROLES %}
-                <a href="{% url 'update-stock' stock.item.id stock.id %}" class="btn btn-success">Update Stock</a>
+                <div class="d-flex gap-2">
+                    <a href="{% url 'delete-stock' stock.id %}" class="btn btn-outline-danger">Delete</a>
+                    <a href="{% url 'update-stock' stock.item.id stock.id %}" class="btn btn-outline-success">Update Stock</a>
+                </div>
             {% endif %}
             <a href="{% url 'product-detail' stock.item.id %}" class="btn btn-secondary">Back to Item</a>
         </div>

@@ -58,6 +58,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'config.middleware.logout_deleted_users.LogoutDeletedUsersMiddleware',
+    'config.middleware.session_timeout.SessionTimeoutMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -172,8 +173,8 @@ LOW_QUANTITY = 3
 
 
 # Celery settings
-CELERY_BROKER_URL = 'redis://localhost:6379/0'
-CELERY_RESULT_BACKEND = 'redis://localhost:6379/0'
+CELERY_BROKER_URL = f"{os.getenv("EXTERNAL_REDIS_URL", "redis://localhost:6379")}/0"
+CELERY_RESULT_BACKEND = f"{os.getenv("EXTERNAL_REDIS_URL", "redis://localhost:6379")}/0"
 CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'
@@ -192,6 +193,19 @@ CELERY_BEAT_SCHEDULE = {
 }
 
 # CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'
+
+
+# settings.py
+
+# Set session timeout duration in seconds (e.g., 30 minutes)
+SESSION_COOKIE_AGE = 10 * 60  # 30 minutes
+
+# Ensure the session expires on browser close if desired
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True  
+
+# Make sessions expire after a period of inactivity
+SESSION_SAVE_EVERY_REQUEST = False
+
 
 
 ENV = 'development' #os.getenv('ENV')

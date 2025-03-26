@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="px-5">
+
+    <h2 class="my-3">Return Order</h2>
+
+        <!-- Alert messages -->
+        {% if messages %}
+            <div class="mb-5">
+                {% for message in messages %}
+                    <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <!-- Mini Nav Tabs for Supervisor and Commander -->
+        <ul class="nav nav-tabs mb-3" id="expiring-tab" role="tablist">
+            <!-- If the user is a Commander, show Commander tab first -->
+
+            <li class="nav-item">
+                <a class="nav-link fs-5 {% if tab == 'eco' %}active{% endif %}"
+                   href="?tab=eco" role="tab">Pending Return</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link fs-5 {% if tab == 'commander' %}active{% endif %}"
+                   href="?tab=commander" role="tab">Approved Return</a>
+            </li>
+
+        </ul>
+
+
+    {% if pending_requests %}
+        <table class="table">
+            <thead>
+                <tr>
+                    <th class="text-center">ID</th>
+                    <th class="text-center">Requested By</th>
+                    <th class="text-center">Date Requested</th>
+                    <th class="text-center">Work Order</th>
+                    {% if tab == 'eco' %}
+                        <th class="text-center">Action</th>
+                    {% else %}
+                        <th class="text-center"></th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for req in pending_requests %}
+                <tr>
+                    <td class="text-center">{{ req.id }}</td>
+                    <td class="text-center">{{ req.user.get_rank_display }} {{ req.user.first_name }}</td>  <!-- Assumes get_full_name method in your user model -->
+                    <td class="text-center">{{ req.created_at|date:"d M, Y H:i" }}</td>
+                    <td class="text-center">{{ req.work_order }}</td>
+                    {% if tab == 'eco' %}
+                        <td class="text-center"><a href="{% url 'approve_request' req.id %}" class="btn btn-success">Forward</a></td>
+                    {% else %}
+                        <td class="text-center"><a href="{% url 'view_request' req.id %}" class="btn btn-success">Detail</a></td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <!-- Pagination -->
+    {% else %}
+        <p>No pending requests at the moment.</p>
+    {% endif %}
+
+    {% if page_obj.has_other_pages %}
+    {% include 'pagination.html' %}
+{% endif %}
+
+</div>
+{% endblock %}

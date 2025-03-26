@@ -1,7 +1,7 @@
 from django import forms
 from django.forms import inlineformset_factory
 from django.core.exceptions import ValidationError
-from utils.choices import StateChoices
+from utils.choices import StateChoices, RoleChoices
 from .models import Category, InventoryItem, InventoryStock, StockCollectionRequest, \
     WorkOrder, StockReturnVoucher, Collector, DACollectionRequest, NonStockableItemTransaction
 from django.contrib.auth import get_user_model
@@ -133,8 +133,16 @@ class DACollectionRequestForm(forms.ModelForm):
         }
         
     def __init__(self, *args, **kwargs):
+        user_type = None
+        if 'user_type' in kwargs:
+            user_type = kwargs.pop('user_type')
         super().__init__(*args, **kwargs)
-        items = InventoryItem.objects.values('id', 'part_number', 'name')
+        if user_type:
+            items = InventoryItem.objects.filter(
+                item_type=InventoryItem.STOCKABLE if user_type != RoleChoices.DTO else InventoryItem.NON_STOCKABLE
+            ).values('id', 'part_number', 'name')
+        else:
+            items = InventoryItem.objects.values('id', 'part_number', 'name')
         choices = [(item['id'], f"{item['part_number']} - {item['name']}") for item in items]
         choices = [('', '-------')] + choices
         self.fields['item'].choices = choices

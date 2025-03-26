@@ -53,9 +53,10 @@
         <div class="card-body">
             <p><strong>Request ID:</strong> {{ collection_request.rid }}</p>
             <p><strong>Work Order:</strong> {{ collection_request.work_order }}</p>
-            <p><strong>Requested By:</strong> {{ collection_request.user.build_username }}</p>
+            <p><strong>Requested By:</strong> {{ collection_request.eco.build_username }}</p>
             <p><strong>Collected By:</strong> {{ collector }}</p>
-            <p><strong>Issued By:</strong> {{ issued_by }}</p>
+            <p><strong>Issued By:</strong> {{ collection_request.supervisor.build_username }}</p>
+            <p><strong>Checkout By:</strong> {{ checked_out_by }}</p>
             <p><strong>Status:</strong>
                 <span class="badge {% if collection_request.status == 'A' %}bg-success{% elif collection_request.status == 'R' %}bg-danger{% else %}bg-warning text-dark{% endif %}">
                     {{ collection_request.get_status_display }}
@@ -71,6 +72,7 @@
 
         <div class="container mb-3 ">
                 <h2>Confirm Checkout</h2>
+
                 <p>Are you sure you want to check out stock collection request #{{ collection_request.id }}?</p>
 
                 <form method="POST" class="w-100 d-flex justify-content-between">

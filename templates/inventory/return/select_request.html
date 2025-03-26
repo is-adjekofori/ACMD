@@ -19,7 +19,7 @@
                 {% for req in requests %}
                     <tr>
                         <td>{{ req.id }}</td>
-                        <td>{{ req.user }} </td>
+                        <td>{{ req.eco }} </td>
                         <td>{{ req.created_at|date:"d M Y, H:i" }}</td>
                         {% if req.get_status_display.upper == 'REJECTED' %}
                             <td class="text-danger">{{ req.get_status_display.upper }}</td>

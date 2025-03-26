@@ -27,14 +27,14 @@
                     <div class="mb-4 w-100 d-flex gap-4">
                         <div class="w-50">
                             <h5>Demanded By</h5>
-                            <p class="text-muted">{{ request.user }}</p>
+                            <p class="text-muted">{{ collection_request.user }}</p>
                         </div>
 
                     </div>
                     <div class="mb-4 w-100 d-flex gap-4">
                         <div class="w-50">
                             <h5>Request Forwarded By</h5>
-                            <p class="text-muted">{{ request.eco }}</p>
+                            <p class="text-muted">{{ collection_request.eco }}</p>
                         </div>
 
                     </div>
@@ -42,13 +42,13 @@
                     <div class="mb-4 w-100 d-flex gap-4 ">
                         <div class="w-50">
                             <h5>Reason For Collection</h5>
-                            <textarea class="form-control" rows="4" disabled>{{ request.reason }}
+                            <textarea class="form-control" rows="4" disabled>{{ collection_request.reason }}
                             </textarea>
                         </div>
                         <div class="w-50">
                             <div class="mb-4">
-                            <h5>Work Order: <span class="text-muted">{{ request.work_order }}</span> </h5>
-                            <textarea class="form-control" rows="4" disabled>{{ request.work_order.description }}
+                            <h5>Work Order: <span class="text-muted">{{ collection_request.work_order }}</span> </h5>
+                            <textarea class="form-control" rows="4" disabled>{{ collection_request.work_order.description }}
                             </textarea>
 
                     </div>
@@ -57,14 +57,14 @@
 
                     <hr>
                     <div class="d-flex gap-3 justify-content-end">
-                            {% if request.created_at %}
-                                <p class="text-muted text-end small">Created: <span class="text-danger">{{ request.created_at|date:"F d, Y H:i A" }}</span></p>
+                            {% if collection_request.created_at %}
+                                <p class="text-muted text-end small">Created: <span class="text-danger">{{ collection_request.created_at|date:"F d, Y H:i A" }}</span></p>
                             {% endif %}
-                            {% if request.forwarded_at %}
-                                <p class="text-muted text-end small">Forwarded: <span class="text-primary">{{ request.forwarded_at|date:"F d, Y H:i A" }}</span></p>
+                            {% if collection_request.forwarded_at %}
+                                <p class="text-muted text-end small">Forwarded: <span class="text-primary">{{ collection_request.forwarded_at|date:"F d, Y H:i A" }}</span></p>
                             {% endif %}
-                            {% if request.approved_at %}
-                                <p class="text-muted text-end small">Approved: <span class="text-danger">{{ request.approved_at|date:"F d, Y H:i A" }}</span></p>
+                            {% if collection_request.approval_date %}
+                                <p class="text-muted text-end small">Approved: <span class="text-success ">{{ collection_request.approval_date|date:"F d, Y H:i A" }}</span></p>
                             {% endif %}
 
                         </div>
@@ -91,7 +91,7 @@
                             <th class="text-center">Status</th>
                         </tr>
                         </thead>
-                    {% for da_request in request.da_request.all %}
+                    {% for da_request in collection_request.da_request.all %}
                         <tbody>
                         <tr>
                             <td class="text-center">{{ da_request.item.part_number }}</td>
@@ -112,7 +112,9 @@
                 </div>
 
                 <!-- Add Item Button -->
+                {% if  request.user.role in ADMIN_ROLES%}
                 <a href="?rf=true" role="button" class="btn btn-danger mt-4" style="width: 100%;">Requisition Form</a>
+                {% endif%}
             </div>
         </div>
     </div>

@@ -110,7 +110,7 @@
                         <td class="text-center"></td> <!-- VOCAB SECT -->
                         <td class="text-center">{{ item.item.name }}</td> <!-- REFERENCE -->
                         <td class="text-center">{{ item.item.part_number }}</td> <!-- DESCRIPTION -->
-                        <td class="text-center"></td> <!-- D OF Q -->
+                        <td class="text-center">{{ item.item.unit_of_measurement }}</td> <!-- QTY ISSUED -->
                         <td class="text-center">{{ item.requested_quantity }}</td> <!-- QTY NOTIFIED -->
                         <td class="text-center">{{ item.approved_quantity }}</td> <!-- QTY ISSUED -->
                         <!-- Nested table inside -->
@@ -143,18 +143,17 @@
                 <ul class="h-100 list-unstyled d-flex flex-column gap-2 border-secondary justify-content-between">
                     <li class="d-flex align-items-center border-bottom border-dark ps-1 fw-bold">DEMANDED/RETURNED BY</li>
                     <li class="d-flex align-items-center border-bottom border-dark ps-1 gap-2"><strong>FLT/SECT/MQ:</strong>  ECO</li>
-                    <li class="d-flex align-items-center border-bottom border-dark ps-1 gap-2"><strong>INVENTORY/SVC NO:</strong></li>
-                    <li class="d-flex flex-column border-bottom border-dark ps-1 gap-2"><strong>NAME:</strong> {{collection_request.user.build_username.upper}}</li>
+                    <li class="d-flex align-items-center border-bottom border-dark ps-1 gap-2"><strong>INVENTORY/SVC NO:</strong> {{ collection_request.eco.service_no }}</li>
+                    <li class="d-flex flex-column border-bottom border-dark ps-1 gap-2"><strong>NAME:</strong> {{collection_request.eco.build_username.upper}}</li>
                     <li class="d-flex flex-column  ps-1 gap-2"><strong>SIGNATURE/DATE:</strong> 
                         <div class="w-100 d-flex flex-column align-items-end">
+                                <img class="object-fit-cover w-100" style="max-height: 5rem; max-width: 350px" src="{{ collection_request.eco.signature.url }}" alt="Commander Signature">
                             {% if collection_request.status == APPROVED %}
-                                <img class="object-fit-cover w-100" style="max-height: 5rem; max-width: 350px" src="{{ collection_request.user.signature.url }}" alt="Commander Signature">
                             {% endif %}
                         </div>
                     </li>
                 </ul>
             </div>
-            
             <div class="col-4">
                 <div class="p-3 rounded h-100 d-flex flex-column justify-content-between">
                     <label class="form-label fw-bold d-block mb-1">RECIEVED/ISSUED BY THE QUANTITIES SHOWN</label>
@@ -164,8 +163,8 @@
                                 <li class="d-flex flex-column border-bottom border-dark ps-1 gap-2"><strong>NAME:</strong> {{collection_request.supervisor.build_username.upper}}</li>
                                 <li class="d-flex flex-column  ps-1 gap-2"><strong>SIGNATURE/DATE:</strong> 
                                     <div class="w-100 d-flex flex-column align-items-end">
-                                        {% if collection_request.status == APPROVED %}
                                             <img class="object-fit-cover w-100" style="max-height: 5rem; max-width: 350px" src="{{ collection_request.supervisor.signature.url }}" alt="Commander Signature">
+                                        {% if collection_request.status == APPROVED %}
                                         {% endif %}
                                         <p class="w-100 border-dark fs-5 mb-0 fst-italic">{{ collection_request.approval_date|date:"Y-m-d" }}</p>
                                     </div>

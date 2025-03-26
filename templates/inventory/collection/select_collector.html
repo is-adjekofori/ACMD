@@ -43,7 +43,6 @@
           <th class="text-center align-middle" scope="col">ID</th>
           <th class="text-center align-middle" scope="col">Name</th>
           <th class="text-center align-middle" scope="col">Rank</th>
-          <th class="text-center align-middle" scope="col">Native User</th>
           <!--						<th class="text-center align-middle" scope="col">Service Number</th>-->
           <th scope="col"></th>
         </tr>
@@ -63,11 +62,7 @@
 
           <td class="text-center align-middle">{{ item.first_name }} {{ item.last_name }}</td>
           <td class="text-center align-middle">{{ item.rank }}</td>
-          {% if item.type == 'sys-user' %}
-          <td class="text-center align-middle text-danger">True</td>
-          {% else %}
-          <td class="text-center align-middle text-danger">False</td>
-          {% endif %}
+
           <!--                        <td class="text-center align-middle">{{ item.service_no}}</td>-->
 
           <td class="text-center align-middle">

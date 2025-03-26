@@ -5,10 +5,11 @@ from django.utils.translation import gettext_lazy as _
 class RoleChoices(models.TextChoices):
 	COMMANDER = 'COM', _('Commander')
 	CO = 'CO', _('CO 27MSW')
-	INVENTORY_MANAGER = 'IM', _('Inventory Manager')
+	INVENTORY_MANAGER = 'IM', _('Inventory Personnel')
 	ECO = 'ECO', _('ECO')
 	# TODO: Add an additional role for department users
-	DA = 'DA', _('Department Agent')
+	DA = 'DA', _('Department Head')
+	DTO = 'DTO', _('Depo Transport Officer')
 	
 	
 class RankChoices(models.TextChoices):
@@ -41,6 +42,7 @@ class StateChoices(models.TextChoices):
 	ISSUED = "ISD", "Issued"
 	COLLECTED = "COLL", "Collected"
 	RETURNED = 'RET',  'Returned'
+	INIT_RETRUN = 'INRET',  'Return Initialized'
 	FORWARDED = 'FOR', 'Forwarded'
 
 	

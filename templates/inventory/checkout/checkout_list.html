@@ -37,7 +37,7 @@
             {% for request in collection_requests %}
                 <tr>
                     <td>{{ request.id }}</td>
-                    <td> {{ request.user.get_rank_display }} {{ request.user.first_name }} {{ request.user.last_name }}</td>
+                    <td> {{ request.eco.get_rank_display }} {{ request.eco.first_name }} {{ request.eco.last_name }}</td>
                     <td>{{ request.created_at }}</td>
                     <td>{{ request.get_status_display }}</td>
                     <td>

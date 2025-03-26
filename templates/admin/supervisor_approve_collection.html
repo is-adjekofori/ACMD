@@ -83,6 +83,7 @@
                     <th class="text-center">Quantity Requested</th>
                     <th class="text-center">Stock Balance</th>
                     <th class="text-center">Approved Quantity</th>
+                    <th class="text-center">DOQ</th>
                 </tr>
             </thead>
             <tbody>
@@ -93,6 +94,7 @@
                         <td class="text-center">{{ item.requested_quantity }}</td>
                         <td class="text-center">{{ item.item.quantity }}</td>
                         <td class="text-center">{{ item.approved_quantity }}</td>
+                        <td class="text-center">{{ item.item.unit_of_measurement }}</td>
                     </tr>
                 {% endfor %}
             </tbody>

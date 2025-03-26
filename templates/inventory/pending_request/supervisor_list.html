@@ -22,16 +22,16 @@
             <!-- If the user is a Commander, show Commander tab first -->
 
             <li class="nav-item">
+                <a class="nav-link fs-5 {% if tab == 'supervisor' %}active{% endif %}"
+                   href="?tab=supervisor" role="tab">CO 27MSW</a>
+            </li>
+            <li class="nav-item">
                 <a class="nav-link fs-5 {% if tab == 'eco' %}active{% endif %}"
                    href="?tab=eco" role="tab">Track Pending ECO Requests</a>
             </li>
             <li class="nav-item">
                 <a class="nav-link fs-5 {% if tab == 'commander' %}active{% endif %}"
                    href="?tab=commander" role="tab">Track Pending Commander Requests</a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link fs-5 {% if tab == 'supervisor' %}active{% endif %}"
-                   href="?tab=supervisor" role="tab">Supervisor</a>
             </li>
             <li class="nav-item">
                 <a class="nav-link fs-5 {% if tab == 'issued' %}active{% endif %}"

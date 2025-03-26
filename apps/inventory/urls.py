@@ -124,7 +124,8 @@ urlpatterns = [
     path('work-order/form/<int:pk>/', WorkOrderRequisitionView.as_view(), name='work_order_form'),
     
     path('return/', StockReturnView.as_view(), name='return_page'),
-    path('return-create/', SelectRequestReturnView.as_view(), name='create_return_voucher'),
+    path('return-create/', SelectRequestReturnView.as_view(), name='select_return_request'),
+    path('return-create/<int:pk>/', SelectStockPage.as_view(), name='select_return_stock'),
     path('perform-return/<int:pk>/', PerformReturnView.as_view(), name='perform_return'),
     path('return-voucher/<int:pk>', StockReturnVoucherView.as_view(), name='return_request_voucher'),
     

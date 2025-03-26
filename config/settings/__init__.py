@@ -79,6 +79,7 @@ TEMPLATES = [
                 'apps.inventory.context_processors.staff_roles',
                 'apps.inventory.context_processors.check_profile',
                 'apps.inventory.context_processors.bad_stocks',
+                'apps.inventory.context_processors.theme',
             ],
         },
     },

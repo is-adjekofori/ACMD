@@ -110,17 +110,20 @@
                     <th class="text-center">Quantity Requested</th>
                     <th class="text-center">Stock Balance</th>
                     <th class="text-center">Approved Quantity</th>
+                    <th class="text-center">DOQ</th>
+
                 </tr>
             </thead>
             <tbody>
-                {% for item in request.da_request.all %}
+                {% for item in collection_request.da_request.all %}
                     <tr>
                         <td class="text-center">{{ item.item.name }}</td>
                         <td class="text-center">{{ item.item.part_number }}</td>
                         <td class="text-center">{{ item.requested_quantity }}</td>
                         <td class="text-center">{{ item.item.quantity }}</td>
                         <td class="text-center">{{ item.approved_quantity }}</td>
-                    </tr>
+                                            <td class="text-center">{{ item.item.unit_of_measurement }}</td>
+                        </tr>
                 {% endfor %}
             </tbody>
         </table>
@@ -133,7 +136,7 @@
                 <div class="rounded h-100">
                     <label class="form-label fw-bold">Reason(s) for request:</label>
                     <div class="w-100 d-flex align-items-center">
-                        <p class="mb-0">{{ request.reason }}</p>
+                        <p class="mb-0">{{ collection_request.reason }}</p>
                     </div>
                 </div>
             </div>
@@ -141,7 +144,7 @@
                 <div class="rounded h-100">
                     <label class="form-label fw-bold d-block mb-1">Demanded By:</label>
                     <div class="d-flex justify-content-center pb-1">
-                        <img class="object-fit-cover w-100" style="max-height: 5rem; max-width: 350px" src="{{ request.user.signature.url }}" alt="User Signature">
+                        <img class="object-fit-cover w-100" style="max-height: 5rem; max-width: 350px" src="{{ collection_request.user.signature.url }}" alt="User Signature">
                     </div>
                 </div>
             </div>
@@ -161,17 +164,17 @@
             <div class="p-3 rounded h-100 d-flex">
                 <label class="form-label fw-bold d-block mb-1 pe-2 text-nowrap">Authorized By:</label>
                 <div class="w-100 d-flex flex-column align-items-end">
-                    {% if request.status == APPROVED %}
-                        <img class="object-fit-cover w-100" style="max-height: 5rem; max-width: 350px" src="{{ request.commander.signature.url }}" alt="Commander Signature">
+                    {% if collection_request.commander%}
+                        <img class="object-fit-cover w-100" style="max-height: 5rem; max-width: 350px" src="{{ collection_request.commander.signature.url }}" alt="Commander Signature">
                     {% endif %}
-                    <p class="border-2 border-bottom w-100 border-dark fs-4 mb-0">{{ request.approval_date|date:"Y-m-d" }}</p>
+                    <p class="border-2 border-bottom w-100 border-dark fs-4 mb-0">{{ collection_request.approval_date|date:"Y-m-d" }}</p>
                     {% comment %} <hr class="bg-dark w-75 border-uniform">   {% endcomment %}
                 </div>
             </div>
         </div>
     </div>
         <!-- Print Button (Visible only if Approved) -->
-        {% if request.status == APPROVED %}
+        {% if collection_request.status == APPROVED %}
         <div class="text-end mb-3 mt-2 print-button w-100">
             <button class="btn btn-primary w-100 py-2" onclick="window.print();">Print</button>
         </div>

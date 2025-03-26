@@ -8,17 +8,9 @@
         <div class="col-md-6">
             <input type="text" name="search" class="form-control" placeholder="Search by item, user, status or stock" value="{{ request.GET.search }}">
         </div>
-        <div class="col-md-3">
-            <select name="sort" class="form-select">
-                <option value="request_date" {% if request.GET.sort == "request_date" %}selected{% endif %}>Sort by Request Date</option>
-                <option value="quantity" {% if request.GET.sort == "quantity" %}selected{% endif %}>Sort by Quantity</option>
-                <option value="item" {% if request.GET.sort == "item" %}selected{% endif %}>Sort by Item Name</option>
-                <option value="user" {% if request.GET.sort == "user" %}selected{% endif %}>Sort by Requested By</option>
-                <option value="stocks" {% if request.GET.sort == "stocks" %}selected{% endif %}>Sort by Stock Serial</option>
-            </select>
-        </div>
-        <div class="col-md-3">
-            <button type="submit" class="btn btn-success w-100">Search & Sort</button>
+
+        <div class="col-md-6">
+            <button type="submit" class="btn btn-outline-success w-100">Search & Sort</button>
         </div>
     </form>
 
@@ -38,7 +30,7 @@
                 {% for req in requests %}
                     <tr>
                         <td>{{ req.id }}</td>
-                        <td>{{ req.user }}</td>
+                        <td>{{ req.eco }}</td>
                         <td>{{ req.created_at|date:"d M Y, H:i" }}</td>
                         {% if req.get_status_display.upper == 'REJECTED' %}
                             <td class="text-danger">{{ req.get_status_display.upper }}</td>
@@ -46,10 +38,8 @@
                             <td class="text-success">{{ req.get_status_display.upper }}</td>
                         {% endif %}
                         <td>
-                            <a href="{% url 'view_request' req.id %}" class="btn btn-success">View Form</a>
-                            {% comment %} {% if req.collected and request.user.role in STAFF_ROLES %} {% endcomment %}
-                                <a href="{% url 'preview' req.id %}" class="btn btn-primary">View Voucher</a>
-                            {% comment %} {% endif %} {% endcomment %}
+                            <a href="{% url 'view_request' req.id %}" class="btn btn-outline-success">View Form</a>
+
                             {% if request.user.role in STAFF_ROLES %}
                                 <a href="{% url 'collection_request_detail' req.id %}" class="btn btn-primary btn-sm">Details</a>
                             {% endif %}

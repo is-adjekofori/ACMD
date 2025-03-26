@@ -51,8 +51,10 @@ class InventoryItem(models.Model):
 
     UNIT_CHOICES = [
         ('pcs', 'Pieces'),
-        ('litres', 'Litres'),
-        ('gallons', 'Gallons'),
+        ('ltr', 'Litres'), # ltr
+        ('each', 'Each'),
+        ('can', 'Can'),
+        ('pcks', 'Packs'),
         ('kg', 'Kilograms'),
         ('grams', 'Grams'),
     ]
@@ -75,57 +77,31 @@ class InventoryItem(models.Model):
         return self.quantity - self.reserved_quantity - getattr(self, 'stocks').filter(status=InventoryStock.BAD).filter(
             models.Q(expiry_date__gte=timezone.now().date()) | models.Q(expiry_date__isnull=True)
         ).count()
-    
-    def calculate_stock_quantity(self, qty=None):
-        """
-        Calculate the total stock quantity of this item.
-        This can be 'good' stocks, or whatever you need to count.
-        """
         
-        quantity = self.stocks.filter(status=InventoryStock.GOOD, collected=False).count()
-        stock_bal = self.stocks.filter(
-            status=InventoryStock.GOOD,
-            collected=False
-        ).count()
-        if quantity != self.quantity:
-            self.quantity = quantity
-            self.save(update_fields=['quantity'])
-            
-        if stock_bal != self.stock_bal:
-            self.stock_bal = stock_bal
-            self.save(update_fields=['stock_bal'])
-            
-        return quantity, stock_bal
-    
     def update_quantity(self, _quantity):
         if self.quantity + _quantity >= 0:
             self.quantity = self.quantity + _quantity
             self.save(update_fields=['quantity'])
 
     def reserve_stocks(self, size):
-        print(size, self.stock_bal, self.reserved_quantity)
         assert self.stock_bal >= size and size * -1 < self.reserved_quantity, 'Allocation inconsistent with available quantity'
         self.reserved_quantity += size
         self.save(update_fields=['reserved_quantity'])
-            
-            
+
+    def auto_select(self, size):
+        stock_ids = list(self.stocks.filter(
+            collected=False,
+            status=InventoryStock.GOOD
+        ).filter(
+            models.Q(expiry_date__gte=timezone.now().date()) | models.Q(expiry_date__isnull=True)
+        ).order_by(
+            'expiry_date',
+            'warranty'
+        ).values('id', 'serial_number')[:size])
+        return stock_ids
+        
+        
     def alloc_stockable_stocks(self, stock_ids, size):
-        # if auto:
-        #     assert size, 'Need size for automatic allocation'
-        #     stock_ids = list(self.stocks.filter(
-        #         collected=False,
-        #         status=InventoryStock.GOOD
-        #     ).filter(
-        #         models.Q(expiry_date__gte=timezone.now().date()) | models.Q(expiry_date__isnull=True)
-        #     ).order_by(
-        #         'expiry_date',
-        #         'warranty'
-        #     ).values_list('id', flat=True)[:size])
-        #     count = InventoryStock.objects.filter(id__in=stock_ids).update(collected=True)
-        #     self.quantity -= count
-        #     self.reserved_quantity -= count
-        #
-        # else:
         
         count = self.stocks.filter(collected=False, id__in=stock_ids).update(collected=True)
         assert count == len(stock_ids), 'Request inconsistent with data'
@@ -143,23 +119,6 @@ class InventoryItem(models.Model):
         #
         self.save(update_fields=['reserved_quantity', 'quantity'])
         return obj
-
-    def free_reserved_stocks(self, stock_ids):
-        stocks = getattr(self, 'stocks')
-        if stocks:
-            with transaction.atomic():
-                self.stock_bal += stocks.filter(id__in=stock_ids).update(reserved=False)
-                self.save(update_fields=['stock_bal'])
-                
-    def collect_stocks(self, select_stock):
-        stocks = getattr(self, 'stocks')
-        if stocks:
-            if isinstance(select_stock, list):
-                self.quantity -= stocks.filter(id__in=select_stock).update(collected=True)
-            else:
-                # trust -- select_stock can only be queryset directly from request
-                self.quantity -= select_stock.all().update(collected=True)
-            self.save(update_fields=['quantity'])
     
     def save(self, *args, **kwargs):
         # TODO: Don't trigger email when inventory is entered for the first time
@@ -315,7 +274,7 @@ class StockCollectionRequest(models.Model):
     collected_at = models.DateTimeField(null=True, blank=True)
     
     # OTHERS
-    status = models.CharField(max_length=4, choices=StateChoices, default=StateChoices.PENDING)
+    status = models.CharField(max_length=5, choices=StateChoices, default=StateChoices.PENDING)
     work_order = models.ForeignKey('WorkOrder', on_delete=models.PROTECT, related_name='collection_request', null=True, blank=True)
     reason = models.TextField()
     
@@ -387,15 +346,33 @@ class StockCollectionRequest(models.Model):
 
         self.save(update_fields=['eco', 'forwarded_at', 'status'])
         
-    def collect_request(self, da_req_items):
+    def collect_request(self, personnel, da_req_items):
+        self.personnel = personnel
         da_requests = self.da_request.all().select_related('item')
         for req in da_requests:
             req.collect(da_req_items.get(str(req.pk)))
         
         self.status = StateChoices.COLLECTED
         da_requests.update(status=StateChoices.COLLECTED)
+        self.save(update_fields=['status', 'personnel'])
+        self.notify_collect(da_requests)
+        # return da_requests
+    
+    def return_request(self, da_req_items):
+        self.status = StateChoices.INIT_RETRUN
+        da_requests = self.da_request.all().select_related('item')
+        returned_items = []
+        for req in da_requests:
+            if da_req_items.get(str(req.pk)):
+                returned_items.append(
+                    req.return_request(
+                        da_req_items.get(str(req.pk))
+                    )
+                )
+         
         self.save(update_fields=['status'])
-        return da_requests
+        self.notify_return(returned_items)
+        # return da_requests
     
     def approve_reject(self, request):
         self.status = StateChoices.REJECTED
@@ -452,6 +429,68 @@ class StockCollectionRequest(models.Model):
             from_email=settings.DEFAULT_FROM_EMAIL,  # Change this to your actual sender email
             recipient_list=[getattr(self.requested_by, 'email')]
         )
+        
+    def notify_collect(self, da_requests):
+        requested_items_data = [
+            {
+                'Designation': item.item.name,
+                'Collected quantity': item.collected_quantity
+            }
+            for item in da_requests
+        ]
+        
+        # Create audit log
+        collector_str = self.collector or  "Unknown"
+        role_display = self.personnel.get_role_display()
+        
+        AuditLog.objects.create(
+            user=self.personnel,
+            action=f'{role_display} CHECKOUT TO {collector_str}'.upper(),
+            item=f"Collection request #{self.pk}",
+            details=f"{role_display.upper()}: Check out Collection request to {collector_str.upper()} for item(s) {requested_items_data} approved by {self.commander}"
+        )
+        
+    def notify_return(self, returned_items):
+        # Email for ECO
+        # TODO: Add link to invalidate session token and delete request
+        
+        # Prepare item list string
+        items_list = ', '.join([f"{item['quantity']} {item['unit']} of {item['name']}" for item in returned_items])
+        
+        send_mail(
+            subject="You Returned an Item",
+            message=(
+                f"Dear {self.collection_request.eco},\n\n"
+                f"A new return order for '{items_list}' has been recorded with your signature.\n\n"
+                f"If you didn't approve this request follow the link below:\n"
+                # f"{ request.build_absolute_uri(reverse('request_detail', kwargs={'pk': self.pk}))}\n\n"
+                f"Best regards,\n"
+                f"Your Team"
+            ),
+            from_email=settings.DEFAULT_FROM_EMAIL,  # Change this to your actual sender email
+            recipient_list=[self.eco]
+        )
+        
+        send_mail(
+            subject="New Request Made",
+            message=(
+                f"Dear Team,\n\n"
+                f"A new return for '{items_list}' was made by {self.collection_request.eco}.\n\n"
+                f"For more details, please visit the following link:\n"
+                # f"{request.build_absolute_uri(reverse('', kwargs={'pk': self.pk}))}\n\n"
+                f"Best regards,\n"
+                f"Your Team"
+            ),
+            from_email=settings.DEFAULT_FROM_EMAIL,  # Change this to your actual sender email
+            recipient_list=[user.email for user in CustomUser.objects.filter(role=RoleChoices.CO)]
+        )
+        
+        AuditLog(
+                user=self.eco,
+                action='RETURN',
+                item=f'Stock Item Return #{ self.pk }',
+                details=f"Request to return '{items_list.upper()}' has been approved by {self.eco}"
+            )
         
     def save(self, *args, **kwargs):
         # if not self.pk:
@@ -522,8 +561,28 @@ class WorkOrder(models.Model):
     def get_active_order(cls):
         work_orders = cls.objects.filter(is_active=True).values('id', 'designation')
         return [('', '--------')] + [(work_order['id'], work_order['designation']) for work_order in work_orders]
-
-
+    
+    
+class ReturnOrder(models.Model):
+    class ReturnStatusChoice(models.TextChoices):
+        PENDING = StateChoices.PENDING
+        APPROVED = StateChoices.APPROVED
+        RETURNED = StateChoices.RETURNED
+        
+    collection_request = models.ForeignKey('DACollectionRequest', on_delete=models.CASCADE, related_name='return_order')
+    consumable_stock = models.ForeignKey('NonStockableItemTransaction', related_name='return_instance', null=True, blank=True, on_delete=models.PROTECT)
+    non_consumable_stocks = models.ManyToManyField('InventoryStock', related_name='return_instance')
+    created_at = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(max_length=10, choices=ReturnStatusChoice, default=ReturnStatusChoice.PENDING)
+    
+    def save(self, *args, **kwargs):
+        if not self.pk:
+            super().save(*args, **kwargs)
+            # self.notify_create()
+        else:
+            super().save(*args, **kwargs)
+            
+            
 class StockReturnVoucher(models.Model):
     stock_request = models.OneToOneField("StockCollectionRequest", on_delete=models.CASCADE, related_name="return_info")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -614,7 +673,7 @@ class DACollectionRequest(models.Model):
     
     @property
     def collected_quantity(self):
-        return self.stocks.count()
+        return self.stocks.count() or self.consumables.quantity_changed
     
     def decline(self, eco):
         self.status = self.StatusChoices.REJECTED
@@ -732,8 +791,27 @@ class DACollectionRequest(models.Model):
         if self.item.item_type == InventoryItem.STOCKABLE:
             self.stocks.add(*self.item.alloc_stockable_stocks(stocks or [], self.approved_quantity))
         else:
-            self.consumables.add(self.item.alloc_non_stockable_stocks((stocks or [0])[0], self.approved_quantity))
+            self.consumables = self.item.alloc_non_stockable_stocks((stocks or [0])[0], self.approved_quantity)
+            self.save(update_fields=['consumables'])
             
+    def return_request(self, stock):
+        if self.item.item_type == InventoryItem.STOCKABLE:
+            return_order = ReturnOrder.objects.create(collection_request=self)
+            return_order.non_consumable_stocks.add(*stock)
+            qty = len(stock)
+        else:
+            ReturnOrder.objects.create(
+                collection_request=self,
+                consumable_stock=NonStockableItemTransaction.objects.create(inventory_item=self.item,
+                                                                            transaction_type=NonStockableItemTransaction.ADDITION,
+                                                                            quantity_changed=stock[0])
+            )
+            self.save(update_fields=['consumables'])
+            qty = stock[0]
+            
+            
+        return {'name': self.item.name, 'quantity':qty, 'unit':self.item.unit_of_measurement}
+        
             
             
     

@@ -20,13 +20,13 @@
                     <input type="text" name="q" class="form-control border border-success" placeholder="Search by ID" value="{{ request.GET.q }}">
                 </div>
                 <div class="col-md-4">
-                    <button type="submit" class="btn btn-success">Search</button>
+                    <button type="submit" class="btn btn-outline-primary">Search</button>
                 </div>
             </div>
         </form>
 
         <div class="w-25">
-            <a href="{% url 'create_return_voucher' %}" class="w-100 btn btn-outline-secondary">Return Order</a>
+            <a href="{% url 'select_return_request' %}" class="w-100 btn btn-outline-secondary">Return Order</a>
         </div>
 
     </div>

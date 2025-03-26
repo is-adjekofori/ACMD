@@ -12,13 +12,17 @@ def pending_user_count(request):
 
 
 def pending_requests_count(request):
-    count = StockCollectionRequest.objects.filter(status=StateChoices.PENDING, commander=None).count()
-    count2 = StockCollectionRequest.objects.filter(status=StateChoices.PENDING, commander__isnull=False, supervisor=None).count()
     count3 = 0
     checkout = StockCollectionRequest.objects.filter(status=StateChoices.ISSUED).count()
     if request.user.is_authenticated and request.user.role.lower() == RoleChoices.ECO:
         count3 = count = StockCollectionRequest.objects.filter(status=StateChoices.PENDING, user=request.user).count()
-    return {'commander_pending_requests_count': count, 'supervisor_pending_requests_count': count2, 'regular_pending_requests_count': count3, 'checkout': checkout}
+    return {
+        'commander_pending_requests_count': StockCollectionRequest.objects.filter(status=StateChoices.PENDING, commander=None).count(),
+        'supervisor_pending_requests_count': StockCollectionRequest.objects.filter(status=StateChoices.PENDING, commander__isnull=False, supervisor=None).count(),
+        'regular_pending_requests_count': count3,
+        'eco_pending_request': StockCollectionRequest.objects.filter(status=StateChoices.PENDING).count(),
+        'checkout': checkout
+    }
 
 
 def staff_roles(request):
@@ -55,7 +59,20 @@ def bad_stocks(request):
     bad_stocks_count = InventoryStock.objects.filter(status=InventoryStock.BAD, disposed=False).count()
     return {'bad_stock': bad_stocks_count}
 
-
+def theme(request):
+    """ Add general theme styles based on role to the app"""
+    config = {'fg_color_theme': 'success'}
+    if hasattr(request.user, 'role'):
+        if request.user.role == RoleChoices.ECO:
+            config['fg_color_theme'] = "custom-blue"
+        elif request.user.role == RoleChoices.CO:
+            config['fg_color_theme'] = "success"
+        elif request.user.role == RoleChoices.INVENTORY_MANAGER:
+            config['fg_color_theme'] = "success"
+        elif request.user.role == RoleChoices.DA:
+            config['fg_color_theme'] = "secondary"
+        
+    return config
 
 def check_profile(request):
     profile_complete = False

@@ -14,7 +14,7 @@
 <div class="container-fluid mt-5">
     <!-- Header Section -->
     <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-        <h1 class="h2">Welcome, {{ user.first_name }}!</h1>
+        <h1 class="h2">Welcome, {{ user.get_role_display }}!</h1>
         <div class="btn-toolbar mb-2 mb-md-0">
             <div class="btn-group me-2">
                 {% comment %} <a href="{% url 'profile_settings' %}" class="btn btn-sm btn-outline-secondary">Profile Settings</a> {% endcomment %}
@@ -48,7 +48,11 @@
                 <div class="card-body text-center">
                     <h5 class="card-title">Pending Collection Requests</h5>
                     <p class="card-text display-4">{{ pending_requests_count }}</p>
-                    <a href="{% url 'pending_requests' %}" class="btn btn-success">View Requests</a>
+                    {% if request.user.role == DA %}
+                    <a href="{% url 'da_request_list' %}" class="btn btn-warning text-white">View Requests</a>
+                    {% else %}
+                    <a href="{% url 'pending_requests' %}" class="btn btn-warning text-white">View Requests</a>
+                    {% endif %}
                 </div>
             </div>
         </div>

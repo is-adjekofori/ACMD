@@ -51,7 +51,7 @@ class InventoryStockForm(forms.ModelForm):
     )
     class Meta:
         model = InventoryStock
-        fields = ['item', 'serial_number', 'shelf_location', 'expiry_date', 'warranty', 'purchase_date']
+        fields = ['item', 'serial_number', 'shelf_location', 'expiry_date', 'warranty', 'purchase_date', 'status']
         labels = {
             'warranty': 'Warranty (in months)',  # Adjust the label here
         }

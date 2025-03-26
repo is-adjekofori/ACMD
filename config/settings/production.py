@@ -1,7 +1,9 @@
 # myproject/settings/production.py
-
+import os
+from pathlib import Path
 
 DEBUG = False
+BASE_DIR = Path(__file__).resolve(strict=True).parent.parent.parent
 
 DATABASES = {
     'default': {

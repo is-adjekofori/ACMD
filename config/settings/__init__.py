@@ -58,6 +58,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'config.middleware.logout_deleted_users.LogoutDeletedUsersMiddleware',
+    'config.middleware.session_timeout.SessionTimeoutMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -191,6 +192,19 @@ CELERY_BEAT_SCHEDULE = {
 }
 
 # CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'
+
+
+# settings.py
+
+# Set session timeout duration in seconds (e.g., 30 minutes)
+SESSION_COOKIE_AGE = 10 * 60  # 30 minutes
+
+# Ensure the session expires on browser close if desired
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True  
+
+# Make sessions expire after a period of inactivity
+SESSION_SAVE_EVERY_REQUEST = False
+
 
 
 ENV = 'development' #os.getenv('ENV')

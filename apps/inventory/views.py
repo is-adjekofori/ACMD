@@ -610,7 +610,7 @@ class  InventoryItemCreateOrUpdate(SupervisorPersonnelMixin, View):
         return render(request, self.template_name, {'form': form})
 
 
-class NonStockableItemTransactionCreateOrUpdateView(View):
+class NonStockableItemTransactionCreateOrUpdateView(SupervisorPersonnelMixin, View):
     model = NonStockableItemTransaction
     form_class = NonStockableTransactionForm
     success_url = reverse_lazy('inventory')
@@ -786,7 +786,7 @@ class InventoryStockCreateOrUpdateView(SupervisorPersonnelMixin, View):
         return render(request, self.template_name, {'form': form, 'product_id':id})
 
 
-class InventoryStockDetailView(DetailView, LoginRequiredMixin):
+class InventoryStockDetailView(LoginRequiredMixin, DetailView):
     model = InventoryStock
     template_name = 'inventory/stock_detail.html'
     context_object_name = 'stock'

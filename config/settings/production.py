@@ -1,9 +1,14 @@
-
+from . import *
 import os
 from pathlib import Path
+from dotenv import load_dotenv
+
+
 
 DEBUG = False
 BASE_DIR = Path(__file__).resolve(strict=True).parent.parent.parent
+# Load the .env file from BASE_DIR
+load_dotenv(BASE_DIR / '.env')
 
 DATABASES = {
     'default': {
@@ -20,7 +25,7 @@ DATABASES = {
 CACHES = {
     "default": {
         "BACKEND": "django_redis.cache.RedisCache",
-        "LOCATION": f"{os.getenv("EXTERNAL_REDIS_URL")}/1",
+        "LOCATION": f"{os.getenv('EXTERNAL_REDIS_URL')}/1",
         "OPTIONS": {
             "CLIENT_CLASS": "django_redis.client.DefaultClient",
         }
@@ -49,8 +54,8 @@ from decouple import config
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 465
-EMAIL_HOST_USER = config('EMAIL_HOST_USER')  # Store your email in a .env file
-EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD')  # Use the app password here
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER')  # Store your email in a .env file
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD')  # Use the app password here
 DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
 EMAIL_USE_TLS = False
 EMAIL_USE_SSL = True

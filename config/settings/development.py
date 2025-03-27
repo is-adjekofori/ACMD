@@ -1,6 +1,10 @@
 from . import BASE_DIR
 import os
 DEBUG = True
+from dotenv import load_dotenv
+
+# Load the .env file from BASE_DIR
+load_dotenv(BASE_DIR / '.env')
 
 DATABASES = {
     'default': {
@@ -12,7 +16,7 @@ DATABASES = {
 CACHES = {
     "default": {
         "BACKEND": "django_redis.cache.RedisCache",
-        "LOCATION": f"{os.getenv("EXTERNAL_REDIS_URL", "redis://127.0.0.1:6379")}/1",
+        "LOCATION": f"{os.getenv('EXTERNAL_REDIS_URL', 'redis://127.0.0.1:6379')}/1",
         "OPTIONS": {
             "CLIENT_CLASS": "django_redis.client.DefaultClient",
         }

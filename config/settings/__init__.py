@@ -12,10 +12,19 @@ https://docs.djangoproject.com/en/4.1/ref/settings/
 
 from pathlib import Path
 import os
+import os
+from dotenv import load_dotenv
 
-# Build paths inside the project like this: BASE_DIR / 'subdir'.
 
+from pathlib import Path
+from dotenv import load_dotenv
+
+# Define the base directory (three levels up from this file)
 BASE_DIR = Path(__file__).resolve(strict=True).parent.parent.parent
+
+# Load the .env file from BASE_DIR
+load_dotenv(BASE_DIR / '.env')
+
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/4.1/howto/deployment/checklist/
@@ -173,8 +182,8 @@ LOW_QUANTITY = 3
 
 
 # Celery settings
-CELERY_BROKER_URL = f"{os.getenv("BROKER_URL", "redis://localhost:6379/0")}"
-CELERY_RESULT_BACKEND = f"{os.getenv("BROKER_URL", "redis://localhost:6379/0")}"
+CELERY_BROKER_URL = f"{os.getenv('BROKER_URL', 'redis://localhost:6379/0')}"
+CELERY_RESULT_BACKEND = f"{os.getenv('BROKER_URL', 'redis://localhost:6379/0')}"
 CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'

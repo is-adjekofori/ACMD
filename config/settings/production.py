@@ -20,7 +20,7 @@ DATABASES = {
 CACHES = {
     "default": {
         "BACKEND": "django_redis.cache.RedisCache",
-        "LOCATION": f"{os.getenv("EXTERNAL_REDIS_URL")}/1",
+        "LOCATION": f"{os.getenv('EXTERNAL_REDIS_URL')}/1",
         "OPTIONS": {
             "CLIENT_CLASS": "django_redis.client.DefaultClient",
         }

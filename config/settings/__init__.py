@@ -172,8 +172,8 @@ LOW_QUANTITY = 3
 
 
 # Celery settings
-CELERY_BROKER_URL = f"{os.getenv("EXTERNAL_REDIS_URL", "redis://localhost:6379")}/0"
-CELERY_RESULT_BACKEND = f"{os.getenv("EXTERNAL_REDIS_URL", "redis://localhost:6379")}/0"
+CELERY_BROKER_URL = f"{os.getenv("BROKER_URL", "redis://localhost:6379/0")}"
+CELERY_RESULT_BACKEND = f"{os.getenv("BROKER_URL", "redis://localhost:6379/0")}"
 CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'

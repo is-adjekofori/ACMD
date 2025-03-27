@@ -690,7 +690,7 @@ class NonStockableItemTransactionCreateOrUpdateView(SupervisorPersonnelMixin, Vi
                 elif action == 'UPDATE':
                     product.quantity -= original_data.get("quantity_changed", 0)
                     product.quantity += obj.quantity_changed
-                    changes = f"Updated {obj.quantity_changed} from {original_data.get("quantity_changed", 0)} {product.unit_of_measurement} from {product.name}."
+                    changes = f"Updated {obj.quantity_changed} from {original_data.get('quantity_changed', 0)} {product.unit_of_measurement} from {product.name}."
 
                 product.save()
                 obj.user = request.user

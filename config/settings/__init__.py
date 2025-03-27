@@ -186,12 +186,12 @@ from datetime import timedelta
 CELERY_BEAT_SCHEDULE = {
     'update-expired-stocks-every-day': {
         'task': 'apps.inventory.tasks.update_expired_stocks',
-        # 'schedule': timedelta(minutes=2)
-        'schedule': crontab(hour=0, minute=0),  # Runs daily at midnight
+        'schedule': timedelta(minutes=2)
+        # 'schedule': crontab(hour=0, minute=0),  # Runs daily at midnight
     },
 }
 
-# CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'
+CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'
 
 
 # settings.py

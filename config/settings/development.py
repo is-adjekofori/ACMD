@@ -1,6 +1,10 @@
 from . import BASE_DIR
 import os
 DEBUG = True
+from dotenv import load_dotenv
+
+# Load the .env file from BASE_DIR
+load_dotenv(BASE_DIR / '.env')
 
 DATABASES = {
     'default': {

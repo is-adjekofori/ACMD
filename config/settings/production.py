@@ -1,9 +1,14 @@
 
 import os
 from pathlib import Path
+from dotenv import load_dotenv
+
+
 
 DEBUG = False
 BASE_DIR = Path(__file__).resolve(strict=True).parent.parent.parent
+# Load the .env file from BASE_DIR
+load_dotenv(BASE_DIR / '.env')
 
 DATABASES = {
     'default': {

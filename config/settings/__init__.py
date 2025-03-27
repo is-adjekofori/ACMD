@@ -21,7 +21,7 @@ BASE_DIR = Path(__file__).resolve(strict=True).parent.parent.parent
 # See https://docs.djangoproject.com/en/4.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-w07&5gwrdk==i^43uy8szu2ftmy_-izw!_-((jd!p-e5l)whj6'
+SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-w07&5gwrdk==i^43uy8szu2ftmy_-izw!_-((jd!p-e5l)whj6')
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
@@ -173,8 +173,8 @@ LOW_QUANTITY = 3
 
 
 # Celery settings
-CELERY_BROKER_URL = f"{os.getenv("EXTERNAL_REDIS_URL", "redis://localhost:6379")}/0"
-CELERY_RESULT_BACKEND = f"{os.getenv("EXTERNAL_REDIS_URL", "redis://localhost:6379")}/0"
+CELERY_BROKER_URL = f"{os.getenv("BROKER_URL", "redis://localhost:6379/0")}"
+CELERY_RESULT_BACKEND = f"{os.getenv("BROKER_URL", "redis://localhost:6379/0")}"
 CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'
@@ -187,12 +187,12 @@ from datetime import timedelta
 CELERY_BEAT_SCHEDULE = {
     'update-expired-stocks-every-day': {
         'task': 'apps.inventory.tasks.update_expired_stocks',
-        # 'schedule': timedelta(minutes=2)
-        'schedule': crontab(hour=0, minute=0),  # Runs daily at midnight
+        'schedule': timedelta(minutes=2)
+        # 'schedule': crontab(hour=0, minute=0),  # Runs daily at midnight
     },
 }
 
-# CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'
+CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'
 
 
 # settings.py
@@ -208,7 +208,7 @@ SESSION_SAVE_EVERY_REQUEST = False
 
 
 
-ENV = 'development' #os.getenv('ENV')
+ENV = os.getenv('ENV')
 
 if ENV == 'development':
     print('In development mode')

@@ -16,6 +16,18 @@ DATABASES = {
     }
 }
 
+
+CACHES = {
+    "default": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": f"{os.getenv("EXTERNAL_REDIS_URL")}/1",
+        "OPTIONS": {
+            "CLIENT_CLASS": "django_redis.client.DefaultClient",
+        }
+    }
+}
+
+
 ALLOWED_HOSTS = ['senpai06.pythonanywhere.com']
 
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')

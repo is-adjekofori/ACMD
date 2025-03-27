@@ -39,10 +39,10 @@ from .views import (
     CollectionPreviewView,
     BadStockListView,
     RemoveBadStocksView, CollectorPageView, WorkOrderListView, WorkOrderCreateView,
-    WorkOrderDetailView, StockReturnView, StockReturnVoucherView, AddCollectorView,
+    WorkOrderDetailView, StockReturnView, AddCollectorView,
     DACollectionRequestCreateView, DARequestListView, DARequestDetailView, DAApproveRequestView, DADeclineRequestView,
     ActiveRequestEditView, RequestDetailView, PendingRequestListView, WorkOrderRequisitionView, SelectRequestReturnView,
-    PerformReturnView, search_items, SelectStockPage
+    PerformReturnView, search_items, SelectStockPage, ReturnRequestList, ReturnRequestDetail
 )
 from . import views
 from django.contrib.auth import views as auth_views
@@ -81,7 +81,7 @@ urlpatterns = [
     
     path('pending-requests/', PendingRequestListView.as_view(), name='pending_requests'),
     path('pending-requests/approve/<int:pk>/', ActiveRequestEditView.as_view(), name='approve_request'),
-    path('pending-requests/approve/<int:request_id>/', ApproveCollectionView.as_view(), name='approve_request'),
+    # path('pending-requests/approve/<int:request_id>/', ApproveCollectionView.as_view(), name='approve_request'),
     path('pending-requests/approve-action/<int:request_id>/', ApproveCollectionActionView.as_view(), name='approve_request_action'),
     path('pending-requests/forwarded/', CommanderPendingCollectionRequestsView.as_view(), name='pending_requests_commander'),
     path('pending-requests/request/<int:pk>/', ActiveRequestEditView.as_view(), name='eco_pending_requests_approve'),
@@ -128,8 +128,9 @@ urlpatterns = [
     path('return/', StockReturnView.as_view(), name='return_page'),
     path('return-create/', SelectRequestReturnView.as_view(), name='select_return_request'),
     path('return-create/<int:pk>/', SelectStockPage.as_view(), name='select_return_stock'),
-    path('perform-return/<int:pk>/', PerformReturnView.as_view(), name='perform_return'),
-    path('return-voucher/<int:pk>', StockReturnVoucherView.as_view(), name='return_request_voucher'),
+    path('return-request/', ReturnRequestList.as_view(), name='return_request'),
+    path('return-request/<int:pk>', ReturnRequestDetail.as_view(), name='return_request_detail'),
+    # path('return-voucher/<int:pk>', StockReturnVoucherView.as_view(), name='return_request_voucher'),
     
     
     path('search-item', search_items, name='search_items'),

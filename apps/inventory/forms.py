@@ -3,7 +3,7 @@ from django.forms import inlineformset_factory
 from django.core.exceptions import ValidationError
 from utils.choices import StateChoices, RoleChoices
 from .models import Category, InventoryItem, InventoryStock, StockCollectionRequest, \
-    WorkOrder, StockReturnVoucher, Collector, DACollectionRequest, NonStockableItemTransaction
+    WorkOrder, Collector, DACollectionRequest, NonStockableItemTransaction
 from django.contrib.auth import get_user_model
 
 
@@ -268,23 +268,6 @@ class WorkOrderForm(forms.ModelForm):
         }
  
         
-class StockReturnVoucherForm(forms.ModelForm):
-    class Meta:
-        model = StockReturnVoucher
-        fields = ['stock_request', 'return_from', 'description', 'remarks']
-        widgets = {
-            'stock_request': forms.Select(attrs={'class': 'form-control'}),
-            'return_from': forms.Select(attrs={'class': 'form-control'}),
-            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
-            'remarks': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
-        }
-    
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields['return_from'].choices = [("", "Select a user")] + list(self.fields['return_from'].choices)
-        self.fields['stock_request'].queryset = StockCollectionRequest.objects.filter(status=StateChoices.COLLECTED)
-
-
 class CollectorForm(forms.ModelForm):
     class Meta:
         model = Collector

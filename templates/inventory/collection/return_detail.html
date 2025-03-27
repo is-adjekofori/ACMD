@@ -60,7 +60,7 @@
             <p><strong>Request Date:</strong> {{ collection_request.created_at|date:"Y-m-d H:i" }}</p>
             <p>
                 <strong>Collection Status:</strong> 
-                {% if collection_request.status == COLLECTED %}
+                {% if collection_request.status == COLLECTED or collection_request.status == INIT_RETURN %}
                 <span class="text-success">Collected on {{ collection_request.collected_at|date:"Y-m-d H:i" }}</span>
                 {% else %}
                 <span class="text-danger">Not Yet Collected</span>

@@ -23,3 +23,5 @@ CACHES = {
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 
 ALLOWED_HOSTS = []
+
+SESSION_COOKIE_AGE = 10 * 600  # 30 minutes

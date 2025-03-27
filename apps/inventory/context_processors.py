@@ -52,6 +52,7 @@ def status(request):
     "COLLECTED": StateChoices.COLLECTED,
     "RETURNED": StateChoices.RETURNED,
     "FORWARDED": StateChoices.FORWARDED,
+    "INIT_RETURN": StateChoices.INIT_RETRUN,
 }
 
 

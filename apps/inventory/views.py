@@ -6,10 +6,10 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from .forms import InventoryItemForm, InventoryStockForm, \
     StockCollectionRequestForm, \
-    ProfileImageForm, WorkOrderForm, StockReturnVoucherForm, CollectorForm, DACollectionRequestForm, \
+    ProfileImageForm, WorkOrderForm, CollectorForm, DACollectionRequestForm, \
     DACollectionRequestFormSet, NonStockableTransactionForm
 from .models import InventoryItem, Category, InventoryStock, StockCollectionRequest, AuditLog, \
-    ShelfLocation, WorkOrder, StockReturnVoucher, Collector, DACollectionRequest, NonStockableItemTransaction, \
+    ShelfLocation, WorkOrder, Collector, DACollectionRequest, NonStockableItemTransaction, \
     ReturnOrder
 from config.settings import LOW_QUANTITY
 from .permission import SupervisorMixin, SupervisorPersonnelMixin, PersonnelMixin, StaffMixin, AdminMixin, DAECOMixin, \
@@ -83,6 +83,10 @@ class AdminDashBoard(StaffMixin, View):
         stock_requests = StockCollectionRequest.objects.filter(
             created_at__date__range=[start_of_month, end_of_month]  # Filter by date range for the current month
         )
+        
+        request_for_return_count = StockCollectionRequest.objects.filter(
+            status=StateChoices.INIT_RETRUN
+        ).count()
         aggregated_stock_requests = (
             stock_requests
             .values('created_at__date')
@@ -207,6 +211,7 @@ class AdminDashBoard(StaffMixin, View):
             'items_data': items_data,
             'expiring_stock': expiring_stock,
             'expiring_warranty': expiring_warranty,
+            'request_for_return_count': request_for_return_count
             }
 
         return render(request, 'admin/admin_dashboard.html', context)
@@ -1371,7 +1376,12 @@ class CollectorPageView(PersonnelMixin, ListView):
         return context
 
 
-class SelectStockPage(ECOMixin, PersonnelMixin, View):
+class SelectStockPage(LoginRequiredMixin, UserPassesTestMixin, View):
+    
+    def test_func(self):
+        return self.request.user.role in (RoleChoices.INVENTORY_MANAGER, RoleChoices.ECO)
+
+    
     def get(self, request, **kwargs):
         context = {
             'collection_request': StockCollectionRequest.objects.get(pk=kwargs.get('pk')),
@@ -1403,6 +1413,7 @@ class SelectStockPage(ECOMixin, PersonnelMixin, View):
             str(da_req['id']): da_req['stocks']
             for da_req in da_req_items
         }
+        print('here')
         
         if data.get('select_type') == 'request':
             # Check for collector and type
@@ -1456,9 +1467,12 @@ class AddCollectorView(PersonnelMixin, CreateView):
         return reverse('preview', kwargs={'pk': self.request.GET.get('from-id')})
 
 
-class CheckoutConfirmationView(ECOMixin ,PersonnelMixin, TemplateView):
+class CheckoutConfirmationView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
     template_name = 'inventory/checkout/confirmation.html'
-
+    
+    def test_func(self):
+        return self.request.user.role in (RoleChoices.INVENTORY_MANAGER, RoleChoices.ECO)
+    
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         collection_id = self.kwargs.get('pk')
@@ -2122,7 +2136,7 @@ class SelectRequestReturnView(ECOMixin, ListView):
 
 
 class StockReturnView(ECOMixin, ListView):
-    model = StockReturnVoucher  # Model to fetch data from
+    model = StockCollectionRequest  # Model to fetch data from
     template_name = 'inventory/return/list.html'  # Template for displaying list
     context_object_name = 'returned_items'  # Custom name for template context (default: `object_list`)
     paginate_by = 10  # Optional: Adds pagination (10 items per page)
@@ -2130,15 +2144,76 @@ class StockReturnView(ECOMixin, ListView):
     def get_queryset(self):
         # TODO: add an order_by
         #  Also add other options to search by
-        queryset = self.model.objects.all()
+        queryset = self.model.objects.filter(status=StateChoices.INIT_RETRUN)
         search_query = self.request.GET.get('q')
         
         if search_query:
             queryset = queryset.filter(id__icontains=search_query)
-        
         return queryset
-        
     
+    
+class ReturnRequestList(LoginRequiredMixin, UserPassesTestMixin, ListView):
+    model = StockCollectionRequest
+    # paginate_by= 10
+    context_object_name = 'return_list'
+    template_name =  'inventory/return/supervisor_list.html'
+    
+    def test_func(self):
+        return self.request.user.role in (RoleChoices.INVENTORY_MANAGER, RoleChoices.CO)
+    
+    _role_tab_map = {
+        RoleChoices.CO: 'supervisor',
+        RoleChoices.INVENTORY_MANAGER: 'personnel',
+    }
+
+    def get_queryset(self):
+        tab = self.request.GET.get('tab', self._role_tab_map[self.request.user.role])
+        if tab == 'supervisor':
+            return StockCollectionRequest.objects.filter(status=StateChoices.INIT_RETRUN).order_by(
+                'created_at')
+        elif tab == 'personnel':
+            return StockCollectionRequest.objects.filter(status=StateChoices.APPR_RET).order_by('created_at')
+        
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['tab'] = self.request.GET.get('tab', self._role_tab_map[self.request.user.role])
+        return context
+
+
+class ReturnRequestDetail(LoginRequiredMixin, UserPassesTestMixin, View):
+    model = StockCollectionRequest
+    context_object_name = 'collection_request'
+    template_name = 'inventory/return/return_detail.html'
+    
+    def test_func(self):
+        return self.request.user.role in (RoleChoices.INVENTORY_MANAGER, RoleChoices.CO)
+        
+    def get(self, request, **kwargs):
+        
+        obj = get_object_or_404(self.model.objects.prefetch_related('da_request'), pk=kwargs.get('pk'))
+        if request.GET.get('appr') == 'true':
+            if request.user.role == RoleChoices.CO:
+                obj.status = StateChoices.APPR_RET
+                obj.save(update_fields=['status'])
+                messages.success(request, 'Return request successfully approved')
+                return  redirect(reverse_lazy("return_request"))
+            else:
+                return self.handle_no_permission()
+            
+        elif request.GET.get('issue') == 'true':
+            if request.user.role == RoleChoices.INVENTORY_MANAGER:
+                
+                obj.finish_return_request()
+                messages.success(request, 'Return request successfully approved')
+                return  redirect(reverse_lazy("return_request"))
+            else:
+                return self.handle_no_permission()
+        context = {'collection_request': obj, 'da_requests': obj.da_request.filter(return_order__isnull=False)}
+        return render(request, 'inventory/return/return_detail.html', context=context)
+    
+    
+
+
 class PerformReturnView(ECOMixin, UpdateView):
     model = DACollectionRequest
     template_name = 'inventory/return/perform_return.html'
@@ -2180,12 +2255,12 @@ class PerformReturnView(ECOMixin, UpdateView):
         return self.model.objects.select_related('collection_request')
     
     
-class StockReturnVoucherView(LoginRequiredMixin, DetailView):
-    template_name = 'inventory/return/voucher_detail.html'
-    queryset = StockReturnVoucher.objects.select_related("stock_request").all()
-    context_object_name = "stock"
-    
-    
+# class StockReturnVoucherView(LoginRequiredMixin, DetailView):
+#     template_name = 'inventory/return/voucher_detail.html'
+#     queryset = StockReturnVoucher.objects.select_related("stock_request").all()
+#     context_object_name = "stock"
+
+#
     # def get_context_data(self, **kwargs):
     #     context = super().get_context_data(**kwargs)
     #     context['to'] = self.object.

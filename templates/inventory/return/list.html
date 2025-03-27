@@ -35,8 +35,8 @@
         <thead>
             <tr>
                 <th>ID</th>
-                <th>Returned By</th>
                 <th>Returned Date</th>
+                <th>Status</th>
                 <th>Actions</th>
             </tr>
         </thead>
@@ -45,12 +45,11 @@
                     {% for items in returned_items %}
                         <tr>
                             <td>{{ items.stock_request }}</td>
-                            <td> {{ items.return_from }}</td>
                             <td>{{ items.created_at }}</td>
+                            <td class="text-danger">{{ items.get_status_display }}</td>
                             <td>
                                 <!-- Button to View Details -->
                                 <a href="{% url 'collection_request_detail' items.id %}?from_return=true" class="btn btn-primary btn-sm">Details</a>
-                                <a href="{% url 'return_request_voucher' items.id %}?from_return=true" class="btn btn-outline-danger btn-sm">Voucher</a>
                             </td>
                         </tr>
                     {% endfor %}

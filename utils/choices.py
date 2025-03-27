@@ -44,5 +44,6 @@ class StateChoices(models.TextChoices):
 	RETURNED = 'RET',  'Returned'
 	INIT_RETRUN = 'INRET',  'Return Initialized'
 	FORWARDED = 'FOR', 'Forwarded'
+	APPR_RET = 'APR', 'Approved Return Request'
 
 	

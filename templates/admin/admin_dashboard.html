@@ -21,6 +21,35 @@
     
     <!-- Overview Stats Cards -->
     <div class="row mb-3">
+        {% if request.user.role == CO %}
+        <div class="col-md-4">
+            <div class="card shadow border border-success">
+                    <div class="card-body text-center">
+
+                        {% if request.user.role == INVENTORY %}
+                        <h5 class="card-title">Pending Checkout</h5>
+                        <p class="card-text display-4">{{ pending_requests_count }}</p>
+                        <a href="{% url 'checkout_page' %}" class="btn btn-warning text-white">View Requests</a>
+
+                        {% else %}
+                        <h5 class="card-title">Pending Collection Requests</h5>
+                        <p class="card-text display-4">{{ pending_requests_count }}</p>
+                        <a href="{% url 'pending_requests' %}" class="btn btn-outline-{{ fg_color_theme }}">View Requests</a>
+                        {% endif %}
+                    </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow border border-success">
+                <div class="card-body text-center">
+
+                    <h5 class="card-title">Request For Return</h5>
+                    <p class="card-text display-4">{{ request_for_return_count }}</p>
+                    <a href="{% url 'return_request' %}" class="btn btn-warning text-white">View Requests</a>
+                </div>
+            </div>
+        </div>
+        {% else %}
         <div class="col-md-4">
             <div class="card shadow border border-success">
                 <div class="card-body text-center">
@@ -49,6 +78,7 @@
                 </div>
             </div>
         </div>
+        {% endif %}
         <div class="col-md-4">
             <div class="card shadow border border-success">
                 <div class="card-body text-center">

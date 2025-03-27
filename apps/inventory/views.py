@@ -865,7 +865,7 @@ class SupervisorAddUser(SupervisorMixin, View):
     success_url = reverse_lazy('supervisor_pending_users')
 
     def get(self, request):
-        return redirect(f'{reverse('signup')}?fr=sp')
+        return redirect(f"{reverse('signup')}?fr=sp")
 
 
 class ActiveUsersUpdateView(AdminMixin, UpdateView):
@@ -1515,7 +1515,7 @@ class CheckoutConfirmationView(LoginRequiredMixin, UserPassesTestMixin, Template
         
         if not req_data:
             messages.error(request, "No collection data found in cache. Please try again.")
-            return HttpResponseRedirect(reverse('select_stocks', kwargs={'pk':kwargs.get('pk')}) + f'?select_type={request.GET.get('select_type', 'request')}')
+            return HttpResponseRedirect(reverse('select_stocks', kwargs={'pk':kwargs.get('pk')}) + f"?select_type={request.GET.get('select_type', 'request')}")
         
         with transaction.atomic():
             da_req_items = req_data.get('da_req', {})
@@ -2233,7 +2233,7 @@ class PerformReturnView(ECOMixin, UpdateView):
             if rm_stocks:
                 obj.return_stocks(rm_stocks)  # saves what is necessary for this operation
                 messages.success(self.request,
-                                 f'You have successfully removed {' | '.join(str(item) for item in obj.stocks.all())}')
+                                 f"You have successfully removed {' | '.join(str(item) for item in obj.stocks.all())}")
             else:
                 messages.error(self.request, f'Select at least one item to return')
         else:

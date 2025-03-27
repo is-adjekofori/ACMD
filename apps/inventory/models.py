@@ -674,7 +674,7 @@ class DACollectionRequest(models.Model):
     
     @property
     def collected_quantity(self):
-        return self.stocks.count() or self.consumables.quantity_changed
+        return self.stocks.count() if self.item.item_type == InventoryItem.STOCKABLE else self.consumables.quantity_changed
     
     def decline(self, eco):
         self.status = self.StatusChoices.REJECTED

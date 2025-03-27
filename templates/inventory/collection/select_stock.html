@@ -146,7 +146,9 @@
                 <td class="text-center">{{ da_request.item.name }}</td>
                 <td class="text-center">{{ da_request.requested_quantity }}</td>
                 <td class="text-center">{{ da_request.approved_quantity }}</td>
+                {% if select_type == 'return' %}
                 <td class="text-center">{{ da_request.collected_quantity }}</td>
+                {% endif %}
                 <td class="text-center">{{ da_request.get_status_display }}</td>
                 <td class="text-center">
                   {% if da_request.item.item_type == 'stockable' %}
@@ -163,8 +165,7 @@
                   >
                     Select Stock
                   </button>
-                  {% else %}
-                  {% if select_type == 'return' %}
+                  {% else %} {% if select_type == 'return' %}
                   <button
                     type="button"
                     class="btn btn-primary"
@@ -191,8 +192,7 @@
                   >
                     Select Stock
                   </button>
-                  {% endif %}
-                  {% endif %}
+                  {% endif %} {% endif %}
                 </td>
               </tr>
 
@@ -217,7 +217,6 @@
 
   // Function to handle the multi-select modal setup and functionality
   function setupMultiSelectModal() {
-    console.log(2000);
     // Get references to elements - cached for performance
     const multiSelectModal = document.getElementById("multiSelectModal");
     const modalSubmitBtn = document.getElementById("modal-submit-btn");
@@ -498,6 +497,7 @@
     multiSelectModal.addEventListener(
       "show.bs.modal",
       function (event) {
+        console.log("bqwhkdkdw");
         const button = event.relatedTarget;
         const itemId = button.dataset.itemId;
         const daRequestId = button.dataset.daRequestId;
@@ -526,7 +526,6 @@
         populateTagsFromSelection();
 
         // Trigger initial search
-
         handleSearch();
 
         // Submit button - use separate function for the submit button

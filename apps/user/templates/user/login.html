@@ -75,9 +75,6 @@
             {{ form|crispy }}
             <button class="btn btn-success my-3">Sign In</button>
         </form>
-        <small class="text-muted">
-            Don’t have an account? <a href="{% url 'signup' %}">Sign Up</a>
-        </small>
         <small class="d-block">
             <a class="text-decoration-none" href="{% url 'password_reset_request' %}">Forgot password? </a>
         </small>

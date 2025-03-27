@@ -11,7 +11,7 @@ from .views import (
 )
 
 urlpatterns = [
-    path('signup/', SignUpView.as_view(), name='signup'),
+    # path('signup/', SignUpView.as_view(), name='signup'),
     path('login/', CustomLoginView.as_view(), name='login'),
     path('logout/', views.logout, name='logout'),
     path('verify-email/', VerifyEmailView.as_view(), name='verify_email'),

@@ -801,11 +801,10 @@ class DACollectionRequest(models.Model):
             return_order.non_consumable_stocks.add(*stock)
             qty = len(stock)
         else:
-            stock = NonStockableItemTransaction.objects.create(transaction_type=NonStockableItemTransaction.ADDITION,
-                                                                            quantity_changed=stock[0])
             ReturnOrder.objects.create(
                 collection_request=self,
-                consumable_stock=stock
+                consumable_stock=NonStockableItemTransaction.objects.create(transaction_type=NonStockableItemTransaction.ADDITION,
+                                                                            quantity_changed=stock[0])
             )
             self.save(update_fields=['consumables'])
             qty = stock[0]
@@ -827,7 +826,7 @@ class DACollectionRequest(models.Model):
         else:
             consumable = self.return_order.consumable_stock
             consumable.inventory_item = self.item
-            consumable.save(update_field=['inventory_item'])
+            consumable.save(update_fields=['inventory_item'])
             qty = consumable.quantity_changed
             # assert self.consumables.quantity_changed > qty, f"Not enough collected for return of {qty}"
             

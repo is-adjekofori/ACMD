@@ -21,7 +21,8 @@ def pending_requests_count(request):
         'supervisor_pending_requests_count': StockCollectionRequest.objects.filter(status=StateChoices.PENDING, commander__isnull=False, supervisor=None).count(),
         'regular_pending_requests_count': count3,
         'eco_pending_request': StockCollectionRequest.objects.filter(status=StateChoices.PENDING).count(),
-        'checkout': checkout
+        'checkout': checkout,
+        'approved_return_request': StockCollectionRequest.objects.filter(status=StateChoices.APPR_RET).count(),
     }
 
 

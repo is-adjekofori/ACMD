@@ -1543,16 +1543,14 @@ class CheckoutConfirmationView(LoginRequiredMixin, UserPassesTestMixin, Template
                 
                 collection_request.collect_request(request.user, da_req_items)
                 messages.success(request, f"Stock collection request #{collection_id} has been checked out.")
+                cache.delete(f'req_coll_{collection_id}')
+                return redirect(reverse('preview', kwargs={'pk': collection_request.pk}))
             
             else:
-                collection_request.return_request(da_req_items)
-                messages.success(request, f"Stock collection request #{collection_id} has been checked out.") # TODO: EDIT
-            
-            cache.delete(f'req_coll_{collection_id}')
-
-        
-        return redirect(reverse('preview', kwargs={'pk': collection_request.pk}))
-    
+                collection_request.init_return_request(da_req_items)
+                messages.success(request, f"Successfully initialized a return request for requestID #{collection_id} .") # TODO: EDIT
+                cache.delete(f'req_coll_{collection_id}')
+                return redirect(reverse('return_page'))
     
 class CollectionPreviewView(LoginRequiredMixin, TemplateView):
     template_name = 'inventory/collection/voucher_preview.html'

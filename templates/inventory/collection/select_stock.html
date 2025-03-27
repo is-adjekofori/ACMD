@@ -133,6 +133,9 @@
                 <th class="text-center">Designation</th>
                 <th class="text-center">Requested Quantity</th>
                 <th class="text-center">Approved Quantity</th>
+                {% if select_type == 'return' %}
+                <th class="text-center">Collected Quantity</th>
+                {% endif %}
                 <th class="text-center">Status</th>
                 <th class="text-center">Action</th>
               </tr>
@@ -143,6 +146,7 @@
                 <td class="text-center">{{ da_request.item.name }}</td>
                 <td class="text-center">{{ da_request.requested_quantity }}</td>
                 <td class="text-center">{{ da_request.approved_quantity }}</td>
+                <td class="text-center">{{ da_request.collected_quantity }}</td>
                 <td class="text-center">{{ da_request.get_status_display }}</td>
                 <td class="text-center">
                   {% if da_request.item.item_type == 'stockable' %}
@@ -160,6 +164,21 @@
                     Select Stock
                   </button>
                   {% else %}
+                  {% if select_type == 'return' %}
+                  <button
+                    type="button"
+                    class="btn btn-primary"
+                    data-item-id="{{da_request.item.pk}}"
+                    data-da-request-id="da-req-{{da_request.pk}}"
+                    data-input-container="da-req-container-{{ da_request.pk }}"
+                    data-modal-title="Select stock"
+                    data-max-quantity="{{da_request.collected_quantity}}"
+                    onclick="addQuantityInput()"
+                  >
+                    Select Stock
+                  </button>
+
+                  {% else %}
                   <button
                     type="button"
                     class="btn btn-primary"
@@ -172,7 +191,7 @@
                   >
                     Select Stock
                   </button>
-
+                  {% endif %}
                   {% endif %}
                 </td>
               </tr>

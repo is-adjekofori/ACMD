@@ -136,6 +136,7 @@ class DACollectionRequestForm(forms.ModelForm):
         user_type = None
         if 'user_type' in kwargs:
             user_type = kwargs.pop('user_type')
+            user_type = None
         super().__init__(*args, **kwargs)
         if user_type:
             items = InventoryItem.objects.filter(

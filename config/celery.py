@@ -11,7 +11,7 @@ app = Celery('config')
 
 # Specify the SSL option via broker_transport_options:
 app.conf.broker_transport_options = {
-    'ssl_cert_reqs': ssl.CERT_REQUIRED,  # Or ssl.CERT_NONE if you prefer
+    'ssl_cert_reqs': ssl.CERT_OPTIONAL,  # Or ssl.CERT_NONE if you prefer
 }
 # Load task modules from all registered Django app configs.
 app.config_from_object('django.conf:settings', namespace='CELERY')

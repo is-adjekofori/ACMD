@@ -13,3 +13,8 @@ def to_hex(value, prefix):
         return f"{prefix}-{grouped_hex}"
     except ValueError:
         return value
+
+
+@register.filter
+def get_item(dictionary, key):
+    return dictionary.get(key)

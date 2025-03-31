@@ -9,13 +9,12 @@ from .forms import InventoryItemForm, InventoryStockForm, \
     ProfileImageForm, WorkOrderForm, CollectorForm, DACollectionRequestForm, \
     DACollectionRequestFormSet, NonStockableTransactionForm
 from .models import InventoryItem, Category, InventoryStock, StockCollectionRequest, AuditLog, \
-    ShelfLocation, WorkOrder, Collector, DACollectionRequest, NonStockableItemTransaction, \
-    ReturnOrder
+    ShelfLocation, WorkOrder, Collector, DACollectionRequest, NonStockableItemTransaction
 from config.settings import LOW_QUANTITY
-from .permission import SupervisorMixin, SupervisorPersonnelMixin, PersonnelMixin, StaffMixin, AdminMixin, DAECOMixin, \
+from utils.permission import SupervisorMixin, SupervisorPersonnelMixin, PersonnelMixin, StaffMixin, AdminMixin, DAECOMixin, \
     DAMixin, ECOMixin, ECOAdminMixin
 from django.contrib import messages
-from django.db.models import Q, Count, Sum, Value, CharField, F, Model
+from django.db.models import Q, Count, Sum, Value, CharField, Model
 from django.db import transaction
 from django.db.models.functions import TruncDate
 from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
@@ -679,7 +678,6 @@ class NonStockableItemTransactionCreateOrUpdateView(SupervisorPersonnelMixin, Vi
                 changes = get_changes(original_data, form.cleaned_data)
                 
                 if obj.transaction_type.lower() == NonStockableItemTransaction.REMOVAL:
-                    print('here')
                     messages.error(request, f"Removal Operation not allowed!")
                     return render(request, self.template_name, {'form': form, 'product_id': id})
                 
@@ -813,7 +811,6 @@ class InventoryStockDeleteView(SupervisorMixin, DeleteView):
 
     def post(self, request, *args, **kwargs):
         obj = self.get_object()
-        print(obj.collected, obj.reserved)
         item = get_object_or_404(InventoryItem, id=obj.item.id)
         if obj.reserved or obj.collected:
             messages.error(request, "You cannot delete a reserved or collected stock.")
@@ -1381,81 +1378,108 @@ class SelectStockPage(LoginRequiredMixin, UserPassesTestMixin, View):
     def test_func(self):
         return self.request.user.role in (RoleChoices.INVENTORY_MANAGER, RoleChoices.ECO)
 
+    def get_context_data(self):
+        return {
+            'collection_request': get_object_or_404(StockCollectionRequest.objects.prefetch_related('da_request'), pk=self.kwargs.get('pk')),
+            'select_type': self.request.GET.get('select_type', 'request'),
+            'collector': self.request.GET.get('c', ''),
+            'coll_type': self.request.GET.get('type', '')
+        }
     
     def get(self, request, **kwargs):
-        context = {
-            'collection_request': StockCollectionRequest.objects.get(pk=kwargs.get('pk')),
-            'select_type': request.GET.get('select_type', 'request')
-        }
+        context = self.get_context_data()
         return render(request, 'inventory/collection/select_stock.html', context=context)
     
     def post(self, request, **kwargs):
-        data = json.loads(request.body)
-        da_req_items = data.get('da-req', [])
-        
-        # Preserve query parameters
-        collector = request.GET.get('c', '')
-        coll_type = request.GET.get('type', '')
-        redirect_params = f'?c={collector}&type={coll_type}'
-        
-        # Get the collection request
-        try:
-            stock_req = StockCollectionRequest.objects.prefetch_related('da_request').get(pk=kwargs.get('pk'))
-        except StockCollectionRequest.DoesNotExist:
-            messages.error(request, 'Stock collection request not found')
-            return HttpResponseRedirect(request.path + redirect_params)
+
+        da_req_items = json.loads(request.body)
+
+        context = self.get_context_data()
+        redirect_params = f'?c={context['collector']}&type={context['coll_type']}'
         
         if not da_req_items:
             messages.error(request, 'Must select at least one stock')
             return HttpResponseRedirect(request.path + redirect_params)
-        
-        da_req_items = {
-            str(da_req['id']): da_req['stocks']
-            for da_req in da_req_items
-        }
-        print('here')
-        
-        if data.get('select_type') == 'request':
+
+        if context['select_type'] == 'request':
             # Check for collector and type
-            if not collector or not coll_type:
+            if not context['collector'] or not context['coll_type']:
                 messages.error(request, 'Collector and collector type need to be passed in')
-                return HttpResponseRedirect(request.path + redirect_params)
+                return redirect(reverse_lazy('select_collector', kwargs={'pk': kwargs.get('pk')}))
             
-            da_req_val_dict = {
-                str(_id): [qty, _type]
-                for _id, qty, _type in stock_req.da_request.select_related('item').filter(
-                    id__in=da_req_items.keys()
-                ).values_list('id', 'approved_quantity', 'item__item_type')
-            }
+            quantity_reference = 'approved_quantity'
+            context.update({
+                'collector': CustomUser.objects.get(pk=context['collector']) if context['coll_type'] == "sys-user" else Collector.objects.get(
+                    pk=self.request.GET.get('c')),
+                'checked_out_by': self.request.user.build_username,
+                
+            })
             
         else:
             redirect_params = f'?select_type=return'
-            da_req_val_dict = {
-                str(item.id): [item.collected_quantity, item.item.item_type]
-                for item in stock_req.da_request.select_related('item').filter(
-                    id__in=da_req_items.keys()
-                )
-            }
-        
-        for k, v in da_req_items.items():
-            quantity_exceeded = (
-                len(v) > da_req_val_dict[k][0] if da_req_val_dict[k][1] == InventoryItem.STOCKABLE
-                else v[0] > da_req_val_dict[k][0]
-            )
-            
-            if quantity_exceeded:
-                messages.error(request, f'Cannot collect more than issued quantity for request #{k}')
-                return HttpResponseRedirect(request.path + redirect_params)
+            quantity_reference = 'collected_quantity'
+            context.update({
+                'collector': context['collection_request'].collector,
+                'checked_out_by': context['collection_request'].personnel.build_username
                 
+            })
+        
+        selected_items = [
+            {**item, 'stocks': da_req_items[str(item['id'])]}
+            for item in context['collection_request'].da_request.select_related('item').filter(
+                id__in=da_req_items.keys()
+            ).values('id', 'item__item_type', 'item__name', 'item__unit_of_measurement')
+        ]
+        
+        # for k, v in da_req_items.items():
+        #     quantity_exceeded = (
+        #         len(v) > da_req_val_dict[k][quantity_reference] if da_req_val_dict[k]['item_type'] == InventoryItem.STOCKABLE
+        #         else v[0] > da_req_val_dict[k][quantity_reference]
+        #     )
+        #     if quantity_exceeded:
+        #         messages.error(request, f'Cannot collect more than issued quantity for request #{k}')
+        #         return HttpResponseRedirect(request.path + redirect_params)
+        
+        all_stock_ids = []
+        for item in selected_items:
+            all_stock_ids.extend(item['stocks'])
+        
+        all_stocks = {
+            stock['id']: stock
+            for stock in
+            InventoryStock.objects.filter(id__in=all_stock_ids).values('serial_number', 'expiry_date', 'shelf_location__name',
+                                                                       'id')
+        }
+        
+        # Create context with da_requests
+        context['da_requests'] = [
+            {
+                'name': v['item__name'],
+                'quantity': len(v['stocks']),
+                'type': v['item__item_type'],
+                'unit': v['item__unit_of_measurement'],
+                'stocks': [all_stocks[stock_id] for stock_id in v['stocks'] if stock_id in all_stocks]
+            }
+            if v['item__item_type'] == InventoryItem.STOCKABLE else
+            {
+                'name': v['item__name'],
+                'quantity': v['stocks'][0],
+                'type': v['item__item_type'],
+                'unit': v['item__unit_of_measurement'],
+                'stocks': []
+            }
+            for v in selected_items
+        ]
+        
         cache.set(f'req_coll_{kwargs.get("pk")}', {
-            'collector': collector,
-            'coll_type': coll_type,
+            'collector': context['collector'],
+            'coll_type': context['coll_type'],
             'user_id': request.user.pk,
             'da_req': da_req_items,
-            'select_type': data.get('select_type', 'request'),
+            'select_type': context['select_type'],
         }, 600)
-        print(cache.get(f'req_coll_{kwargs.get("pk")}'))
-        return  redirect(reverse('checkout_confirm', kwargs={'pk': kwargs.get('pk')}) + redirect_params)
+
+        return  render(request, 'inventory/checkout/confirmation.html', context=context) # redirect(reverse('checkout_confirm', kwargs={'pk': kwargs.get('pk')}) + redirect_params)
 
 
 class AddCollectorView(PersonnelMixin, CreateView):
@@ -1473,60 +1497,29 @@ class CheckoutConfirmationView(LoginRequiredMixin, UserPassesTestMixin, Template
     def test_func(self):
         return self.request.user.role in (RoleChoices.INVENTORY_MANAGER, RoleChoices.ECO)
     
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        collection_id = self.kwargs.get('pk')
-        collection_request = get_object_or_404(StockCollectionRequest, pk=collection_id)
-
-        context.update({
-            'collection_request': collection_request,
-        })
-        
-        if self.request.GET.get('select_type', 'request') == 'request':
-            # Preserve query parameters
-            collector = self.request.GET.get('c', '')
-            coll_type = self.request.GET.get('type', '')
-            
-            if not collector or not coll_type:
-                messages.error(self.request, 'Collector and collector type need to be passed in')
-                return redirect(reverse_lazy('select_collector', kwargs={'pk': kwargs.get('pk')}))
-            
-            context.update({
-                'collector': CustomUser.objects.get(pk=collector) if coll_type == "sys-user" else Collector.objects.get(
-                    pk=self.request.GET.get('c')),
-                'checked_out_by': self.request.user.build_username,
-
-            })
-            
-        else:
-            context.update({
-                'collector': collection_request.collector,
-                'checked_out_by': collection_request.personnel.build_username
-                
-            })
-
-        return context
-    
+    def get_context_data(self):
+        return {
+            'collection_request': get_object_or_404(StockCollectionRequest.objects.prefetch_related('da_request'), pk=self.kwargs.get('pk')),
+            'select_type': self.request.GET.get('select_type', 'request'),
+            'collector': self.request.GET.get('c', ''),
+            'coll_type': self.request.GET.get('type', '')
+        }
+      
     def post(self, request, *args, **kwargs):
-        collection_id = kwargs.get('pk')
-        collection_request = get_object_or_404(
-            StockCollectionRequest.objects.select_related('_user_collector', '_collector_collector'), pk=collection_id)
-        req_data = cache.get(f'req_coll_{collection_id}')
-        
-        if not req_data:
+        da_req_items = json.loads(request.body)
+        context = self.get_context_data()
+        collection_request = context['collection_request']
+        collection_id = collection_request.pk
+        if not da_req_items:
             messages.error(request, "No collection data found in cache. Please try again.")
             return HttpResponseRedirect(reverse('select_stocks', kwargs={'pk':kwargs.get('pk')}) + f"?select_type={request.GET.get('select_type', 'request')}")
         
         with transaction.atomic():
-            da_req_items = req_data.get('da_req', {})
-            if request.GET.get('select_type', 'request') == 'request':
-                collector = None
-                
-                # Set collector - optimized to avoid redundant try/except blocks
-                coll_type = req_data.get('coll_type')
-                collector_id = req_data.get('collector')
+            if context['select_type'] == 'request':
+                # print('here', self.request.GET.get('select_type'))
+                coll_type = context.get('coll_type')
+                collector_id = context.get('collector')
     
-                
                 if coll_type and collector_id:
                     if coll_type == 'sys-user':
                         collector = CustomUser.objects.filter(pk=collector_id).first()
@@ -1543,12 +1536,11 @@ class CheckoutConfirmationView(LoginRequiredMixin, UserPassesTestMixin, Template
                 
                 collection_request.collect_request(request.user, da_req_items)
                 messages.success(request, f"Stock collection request #{collection_id} has been checked out.")
-                cache.delete(f'req_coll_{collection_id}')
-                return redirect(reverse('preview', kwargs={'pk': collection_request.pk}))
+                return redirect(reverse('preview', kwargs={'pk': collection_id}))
             
             else:
                 collection_request.init_return_request(da_req_items)
-                messages.success(request, f"Successfully initialized a return request for requestID #{collection_id} .") # TODO: EDIT
+                messages.success(request, f"Successfully initialized a return request for requestID #{collection_id} .")
                 cache.delete(f'req_coll_{collection_id}')
                 return redirect(reverse('return_page'))
     
@@ -1657,13 +1649,17 @@ class DARequestListView(DAMixin, ListView):
         queryset = queryset.filter(user=self.request.user)
         return queryset
     
-    # def get_context_data(self, **kwargs):
-    #     context = super().get_context_data(**kwargs)
-    #     #
-    #
-    #     return context
-
-
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data( **kwargs)
+        context['progress_map'] = {
+            StateChoices.PENDING: 20,
+            StateChoices.FORWARDED: 40,
+            StateChoices.APPROVED: 60,
+            StateChoices.ISSUED: 80,
+            StateChoices.COLLECTED: 100
+        }
+        return context
+    
 class DARequestDetailView(DAECOMixin, DetailView):
     model = DACollectionRequest
     template_name = 'inventory/request/da_request_detail.html'
@@ -1883,7 +1879,7 @@ class ActiveRequestEditView(ECOAdminMixin, View):
                     'formset': self.formset(instance=obj),
                 })
             else:
-                context = {'request': obj, 'da_requests': obj.da_request.all()}
+                context = {'collection_request': obj, 'da_requests': obj.da_request.all()}
             
             return render(request, self.get_template_names(), context)
         
@@ -2120,7 +2116,6 @@ class SelectRequestReturnView(ECOMixin, ListView):
     context_object_name = 'requests'
     
     def get(self, request, **kwargs):
-        print(self.request.user.get_role_display())
         _id = request.GET.get('id')
         if _id:
             try:
@@ -2226,7 +2221,6 @@ class PerformReturnView(ECOMixin, UpdateView):
    
         
     def form_valid(self, form):
-        print(self.request.POST)
         obj = form.save(commit=False)
         if obj.item.item_type == InventoryItem.STOCKABLE:
             rm_stocks = self.request.POST.getlist('stocks')
@@ -2286,17 +2280,15 @@ def search_items(request):
         try:
             if auto is not None:
                 stocks_item = search_queryset.get(pk=_id).item.auto_select(auto)
-                items_data = [{'id': item['id'], 'serial_number': item['serial_number']} for item in stocks_item]
-                return JsonResponse({'items': items_data})
+                return JsonResponse({'items': list(stocks_item)})
             
             if data.get('select_type', 'request') == 'request':
                 stocks_item = search_queryset.get(pk=_id).item.stocks.filter(
                     serial_number__icontains=search_term, collected=False
-                ).values('id', 'serial_number')[:10]
+                ).values('id', 'serial_number', 'expiry_date', 'shelf_location__name')[:10]
             else:
-                stocks_item = search_queryset.get(pk=_id).stocks.all().values('id', 'serial_number')[:10]
-            items_data = [{'id': item['id'], 'serial_number': item['serial_number']} for item in stocks_item]
-            return JsonResponse({'items': items_data})
+                stocks_item = search_queryset.get(pk=_id).stocks.all().values('id', 'serial_number', 'expiry_date', 'shelf_location__name')[:10]
+            return JsonResponse({'items': list(stocks_item)})
         except DACollectionRequest.DoesNotExist:
             return JsonResponse({'error': 'Inventory item not found'}, status=404)
     

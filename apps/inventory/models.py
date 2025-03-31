@@ -97,7 +97,7 @@ class InventoryItem(models.Model):
         ).order_by(
             'expiry_date',
             'warranty'
-        ).values('id', 'serial_number')[:size])
+        ).values('id', 'serial_number', 'expiry_date', 'shelf_location__name')[:size])
         return stock_ids
         
     def alloc_stockable_stocks(self, stock_ids, size):
@@ -595,6 +595,7 @@ class ReturnOrder(models.Model):
         return self.non_consumable_stocks.count() or self.consumable_stock.quantity_changed
     
     def save(self, *args, **kwargs):
+        print(self.collection_request)
         if not self.pk:
             super().save(*args, **kwargs)
             # self.notify_create()

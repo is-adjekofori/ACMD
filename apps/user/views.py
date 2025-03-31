@@ -13,7 +13,7 @@ from django.contrib.auth.models import auth
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.views.generic import View, UpdateView
 from django.urls import reverse_lazy
-
+from utils.permission import SupervisorMixin
 
 
 
@@ -94,7 +94,7 @@ class CustomLoginView(View):
         return render(request, 'user/login.html', {'form': form})
 
 
-class SignUpView(View):
+class SignUpView(SupervisorMixin, View):
     def get(self, request):
         form = CustomUserCreationForm()
         return render(

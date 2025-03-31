@@ -25,25 +25,48 @@
             <div class="form-group mb-4">
 
                 <div class="mb-5">
-                    <div class="mb-4 d-flex justify-content-between" style="width: 100%;">
-                        <div>
-                            <h5>Request Made By</h5>
-                            <p class="text-muted">{{ request.user }}</p>
-                        </div>
+                    <div class="mb-4 d-flex justify-content-end" style="width: 100%;">
                         <button onclick="javascript:window.history.back()" class="btn btn-outline-success btn-lg" style="height: 50px;" >Back</button>
                     </div>
-                    <div class="mb-4" style="max-width: 60%;">
-                        <h5>Request Forwarded By</h5>
-                        <p class="text-muted">{{ request.eco }}</p>
+                    <div class="mb-4 w-100 d-flex gap-4">
+                        <div class="w-50">
+                            <h5>Demanded By</h5>
+                            <p class="text-muted">{{ collection_request.user }}</p>
+                        </div>
+                        <div class="w-50">
+                            <div class="border border-dark d-flex justify-content-center">
+                                <img class="object-fit-cover" width="500" style="max-height: 5.2rem"  src="{{collection_request.user.signature.url}}">
+                            </div>
+                        </div>
                     </div>
-                    <div class="mb-4" style="max-width: 60%;">
-                        <h5>Work Order</h5>
-                        <p class="text-muted">{{ request.work_order }}</p>
+                    <div class="mb-4 w-100 d-flex gap-4">
+                        <div class="w-50">
+                            <h5>Request Forwarded By</h5>
+                            <p class="text-muted">{{ collection_request.eco }}</p>
+                        </div>
+                        <div class="w-50">
+                            <div class="border border-dark d-flex justify-content-center">
+                                <img class="object-fit-cover" width="500" style="max-height: 5.2rem"  src="{{collection_request.eco.signature.url}}">
+                            </div>
+                        </div>
                     </div>
-                    <div class="mb-4" style="max-width: 60%;">
-                        <h5>Reason For Collection</h5>
-                        <p class="text-muted">{{ request.reason }}</p>
-                    </div>
+                     <div class="mb-4 w-100 d-flex gap-4">
+            <div class="w-50">
+              <h5>Reason For Collection</h5>
+              <textarea class="form-control" rows="4" disabled>
+{{ collection_request.reason }}
+                            </textarea
+              >
+            </div>
+            <div class="w-50">
+              <div class="mb-4">
+                <h5>Work Order: <span class="text-muted">{{ collection_request.work_order }}</span></h5>
+                <textarea class="form-control" rows="4" disabled>
+{{ collection_request.work_order.description }}
+                            </textarea
+                >
+              </div>
+            </div>
                     <hr>
                 </div>
 
@@ -53,7 +76,7 @@
             <div class="requested-items-formset">
                 <h4 class="mb-3">Requested Items</h4>
                 <div id="formset-container">
-                        <table class="table table-hover table-bordered align-middle">
+                        <table class="table table-hover table-striped  align-middle">
                             <thead class="table-primary">
                             <tr>
                                 <th class="text-center">Part Number</th>
@@ -67,17 +90,20 @@
                             </thead>
                         {% for da_request in da_requests %}
                             <tbody>
-                            <tr>
+                            {% with unit=da_request.item.unit_of_measurement %}
 
-                                <!-- This are all for informatics purposes-->
-                                <td class="text-center">{{ da_request.item.part_number }}</td>
-                                <td class="text-center">{{ da_request.item.name }}</td>
-                                <td class="text-center">{{ da_request.item.stock_bal }}</td>
-                                <td class="text-center">{{ da_request.item.quantity }}</td>
-                                <td class="text-center">{{ da_request.forwarded_quantity }}</td>
-                                <td class="text-center">{{ da_request.approved_quantity }} </td>
-                                <td class="text-center">{{ da_request.requested_quantity }}</td>
-                            </tr>
+                                <tr>
+
+                                    <!-- This are all for informatics purposes-->
+                                    <td class="text-center">{{ da_request.item.part_number }}</td>
+                                    <td class="text-center">{{ da_request.item.name }}</td>
+                                    <td class="text-center">{{ da_request.item.stock_bal }} {{ unit }}</td>
+                                    <td class="text-center">{{ da_request.item.quantity }} {{ unit }}</td>
+                                    <td class="text-center">{{ da_request.forwarded_quantity }} {{ unit }}</td>
+                                    <td class="text-center">{{ da_request.approved_quantity }}  {{ unit }}</td>
+                                    <td class="text-center">{{ da_request.requested_quantity }} {{ unit }}</td>
+                                </tr>
+                            {% endwith %}
                             {% endfor %}
 
                             </tbody>
@@ -94,7 +120,7 @@
 
             <!-- Submit Button -->
             <div class="text-center mt-4">
-                <form action="{% url 'approve_request' request.id %}" method="post" style="display:inline;">
+                <form action="{% url 'approve_request' collection_request.id %}" method="post" style="display:inline;">
                     {% csrf_token %}
                     <input type="hidden" name="issue_request" value="true">
                     <button type="submit" class="btn btn-success btn-lg">Issue Collection Request</button>

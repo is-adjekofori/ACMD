@@ -73,7 +73,7 @@
                 {{ formset.management_form }}
 
                 <div id="formset-container">
-                        <table class="table table-hover table-bordered align-middle">
+                        <table class="table table-hover table-striped  align-middle">
                             <thead class="table-primary">
                             <tr>
                                 <th class="text-center">Part Number</th>
@@ -88,28 +88,32 @@
                             </thead>
                         {% for subform in formset %}
                             <tbody>
-                            <tr>
-                                {{ subform.item.as_hidden }}
-                                {{ subform.id.as_hidden }}
-                                {{ subform.requested_quantity.as_hidden }}
-                                {{ subform.forwarded_quantity.as_hidden }}
-                                {{ subform.stocks.as_hidden }}
+                            {% with unit=subform.instance.item.unit_of_measurement %}
 
-                                <!-- This are all for informatics purposes-->
-                                <td class="text-center">{{ subform.instance.item.part_number }}</td>
-                                <td class="text-center">{{ subform.instance.item.name }}</td>
-                                <td class="text-center">{{ subform.instance.item.stock_bal }}</td>
-                                <td class="text-center">{{ subform.instance.item.quantity }}</td>
-                                <td class="text-center">{{ subform.instance.forwarded_quantity }}</td>
-                                <td class="text-center">{{ subform.instance.requested_quantity }}</td>
+                                <tr>
+                                    {{ subform.item.as_hidden }}
+                                    {{ subform.id.as_hidden }}
+                                    {{ subform.requested_quantity.as_hidden }}
+                                    {{ subform.forwarded_quantity.as_hidden }}
+                                    {{ subform.stocks.as_hidden }}
 
-                                <td class="text-center">
-                                    {{ subform.approved_quantity|add_class:"form-control quantity-input" }}
-                                </td>
-                                <td>
-                                     {{ subform.DELETE }}
-                                </td>
-                            </tr>
+                                    <!-- This are all for informatics purposes-->
+                                    <td class="text-center">{{ subform.instance.item.part_number }}</td>
+                                    <td class="text-center">{{ subform.instance.item.name }}</td>
+                                    <td class="text-center">{{ subform.instance.item.stock_bal }} {{ unit }}</td>
+                                    <td class="text-center">{{ subform.instance.item.quantity }} {{ unit }}</td>
+                                    <td class="text-center">{{ subform.instance.forwarded_quantity }} {{ unit }}</td>
+                                    <td class="text-center">{{ subform.instance.requested_quantity }} {{ unit }}</td>
+
+                                    <td class="text-center">
+                                        {{ subform.approved_quantity|add_class:"form-control quantity-input" }}
+                                    </td>
+                                    <td>
+                                         {{ subform.DELETE }}
+                                    </td>
+                                </tr>
+
+                            {% endwith %}
                             {% endfor %}
 
                             </tbody>

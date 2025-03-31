@@ -1,88 +1,168 @@
-{% extends 'base.html' %}
-
-{% block content %}
+{% extends 'base.html' %} {% block content %} {% load tool_filters %}
 <div class="container mt-5">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2 class="text-primary">DA Collection Requests</h2>
-        <div class="d-flex ">
-            <form method="GET" class="d-flex me-3">
-                <input type="text" name="q" class="form-control me-2" placeholder="Search requests..." value="{{ request.GET.q }}">
-                <button type="submit" class="btn btn-outline-primary"><i class="bi bi-search"></i></button>
-            </form>
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="text-primary">DA Collection Requests</h2>
+    <div class="d-flex">
+      <form method="GET" class="d-flex me-3">
+        <input type="text" name="q" class="form-control me-2" placeholder="Search requests..." value="{{ request.GET.q }}" />
+        <button type="submit" class="btn btn-outline-primary"><i class="bi bi-search"></i></button>
+      </form>
 
-            <a href="{% url 'da_request_collection' %}" class="btn btn-outline-secondary" role="button">Add Request</a>
-        </div>
-
-
+      <a href="{% url 'da_request_collection' %}" class="btn btn-outline-secondary" role="button">Add Request</a>
     </div>
+  </div>
 
-    <div class="card shadow-sm border-0">
-        <div class="card-body">
-            {% if stock_request %}
-                {% for req in stock_request %}
-                <div class="card mb-5 shadow">
-                    <div class="card-header d-flex justify-content-between align-items-center" style="background-color: #f8f9fa;">
-                        <h3 class="mb-0"># {{ req.id }}</h3>
-                        <a href="{% url 'view_request' req.id %}" role="button" class="btn btn-outline-secondary btn-md">Detail</a>
-                        {% comment %}
-                        <a href="{% url 'work_order_detail' work_order.id %}" class="btn btn-sm btn-success">View More</a>
-                        {% endcomment %}
-                    </div>
-                    <div class="card-body">
-                        <div class="">
-                            <div class="row">
-                                <div class="col-md-6">
-                                    <p><strong>Request ID:</strong> {{ req.rid }}</p>
-                                </div>
-                                <div class="col-md-6">
-                                    <p><strong>Total Items Requests:</strong> {{ req.da_request.count }}</p>
-                                </div>
+  <div class="card shadow-sm border-0">
+    <div class="card-body">
+      {% if stock_request %} {% for req in stock_request %}
 
-                            </div>
+      <div class="card mb-5 shadow">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h2 class="fs-3 fw-bold">{{ req.reason }}</h2>
 
-                            <table class="table table-hover table-bordered align-middle">
-                <thead class="table-primary">
-                <tr>
-                    <th class="text-center">Item</th>
-                    <th class="text-center">Requested Quantity</th>
-                    <th class="text-center">Forwarded Quantity</th>
-                    <th class="text-center">Approved Quantity</th>
-                    <th class="text-center">Status</th>
-                </tr>
-                </thead>
-                <tbody>
-                {% for da_req in req.da_request.all %}
-                <tr>
-                    <td class="text-center ">{{ da_req.item }}</td>
-                    <td class="text-center">{{ da_req.requested_quantity }}</td>
-                    <td class="text-center">{{ da_req.forwarded_quantity }}</td>
-                    <td class="text-center">{{ da_req.approved_quantity }}</td>
-                    <td class="text-center">{{ da_req.get_status_display }}</td>
-                </tr>
-                {% endfor %}
-
-                </tbody>
-                </table>
-                </div>
-
-
-                    <p class="text-muted text-end small">Created: <span class="text-primary">{{ req.created_at|date:"F d, Y H:i A" }}</span></p>
-                </div>
-                </div>
-                {% endfor %}
-
-
-            {% else  %}
-            <div class="alert alert-warning text-center">
-                <i class="bi bi-exclamation-circle"></i> No collection requests found.
+          <p class="text-muted text-end small">Created: <span class="text-primary">{{ req.created_at|date:"F d, Y H:i A" }}</span></p>
+        </div>
+        <div class="card-body d-flex px-5">
+          <div class="d-flex w-100 align-items-center">
+            <div class="chart-container position-relative" style="width: 200px">
+              <canvas
+                id="progressChart-{{ req.id }}"
+                data-progress="{{ progress_map|get_item:req.status|default:0 }}"
+                data-status="{{ req.status }}"
+                style="transform: scaleX(-1)"
+              ></canvas>
+              <div id="progressText-{{ req.id }}" class="position-absolute top-50 start-50 translate-middle fs-1 fw-bold">0%</div>
+              <div
+                class="badge fs-5 rounded-pill border-end border-top border-secondary fw-bold text-dark mt-2 position-absolute bg-white text-muted"
+                style="top: 0; right: 0"
+              >
+                {{ req.get_status_display }}
+              </div>
             </div>
-            {% endif %}
+
+            <div class="px-5 w-100">
+              <div class="d-flex justify-content-between">
+                <div class="d-flex flex-column align-items-center">
+                  <h4 class="fs-bold text-muted">Requested Item</h4>
+                  <p class="fs-bold fs-1">{{ req.da_request.count }}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- <div class="w-100 fs-2">pending</div> -->
         </div>
-
-        {% if page_obj.has_other_pages %}
-    {% include 'pagination.html' %}
-{% endif %}
-
+      </div>
+      {% endfor %} {% else %}
+      <div class="alert alert-warning text-center"><i class="bi bi-exclamation-circle"></i> No collection requests found.</div>
+      {% endif %}
     </div>
+
+    {% if page_obj.has_other_pages %} {% include 'pagination.html' %} {% endif %}
+  </div>
 </div>
+
+{% comment %}
+<a href="{% url 'view_request' req.id %}" role="button" class="btn btn-outline-secondary btn-md">Detail</a>
+<a href="{% url 'work_order_detail' work_order.id %}" class="btn btn-sm btn-success">View More</a>
+<div class="badge rounded-pill bg-primary">{{ req.get_status_display }}</div>
+
+{% endcomment %}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const progressCharts = document.querySelectorAll('canvas[id^="progressChart-"]');
+
+    function getChartConfig(canvas) {
+      const status = canvas.dataset.status;
+      const progress = parseFloat(canvas.dataset.progress);
+      console.log(canvas.dataset);
+      // Status-based color configurations
+      const statusColors = {
+        "{{ PENDING }}": {
+          backgroundColor: ["#FFC107", "transparent"], // Amber shades
+        },
+        "{{FORWARDED}}": {
+          backgroundColor: ["#2196F3", "transparent"], // Blue shades
+        },
+        "{{APPROVED}}": {
+          backgroundColor: ["#4CAF50", "transparent"], // Green shades
+        },
+        "{{ISSUED}}": {
+          backgroundColor: ["#9C27B0", "transparent"], // Purple shades
+        },
+        "{{COLLECTED}}": {
+          backgroundColor: ["#FF5722", "transparent"], // Orange shades
+        },
+        DEFAULT: {
+          backgroundColor: ["#9E9E9E", "transparent"], // Gray shades
+        },
+      };
+
+      // Select color scheme
+      const colors = statusColors[status] || statusColors["DEFAULT"];
+
+      return {
+        data: {
+          datasets: [
+            {
+              data: [progress, 100 - progress],
+              backgroundColor: colors.backgroundColor,
+              borderColor: colors.backgroundColor,
+              borderWidth: 2,
+            },
+          ],
+        },
+        colors: colors,
+      };
+    }
+
+    function createProgressChart(canvas) {
+      const progressText = document.getElementById(`progressText-${canvas.id.split("-")[1]}`);
+      const progress = parseFloat(canvas.dataset.progress);
+      const chartConfig = getChartConfig(canvas);
+
+      const chart = new Chart(canvas.getContext("2d"), {
+        type: "doughnut",
+        data: chartConfig.data,
+        options: {
+          cutout: "80%",
+          responsive: true,
+          animation: {
+            animateRotate: true,
+            animateScale: true,
+            duration: 1500,
+            onProgress: function (animation) {
+              const chartArea = this.chartArea;
+              const progress = animation.currentStep / animation.numSteps;
+              const currentProgress = Math.round(progress * this.data.datasets[0].data[0]);
+              progressText.textContent = `${currentProgress}%`;
+              //   console.log(this.data.datasets[0].data);
+            },
+          },
+          plugins: {
+            legend: {
+              display: true, // Enable legend
+              position: "bottom", // Position it at the bottom
+              labels: {
+                font: { size: 14 }, // Adjust font size
+                color: "#333", // Change font color
+                boxWidth: 20, // Width of color box
+                padding: 15, // Space between legend items
+              },
+            },
+            tooltip: { enabled: false },
+          },
+        },
+      });
+
+      return chart;
+    }
+
+    // Create charts for all progress canvas elements
+    progressCharts.forEach(createProgressChart);
+  });
+</script>
+
 {% endblock %}

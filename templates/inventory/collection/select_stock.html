@@ -1,7 +1,117 @@
 <!-- templates/app_name/multi_select.html -->
 {% extends "base.html" %} {% load static %} {% block content %}
 
-<div class="modal fade" id="multiSelectModal" tabindex="-1" aria-labelledby="multiSelectModalLabel" aria-hidden="true">
+<style>
+  .modal-back-drop {
+    background: rgba(0, 0, 0, 0.3);
+    backdrop-filter: blur(15px);
+  }
+
+  .modal-background {
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.125);
+    box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+  }
+</style>
+<div class="modal fade modal-back-drop modal-back-drop" id="quantityModal" tabindex="-1" aria-labelledby="quantityModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg rounded-3">
+      <div class="modal-header">
+        <h5 class="modal-title" id="quantityModalLabel">Select Quantity</h5>
+        <button type="button" class="btn-close btn-cl" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div class="card border-0 shadow-sm p-3 mb-3">
+          <div class="mb-2 d-flex justify-content-between w-100">
+            <h6 class="form-label fw-bold text-secondary text-nowrap">Item Name</h6>
+            <span id="item-name" class="form-control-plaintext pb-1 text-dark text-end fw-semibold"></span>
+          </div>
+          <hr />
+          <div class="mb-2 d-flex justify-content-between w-100">
+            <h6 class="form-label fw-bold text-secondary text-nowrap">Item Type</h6>
+            <span id="item-type" class="form-control-plaintext pb-1 text-dark text-end fw-semibold"></span>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label for="quantity-input" class="form-label fw-bold text-secondary">Quantity</label>
+          <div class="input-group">
+            <input type="number" class="form-control text-center" id="quantity-input" min="1" />
+            <span class="input-group-text bg-light" id="unit-measurement"></span>
+          </div>
+          <div class="invalid-feedback">Please enter a valid quantity (1 - <span id="max-quantity-text"></span>)</div>
+        </div>
+        <p class="text-muted text-end mb-0">
+          <small>Max available: <span id="max-quantity" class="fw-bold text-danger"></span></small>
+        </p>
+      </div>
+      <div class="modal-footer border-top-0">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="select-quantity-btn">Confirm</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal structure -->
+<div
+  class="modal fade modal-back-drop modal-back-drop"
+  id="responseModal"
+  tabindex="-1"
+  aria-labelledby="responseModalLabel"
+  aria-hidden="true"
+  data-bs-backdrop="static"
+  data-bs-keyboard="false"
+>
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content modal-background">
+      <div class="modal-header">
+        <h5 class="modal-title" id="responseModalLabel">Checkout Confirmation</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <!-- The returned HTML will be inserted here -->
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary btn-lg" data-bs-dismiss="modal">Close</button>
+        <button type="button" class="btn btn-danger btn-lg" data-bs-dismiss="modal" onclick="handleSubmit(CONFIRM_CHECKOUT_URL)">Confirm</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Loading Modal -->
+<div
+  class="modal"
+  id="loadingModal"
+  data-bs-backdrop="static"
+  data-bs-keyboard="false"
+  tabindex="-1"
+  style="background: rgba(0, 0, 0, 0.3); backdrop-filter: blur(15px)"
+>
+  <div class="modal-dialog modal-dialog-centered">
+    <div
+      class="modal-content modal-background"
+      style="
+        background: rgba(255, 255, 255, 0.8);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.125);
+        box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+      "
+    >
+      <div class="modal-body d-flex align-items-center justify-content-center" style="height: 200px">
+        <div class="loader-container" style="display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 1rem">
+          <div class="spinner-border spinner-custom text-primary" role="status" style="width: 3rem; height: 3rem">
+            <span class="visually-hidden">Loading...</span>
+          </div>
+          <p id="loadingText" class="text-center mb-0">Processing your request...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade modal-back-drop" id="multiSelectModal" tabindex="-1" aria-labelledby="multiSelectModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-header">
@@ -41,11 +151,11 @@
       </div>
       <div class="modal-footer d-flex justify-content-between">
         {% if select_type == 'request' %}
-        <button type="button" class="btn btn-outline-secondary" id="modal-auto-select">System Select</button>
+        <button type="button" class="btn btn-outline-secondary" id="modal-auto-select" onclick="handleAutoSelect()">System Select</button>
         {% endif %}
         <div class="">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-          <button type="button" class="btn btn-primary" id="modal-submit-btn">Select</button>
+          <button type="button" class="btn btn-primary" id="modal-submit-btn" onclick="handleSelect()">Select</button>
         </div>
       </div>
     </div>
@@ -70,10 +180,16 @@
           <div class="mb-4 d-flex justify-content-end" style="width: 100%">
             <button onclick="javascript:window.history.back()" class="btn btn-outline-success btn-lg" style="height: 50px">Back</button>
           </div>
+
           <div class="mb-4 w-100 d-flex gap-4">
             <div class="w-50">
               <h5>Demanded By</h5>
               <p class="text-muted">{{ collection_request.user }}</p>
+            </div>
+            <div class="w-50">
+              <div class="border border-dark d-flex justify-content-center">
+                <img class="object-fit-cover" width="500" style="max-height: 5.2rem" src="{{collection_request.user.signature.url}}" />
+              </div>
             </div>
           </div>
           <div class="mb-4 w-100 d-flex gap-4">
@@ -81,23 +197,29 @@
               <h5>Request Forwarded By</h5>
               <p class="text-muted">{{ collection_request.eco }}</p>
             </div>
-          </div>
-
-          <div class="mb-4 w-100 d-flex gap-4">
             <div class="w-50">
-              <h5>Reason For Collection</h5>
-              <textarea class="form-control" rows="4" disabled>
+              <div class="border border-dark d-flex justify-content-center">
+                <img class="object-fit-cover" width="500" style="max-height: 5.2rem" src="{{collection_request.eco.signature.url}}" />
+              </div>
+            </div>
+          </div>
+          <div class="d-flex">
+            <div class="mb-4 w-100 d-flex gap-4">
+              <div class="w-50">
+                <h5>Reason For Collection</h5>
+                <textarea class="form-control" rows="4" disabled>
 {{ collection_request.reason }}
                             </textarea
-              >
-            </div>
-            <div class="w-50">
-              <div class="mb-4">
-                <h5>Work Order: <span class="text-muted">{{ collection_request.work_order }}</span></h5>
-                <textarea class="form-control" rows="4" disabled>
+                >
+              </div>
+              <div class="w-50">
+                <div class="mb-4">
+                  <h5>Work Order: <span class="text-muted">{{ collection_request.work_order }}</span></h5>
+                  <textarea class="form-control" rows="4" disabled>
 {{ collection_request.work_order.description }}
                             </textarea
-                >
+                  >
+                </div>
               </div>
             </div>
           </div>
@@ -123,588 +245,596 @@
     <!-- Requested Items Formset -->
     <div class="requested-items-formset">
       <h4 class="mb-3">Requested Items</h4>
-      <form id="multi-select-form" method="post">
-        <div id="formset-container">
-          <table class="table table-hover table-bordered align-middle">
-            {% csrf_token %} {% for da_request in collection_request.da_request.all %}
-            <thead class="table-primary">
-              <tr>
-                <th class="text-center">Part Number</th>
-                <th class="text-center">Designation</th>
-                <th class="text-center">Requested Quantity</th>
-                <th class="text-center">Approved Quantity</th>
-                {% if select_type == 'return' %}
-                <th class="text-center">Collected Quantity</th>
-                {% endif %}
-                <th class="text-center">Status</th>
-                <th class="text-center">Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td class="text-center">{{ da_request.item.part_number }}</td>
-                <td class="text-center">{{ da_request.item.name }}</td>
-                <td class="text-center">{{ da_request.requested_quantity }}</td>
-                <td class="text-center">{{ da_request.approved_quantity }}</td>
-                {% if select_type == 'return' %}
-                <td class="text-center">{{ da_request.collected_quantity }}</td>
-                {% endif %}
-                <td class="text-center">{{ da_request.get_status_display }}</td>
-                <td class="text-center">
-                  {% if da_request.item.item_type == 'stockable' %}
-                  <button
-                    type="button"
-                    class="btn btn-primary"
-                    data-bs-toggle="modal"
-                    data-bs-target="#multiSelectModal"
-                    data-item-id="{{da_request.pk}}"
-                    data-da-request-id="da-req-{{da_request.pk}}"
-                    data-input-container="da-req-container-{{ da_request.pk }}"
-                    data-modal-title="Select stock"
-                    onclick="setupMultiSelectModal()"
-                  >
-                    Select Stock
-                  </button>
-                  {% else %} {% if select_type == 'return' %}
-                  <button
-                    type="button"
-                    class="btn btn-primary"
-                    data-item-id="{{da_request.item.pk}}"
-                    data-da-request-id="da-req-{{da_request.pk}}"
-                    data-input-container="da-req-container-{{ da_request.pk }}"
-                    data-modal-title="Select stock"
-                    data-max-quantity="{{da_request.collected_quantity}}"
-                    onclick="addQuantityInput()"
-                  >
-                    Select Stock
-                  </button>
+      <div id="formset-container">
+        {% for da_request in collection_request.da_request.all %}
+        <table class="table table-hover table-striped align-middle">
+          {% csrf_token %} {% with unit=da_request.item.unit_of_measurement %}
+          <thead class="table-primary">
+            <tr>
+              <th class="text-center">Part Number</th>
+              <th class="text-center">Designation</th>
+              <th class="text-center">Requested Quantity</th>
+              <th class="text-center">Approved Quantity</th>
+              {% if select_type == 'return' %}
+              <th class="text-center">Collected Quantity</th>
+              {% endif %}
+              <th class="text-center">Status</th>
+              <th class="text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-center">{{ da_request.item.part_number }}</td>
+              <td class="text-center">{{ da_request.item.name }}</td>
+              <td class="text-center">{{ da_request.requested_quantity }} {{ unit }}</td>
+              <td class="text-center">{{ da_request.approved_quantity }} {{ unit }}</td>
+              {% if select_type == 'return' %}
+              <td class="text-center">{{ da_request.collected_quantity }} {{ unit }}</td>
+              {% endif %}
+              <td class="text-center">{{ da_request.get_status_display }}</td>
+              <td class="text-center">
+                {% if da_request.item.item_type == 'stockable' %}
+                <button
+                  type="button"
+                  class="btn btn-primary"
+                  data-bs-toggle="modal"
+                  data-bs-target="#multiSelectModal"
+                  data-item-id="{{da_request.pk}}"
+                  data-da-request-id="da-req-{{da_request.pk}}"
+                  data-input-container="da-req-container-{{ da_request.pk }}"
+                  data-modal-title="Select stock"
+                  onclick="multiSelectModalSetup()"
+                >
+                  Select Stock
+                </button>
+                {% else %} {% if select_type == 'return' %}
+                <button
+                  type="button"
+                  class="btn btn-primary"
+                  data-item-id="{{da_request.item.pk}}"
+                  data-item-name="{{da_request.item.name}}"
+                  data-da-request-id="da-req-{{da_request.pk}}"
+                  data-input-container="da-req-container-{{ da_request.pk }}"
+                  data-unit="{{ da_request.item.unit_of_measurement}}"
+                  data-modal-title="Select stock"
+                  data-max-quantity="{{da_request.collected_quantity}}"
+                  onclick="addQuantityInput()"
+                >
+                  Select Stock
+                </button>
 
-                  {% else %}
-                  <button
-                    type="button"
-                    class="btn btn-primary"
-                    data-item-id="{{da_request.item.pk}}"
-                    data-da-request-id="da-req-{{da_request.pk}}"
-                    data-input-container="da-req-container-{{ da_request.pk }}"
-                    data-modal-title="Select stock"
-                    data-max-quantity="{{da_request.approved_quantity}}"
-                    onclick="addQuantityInput()"
-                  >
-                    Select Stock
-                  </button>
-                  {% endif %} {% endif %}
-                </td>
-              </tr>
-
-              <tr id="da-req-container-{{ da_request.pk }}"></tr>
-            </tbody>
-            {% endfor %}
-          </table>
+                {% else %}
+                <button
+                  type="button"
+                  data-item-name="{{da_request.item.name}}"
+                  class="btn btn-primary"
+                  data-item-id="{{da_request.item.pk}}"
+                  data-da-request-id="da-req-{{da_request.pk}}"
+                  data-input-container="da-req-container-{{ da_request.pk }}"
+                  data-modal-title="Select stock"
+                  data-unit="{{ da_request.item.unit_of_measurement}}"
+                  data-max-quantity="{{da_request.approved_quantity}}"
+                  onclick="addQuantityInput()"
+                  data-modal-title="Select stock"
+                >
+                  Select Stock
+                </button>
+                {% endif %} {% endif %}
+              </td>
+            </tr>
+          </tbody>
+          {% endwith %}
+        </table>
+        <div class="container-fluid px-0">
+          <div id="da-req-container-{{ da_request.pk }}" class="row row-cols-1 row-cols-md-4 g-4">
+            <!-- Dynamically added items will go here -->
+          </div>
         </div>
 
-        <!-- Add Item Button -->
-        <button type="submit" class="btn btn-danger mt-4" style="width: 100%">Finish Selection</button>
-      </form>
+        {% endfor %}
+      </div>
+
+      <!-- Add Item Button -->
+      <button type="submit" class="btn btn-danger mt-4" style="width: 100%" onclick="handleSubmit()">Finish Selection</button>
     </div>
   </div>
 </div>
 
 <!-- Modal container -->
+<!-- <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script> -->
 
 <script>
   const selectionsByContainer = {};
-  const multiSelectForm = document.getElementById("multi-select-form");
+  const searchInput = document.getElementById("search-input");
+  const selectedTags = document.getElementById("selected-tags");
+  const selectionCount = document.getElementById("selection-count");
+  const itemsContainer = document.getElementById("items-container");
+  const noItemsMessage = document.getElementById("no-items-message");
+  const selectedItemsContainer = document.getElementById("selected-items-container");
+  const selectedItemsInputs = document.getElementById("selected-items-inputs");
+  const multiSelectModal = document.getElementById("multiSelectModal");
+  let debounceTimeout;
 
-  // Function to handle the multi-select modal setup and functionality
-  function setupMultiSelectModal() {
-    // Get references to elements - cached for performance
-    const multiSelectModal = document.getElementById("multiSelectModal");
-    const modalSubmitBtn = document.getElementById("modal-submit-btn");
-    const modalAutoSelectBtn = document.getElementById("modal-auto-select");
-    const searchInput = document.getElementById("search-input");
-    const itemsContainer = document.getElementById("items-container");
-    const noItemsMessage = document.getElementById("no-items-message");
-    const selectedItemsContainer = document.getElementById("selected-items-container");
-    const selectedTags = document.getElementById("selected-tags");
-    const selectionCount = document.getElementById("selection-count");
-    const selectedItemsInputs = document.getElementById("selected-items-inputs");
-    const modalTitle = document.getElementById("multiSelectModalLabel");
+  // Global storage for selections by container ID
+  let currentItemId = null;
+  let currentInputContainer = null;
+  let currentRequestId = null;
 
-    // Global storage for selections by container ID
-    let debounceTimeout;
-    let currentItemId = null;
-    let currentInputContainer = null;
-    let currentRequestId = null;
+  function handleAutoSelect() {
+    if (SELECT_TYPE !== "request") return;
 
-    // Add selected tag
-    function addSelectedTag(item) {
-      const tagElement = document.createElement("span");
-      tagElement.className = "badge rounded-pill bg-primary me-2 mb-2 selected-tag";
-      tagElement.dataset.id = item.id;
-      tagElement.textContent = item.serial_number;
-      selectedTags.appendChild(tagElement);
-    }
+    clearTimeout(debounceTimeout);
+    debounceTimeout = setTimeout(() => {
+      const itemId = currentItemId;
 
-    // Remove selected tag
-    function removeSelectedTag(itemId) {
-      const tag = selectedTags.querySelector(`.selected-tag[data-id="${itemId}"]`);
-      if (tag) tag.remove();
-    }
+      if (!itemId) return;
 
-    // Search items with debounce
-    function handleSearch() {
-      clearTimeout(debounceTimeout);
-      debounceTimeout = setTimeout(() => {
-        const searchTerm = searchInput.value.trim();
-        const itemId = currentItemId;
+      fetch(SEARCH_ITEMS_URL, {
+        method: "POST",
+        body: JSON.stringify({ id: itemId, auto: true }),
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": CSRF_TOKEN,
+        },
+      })
+        .then((response) => response.json())
+        .then((data) => {
+          // Clear current items
+          itemsContainer.querySelectorAll(".item-entry").forEach((el) => el.remove());
 
-        if (!itemId) return;
+          // Get the current selected items for this container
+          const selectedItems = selectionsByContainer[currentInputContainer] || [];
 
-        fetch(SEARCH_ITEMS_URL, {
-          method: "POST",
-          body: JSON.stringify({ search_term: searchTerm, id: itemId, select_type: SELECT_TYPE }),
-          headers: {
-            "Content-Type": "application/json",
-            "X-CSRFToken": CSRF_TOKEN,
-          },
+          // Add filtered items
+          if (data.items.length > 0) {
+            const fragment = document.createDocumentFragment();
+
+            data.items.forEach((item) => {
+              const isSelected = true;
+              const itemElement = document.createElement("div");
+              itemElement.className = `list-group-item list-group-item-action d-flex align-items-center item-entry active }`;
+              itemElement.dataset.id = item.id;
+              itemElement.dataset.name = item.serial_number;
+              itemElement.dataset.expiry_date = item.expiry_date;
+              itemElement.dataset.shelf_location__name = item.shelf_location__name;
+              itemElement.innerHTML = `
+                  <div class="form-check">
+                    <input class="form-check-input item-checkbox" type="checkbox" value="${item.id}"
+                           id="item-${item.id}">
+                    <label class="form-check-label" for="item-${item.id}">${item.serial_number}</label>
+                  </div>
+                `;
+              const checkbox = itemElement.querySelector(".item-checkbox");
+              checkbox.addEventListener("change", handleItemToggle);
+              checkbox.checked = true; // or false to uncheck it
+              const event = new Event("change", { bubbles: true });
+              checkbox.dispatchEvent(event);
+
+              fragment.appendChild(itemElement);
+            });
+
+            itemsContainer.insertBefore(fragment, noItemsMessage);
+            noItemsMessage.classList.add("d-none");
+          } else {
+            noItemsMessage.classList.remove("d-none");
+          }
         })
-          .then((response) => response.json())
-          .then((data) => {
-            // Clear current items
-            itemsContainer.querySelectorAll(".item-entry").forEach((el) => el.remove());
-
-            // Get the current selected items for this container
-            const selectedItems = selectionsByContainer[currentInputContainer] || [];
-
-            // Add filtered items
-            if (data.items.length > 0) {
-              const fragment = document.createDocumentFragment();
-
-              data.items.forEach((item) => {
-                const isSelected = selectedItems.some((selectedItem) => selectedItem.id === item.id);
-                const itemElement = document.createElement("div");
-                itemElement.className = `list-group-item list-group-item-action d-flex align-items-center item-entry ${isSelected ? "active" : ""}`;
-                itemElement.dataset.id = item.id;
-                itemElement.dataset.name = item.serial_number;
-
-                itemElement.innerHTML = `
-                <div class="form-check">
-                  <input class="form-check-input item-checkbox" type="checkbox" value="${item.id}"
-                         id="item-${item.id}" ${isSelected ? "checked" : ""}>
-                  <label class="form-check-label" for="item-${item.id}">${item.serial_number}</label>
-                </div>
-              `;
-                itemElement.querySelector(".item-checkbox").addEventListener("change", handleItemToggle);
-
-                fragment.appendChild(itemElement);
-              });
-
-              itemsContainer.insertBefore(fragment, noItemsMessage);
-              noItemsMessage.classList.add("d-none");
-            } else {
-              noItemsMessage.classList.remove("d-none");
-            }
-          })
-          .catch((error) => console.error("Error searching items:", error));
-      }, 300);
-    }
-
-    // Toggle item selection
-    function handleItemToggle(e) {
-      if (!e.target.classList.contains("item-checkbox")) return;
-
-      const checkbox = e.target;
-      const itemEntry = checkbox.closest(".item-entry");
-      const itemId = parseInt(itemEntry.dataset.id);
-      const itemName = itemEntry.dataset.name;
-
-      // Initialize container's selections if needed
-      if (!selectionsByContainer[currentInputContainer]) {
-        selectionsByContainer[currentInputContainer] = [];
-      }
-
-      const selectedItems = selectionsByContainer[currentInputContainer];
-
-      if (checkbox.checked) {
-        // Add to selected items if not already selected
-        if (!selectedItems.some((item) => item.id === itemId)) {
-          const newItem = { id: itemId, serial_number: itemName };
-          selectedItems.push(newItem);
-          itemEntry.classList.add("active");
-          addSelectedTag(newItem);
-        }
-      } else {
-        // Remove from selected items
-        const newSelections = selectedItems.filter((item) => item.id !== itemId);
-        selectionsByContainer[currentInputContainer] = newSelections;
-        itemEntry.classList.remove("active");
-        removeSelectedTag(itemId);
-      }
-
-      updateSelectionCount();
-    }
-
-    // Update selection count display
-    function updateSelectionCount() {
-      const selectedItems = selectionsByContainer[currentInputContainer] || [];
-      if (selectionCount) {
-        selectionCount.textContent = selectedItems.length;
-      }
-    }
-
-    // Handle tag removal
-    function handleTagRemoval(e) {
-      if (!e.target.classList.contains("selected-tag")) return;
-
-      const tag = e.target;
-      const itemId = parseInt(tag.dataset.id);
-
-      // Update checkbox
-      const checkbox = itemsContainer.querySelector(`#item-${itemId}`);
-      if (checkbox) {
-        checkbox.checked = false;
-        const itemEntry = checkbox.closest(".item-entry");
-        if (itemEntry) itemEntry.classList.remove("active");
-      }
-
-      // Remove from selected items
-      if (selectionsByContainer[currentInputContainer]) {
-        selectionsByContainer[currentInputContainer] = selectionsByContainer[currentInputContainer].filter((item) => item.id !== itemId);
-      }
-
-      tag.remove();
-      updateSelectionCount();
-    }
-
-    // Function to handle form submission
-    function handleSelect() {
-      const selectedItems = selectionsByContainer[currentInputContainer] || [];
-      const inputContainer = document.getElementById(currentInputContainer);
-      if (inputContainer) {
-        // Clear previous content
-        const existingItems = inputContainer.querySelectorAll(`input[name="${currentRequestId}"]`);
-        existingItems.forEach((item) => item.parentElement?.removeChild(item));
-        // Remove existing badges
-        const existingBadges = inputContainer.querySelectorAll(".badge.rounded-pill.bg-primary");
-        existingBadges.forEach((badge) => badge.parentElement?.removeChild(badge));
-        // Add new selected items
-        const fragment = document.createDocumentFragment();
-        const cell = document.createElement("td");
-        selectedItems.forEach((item) => {
-          cell.colSpan = 6; // Use colSpan (camelCase), not ariaColSpan
-          const input = document.createElement("input");
-          input.type = "hidden";
-          input.name = currentRequestId;
-          input.value = item.id;
-          const span = document.createElement("span");
-          span.className = "badge rounded-pill bg-primary me-1 mb-1";
-          span.textContent = item.serial_number;
-
-          // Assemble the elements
-          cell.appendChild(input);
-          cell.appendChild(span);
-          fragment.appendChild(cell);
-        });
-        inputContainer.appendChild(fragment);
-      }
-      // Close the modal
-      const bootstrapModal = bootstrap.Modal.getInstance(multiSelectModal);
-      if (bootstrapModal) {
-        bootstrapModal.hide();
-      }
-    }
-
-    function handleAutoSelect() {
-      clearTimeout(debounceTimeout);
-      debounceTimeout = setTimeout(() => {
-        const itemId = currentItemId;
-
-        if (!itemId) return;
-
-        fetch(SEARCH_ITEMS_URL, {
-          method: "POST",
-          body: JSON.stringify({ id: itemId, auto: true }),
-          headers: {
-            "Content-Type": "application/json",
-            "X-CSRFToken": CSRF_TOKEN,
-          },
-        })
-          .then((response) => response.json())
-          .then((data) => {
-            // Clear current items
-            itemsContainer.querySelectorAll(".item-entry").forEach((el) => el.remove());
-
-            // Get the current selected items for this container
-            const selectedItems = selectionsByContainer[currentInputContainer] || [];
-
-            // Add filtered items
-            if (data.items.length > 0) {
-              const fragment = document.createDocumentFragment();
-
-              data.items.forEach((item) => {
-                const isSelected = true;
-                const itemElement = document.createElement("div");
-                itemElement.className = `list-group-item list-group-item-action d-flex align-items-center item-entry active }`;
-                itemElement.dataset.id = item.id;
-                itemElement.dataset.name = item.serial_number;
-
-                itemElement.innerHTML = `
-                <div class="form-check">
-                  <input class="form-check-input item-checkbox" type="checkbox" value="${item.id}"
-                         id="item-${item.id}">
-                  <label class="form-check-label" for="item-${item.id}">${item.serial_number}</label>
-                </div>
-              `;
-                const checkbox = itemElement.querySelector(".item-checkbox");
-                checkbox.addEventListener("change", handleItemToggle);
-                checkbox.checked = true; // or false to uncheck it
-                const event = new Event("change", { bubbles: true });
-                checkbox.dispatchEvent(event);
-
-                fragment.appendChild(itemElement);
-              });
-
-              itemsContainer.insertBefore(fragment, noItemsMessage);
-              noItemsMessage.classList.add("d-none");
-            } else {
-              noItemsMessage.classList.remove("d-none");
-            }
-          })
-          .catch((error) => console.error("Error searching items:", error));
-      }, 300);
-    }
-
-    // Function to populate tags from current selection
-    function populateTagsFromSelection() {
-      // Clear existing tags
-      selectedTags.innerHTML = "";
-
-      // Get current selection
-      const selectedItems = selectionsByContainer[currentInputContainer] || [];
-      console.log("here", selectedItems);
-
-      // Add tags for each selected item
-      selectedItems.forEach((item) => {
-        addSelectedTag(item);
-      });
-
-      // Update count
-      updateSelectionCount();
-    }
-
-    // Event Listeners
-    // Modal setup - use normal event listener to keep tracking selections
-    multiSelectModal.addEventListener(
-      "show.bs.modal",
-      function (event) {
-        console.log("bqwhkdkdw");
-        const button = event.relatedTarget;
-        const itemId = button.dataset.itemId;
-        const daRequestId = button.dataset.daRequestId;
-        const inputContainerId = button.dataset.inputContainer;
-
-        // Store current context
-        currentItemId = itemId;
-        currentInputContainer = inputContainerId;
-        currentRequestId = daRequestId;
-
-        // Initialize container's selections if needed
-        if (!selectionsByContainer[inputContainerId]) {
-          selectionsByContainer[inputContainerId] = [];
-        }
-
-        // Set form properties
-        // multiSelectForm.dataset.itemId = itemId;
-
-        // Set modal title if provided
-        if (button.dataset.modalTitle) modalTitle.textContent = button.dataset.modalTitle;
-
-        // Reset search input
-        searchInput.value = "";
-
-        // Populate tags from current selection
-        populateTagsFromSelection();
-
-        // Trigger initial search
-        handleSearch();
-
-        // Submit button - use separate function for the submit button
-      },
-      { once: true }
-    );
-
-    modalSubmitBtn.removeEventListener("click", handleSelect);
-    modalSubmitBtn.addEventListener("click", handleSelect);
-    if (SELECT_TYPE === "request") modalAutoSelectBtn.addEventListener("click", handleAutoSelect);
-
-    // Focus search input when modal is shown
-    multiSelectModal.addEventListener("shown.bs.modal", () => searchInput.focus());
-
-    // Event delegation for tag removal
-    selectedTags.addEventListener("click", handleTagRemoval);
-
-    // Search input
-    searchInput.addEventListener("input", handleSearch);
+        .catch((error) => console.error("Error searching items:", error));
+    }, 300);
   }
 
   function addQuantityInput() {
-    // Get the current context from the clicked button
     const button = event.currentTarget;
     const daRequestId = button.dataset.daRequestId;
+    const itemName = button.dataset.itemName;
     const inputContainerId = button.dataset.inputContainer;
     const maxQuantity = parseInt(button.dataset.maxQuantity) || 1;
+    const itemType = button.dataset.itemType || "NON-STOCKABLE";
+    const unitOfMeasurement = button.dataset.unit || "unit(s)";
     const inputContainer = document.getElementById(inputContainerId);
+    const modal = document.getElementById("quantityModal");
 
-    // Check if an input already exists for this request
-    if (inputContainer) {
-      const existingQuantityInput = inputContainer.querySelector(`input[name="${daRequestId}"][type="number"]`);
+    // Set modal content
+    document.getElementById("item-name").textContent = itemName;
+    document.getElementById("item-type").textContent = itemType;
+    document.getElementById("max-quantity").textContent = maxQuantity;
+    document.getElementById("max-quantity-text").textContent = maxQuantity;
+    document.getElementById("unit-measurement").textContent = unitOfMeasurement;
 
-      // If an input already exists, just focus on it and exit the function
-      if (existingQuantityInput) {
-        existingQuantityInput.focus();
+    const quantityInput = document.getElementById("quantity-input");
+    quantityInput.max = maxQuantity;
+    quantityInput.value = maxQuantity;
+    quantityInput.classList.remove("is-invalid");
+
+    // Add event listener to input field to validate quantity
+    quantityInput.addEventListener("input", function () {
+      const value = parseInt(this.value) || 0;
+      if (value > maxQuantity || value < 1) {
+        this.classList.add("is-invalid");
+      } else {
+        this.classList.remove("is-invalid");
+      }
+    });
+
+    // Add event listener to select button
+    const selectBtn = document.getElementById("select-quantity-btn");
+    selectBtn.dataset.daRequestId = daRequestId;
+    selectBtn.dataset.itemName = itemName;
+    selectBtn.dataset.itemType = itemType;
+    selectBtn.dataset.inputContainerId = inputContainerId;
+
+    selectBtn.onclick = function () {
+      const quantity = parseInt(document.getElementById("quantity-input").value) || 0;
+
+      if (quantity < 1 || quantity > maxQuantity) {
+        document.getElementById("quantity-input").classList.add("is-invalid");
         return;
       }
 
-      // Clear previous content
-      const existingItems = inputContainer.querySelectorAll(`input[name="${daRequestId}"]`);
-      existingItems.forEach((item) => item.parentElement?.removeChild(item));
+      // Insert data into selectionsByContainer
+      selectionsByContainer[inputContainerId] = [
+        {
+          id: null,
+          type: itemType,
+          name: itemName,
+          quantity: quantity,
+          unit: unitOfMeasurement,
+        },
+      ];
 
-      // Remove existing badges
-      const existingBadges = inputContainer.querySelectorAll(".badge.rounded-pill");
-      existingBadges.forEach((badge) => badge.parentElement?.removeChild(badge));
+      // Close modal
+      const modalInstance = bootstrap.Modal.getInstance(modal);
+      modalInstance.hide();
 
-      // Create row and cell with colspan
-      const cell = document.createElement("td");
-      cell.colSpan = 6;
-
-      // Create input group for proper styling
-      const inputGroup = document.createElement("div");
-      inputGroup.className = "input-group input-group-sm mb-2 w-25";
-
-      // Create quantity input with constraints
-      const quantityInput = document.createElement("input");
-      quantityInput.type = "number";
-      quantityInput.className = "form-control";
-      quantityInput.name = daRequestId;
-      quantityInput.min = "1";
-      quantityInput.max = maxQuantity;
-      quantityInput.value = "1";
-      quantityInput.placeholder = "Quantity";
-
-      // Create label
-      const labelSpan = document.createElement("span");
-      labelSpan.className = "input-group-text";
-      labelSpan.textContent = "Qty";
-
-      // Add help text
-      const helpText = document.createElement("small");
-      helpText.className = "form-text text-muted mt-1";
-      helpText.textContent = `Maximum allowed: ${maxQuantity}`;
-
-      // Add validation feedback
-      quantityInput.addEventListener("input", function () {
-        const value = parseInt(this.value) || 0;
-        if (value > maxQuantity) {
-          this.classList.add("is-invalid");
-          helpText.classList.remove("text-muted");
-          helpText.classList.add("text-danger");
-          helpText.textContent = `Cannot exceed approved quantity of ${maxQuantity}`;
-        } else {
-          this.classList.remove("is-invalid");
-          helpText.classList.remove("text-danger");
-          helpText.classList.add("text-muted");
-          helpText.textContent = `Maximum allowed: ${maxQuantity}`;
-        }
-      });
-
-      // Hidden input to identify this as a non-stockable item
-      const typeInput = document.createElement("input");
-      typeInput.type = "hidden";
-      typeInput.name = `${daRequestId}-type`;
-      typeInput.value = "non-stockable";
-
-      // Assemble and append
-      inputGroup.appendChild(labelSpan);
-      inputGroup.appendChild(quantityInput);
-      cell.appendChild(inputGroup);
-      cell.appendChild(helpText);
-      cell.appendChild(typeInput);
-
-      // Clear existing content and add the new row
-      inputContainer.innerHTML = "";
-      inputContainer.appendChild(cell);
-
-      // Focus on the newly created input
-      quantityInput.focus();
-    }
+      handleSelect();
+    };
+    currentInputContainer = inputContainerId;
+    // Show modal
+    const modalInstance = new bootstrap.Modal(modal);
+    modalInstance.show();
   }
 
-  function handleSubmit(event) {
-    const form = event.target;
-    event.preventDefault();
+  function transformData(data) {
+    const result = {};
 
-    const formData = new FormData(form);
+    Object.keys(data).forEach((key) => {
+      const containerId = key.split("-").pop();
 
-    const csrfToken = formData.get("csrfmiddlewaretoken");
+      const itemIds = data[key].map((item) => item.id || item.quantity);
 
-    const dataByIdMap = {};
+      result[containerId] = itemIds;
+    });
 
-    for (const [key, value] of formData.entries()) {
-      if (key === "csrfmiddlewaretoken") continue;
+    return result;
+  }
 
-      if (key.startsWith("da-req-")) {
-        const reqId = key.split("-")[2];
+  function handleSubmit(url = window.location.href) {
+    const loadingModal = new LoadingModal();
+    loadingModal.show();
 
-        if (!dataByIdMap[reqId]) {
-          dataByIdMap[reqId] = {
-            id: parseInt(reqId),
-            stocks: [],
-          };
-        }
-
-        dataByIdMap[reqId].stocks.push(parseInt(value));
-      }
-    }
-
-    const structuredData = {
-      "da-req": Object.values(dataByIdMap),
-      select_type: SELECT_TYPE,
-    };
-
-    fetch(form.action, {
+    fetch(url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-CSRFToken": csrfToken,
+        "X-CSRFToken": CSRF_TOKEN,
       },
-      body: JSON.stringify(structuredData),
+      body: JSON.stringify(transformData(selectionsByContainer)),
     })
       .then((response) => {
+        response, response.headers.get("Location");
+        if (response.redirected) {
+          // Handle redirects directly
+          const redirectUrl = response.url;
+          if (redirectUrl) {
+            window.location.href = redirectUrl;
+            return new Promise.reject("Handled Redirect");
+          }
+        }
+
         if (!response.ok) {
           throw new Error("Network response was not ok");
         }
-        const contentType = response.headers.get("content-type");
-        if (contentType && contentType.includes("application/json")) {
-          return response.json();
-        } else {
-          // Handle redirect by checking the final URL
-          window.location.href = response.url;
-          return null;
-        }
-      })
-      .then((data) => {
-        console.log("Success:", data);
+
+        return response.text().then((html) => {
+          const modalBody = document.querySelector("#responseModal .modal-body");
+          modalBody.innerHTML = html;
+          const modal = new bootstrap.Modal(document.getElementById("responseModal"));
+          modal.show();
+        });
       })
       .catch((error) => {
-        console.error("Error:", error);
+        if (error.message !== "Redirect handled") {
+          console.error("Error:", error);
+        }
+      })
+      .finally(() => {
+        loadingModal.hide();
       });
   }
+  // Toggle item selection
+  function handleItemToggle(e) {
+    if (!e.target.classList.contains("item-checkbox")) return;
+    const TYPE = "STOCKABLE";
+    const checkbox = e.target;
+    const itemEntry = checkbox.closest(".item-entry");
+    const itemId = parseInt(itemEntry.dataset.id);
+    const itemName = itemEntry.dataset.name;
+    const expiryDate = itemEntry.dataset.expiry_date;
+    const type = itemEntry.dataset.type;
+    const shelfLocationName = itemEntry.dataset.shelf_location__name;
 
-  multiSelectForm.addEventListener("submit", handleSubmit, { once: true });
-  multiSelectForm.addEventListener("DOM", setupMultiSelectModal);
+    // Initialize container's selections if needed
+    if (!selectionsByContainer[currentInputContainer]) {
+      selectionsByContainer[currentInputContainer] = [];
+    }
+
+    const selectedItems = selectionsByContainer[currentInputContainer];
+
+    if (checkbox.checked) {
+      // Add to selected items if not already selected
+      if (!selectedItems.some((item) => item.id === itemId)) {
+        const newItem = { id: itemId, serialNumber: itemName, expiryDate, shelfLocationName, type: TYPE };
+        selectedItems.push(newItem);
+        itemEntry.classList.add("active");
+        addSelectedTag(newItem);
+      }
+    } else {
+      // Remove from selected items
+      const newSelections = selectedItems.filter((item) => item.id !== itemId);
+      selectionsByContainer[currentInputContainer] = newSelections;
+      itemEntry.classList.remove("active");
+      removeSelectedTag(itemId);
+    }
+
+    updateSelectionCount();
+  }
+
+  // Search items with debounce
+  function handleSearch() {
+    clearTimeout(debounceTimeout);
+    debounceTimeout = setTimeout(() => {
+      const searchTerm = searchInput.value.trim();
+      const itemId = currentItemId;
+
+      if (!itemId) return;
+
+      fetch(SEARCH_ITEMS_URL, {
+        method: "POST",
+        body: JSON.stringify({ search_term: searchTerm, id: itemId, select_type: SELECT_TYPE }),
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": CSRF_TOKEN,
+        },
+      })
+        .then((response) => response.json())
+        .then((data) => {
+          // Clear current items
+          itemsContainer.querySelectorAll(".item-entry").forEach((el) => el.remove());
+
+          // Get the current selected items for this container
+          const selectedItems = selectionsByContainer[currentInputContainer] || [];
+
+          // Add filtered items
+          if (data.items.length > 0) {
+            const fragment = document.createDocumentFragment();
+
+            data.items.forEach((item) => {
+              const isSelected = selectedItems.some((selectedItem) => selectedItem.id === item.id);
+              const itemElement = document.createElement("div");
+              itemElement.className = `list-group-item list-group-item-action d-flex align-items-center item-entry ${isSelected ? "active" : ""}`;
+              itemElement.dataset.id = item.id;
+              itemElement.dataset.name = item.serial_number;
+              itemElement.dataset.expiry_date = item.expiry_date;
+              itemElement.dataset.shelf_location__name = item.shelf_location__name;
+
+              itemElement.innerHTML = `
+                  <div class="form-check">
+                    <input class="form-check-input item-checkbox" type="checkbox" value="${item.id}"
+                           id="item-${item.id}" ${isSelected ? "checked" : ""}>
+                    <label class="form-check-label" for="item-${item.id}">${item.serial_number}</label>
+                  </div>
+                `;
+              itemElement.querySelector(".item-checkbox").addEventListener("change", handleItemToggle);
+
+              fragment.appendChild(itemElement);
+            });
+
+            itemsContainer.insertBefore(fragment, noItemsMessage);
+            noItemsMessage.classList.add("d-none");
+          } else {
+            noItemsMessage.classList.remove("d-none");
+          }
+        })
+        .catch((error) => console.error("Error searching items:", error));
+    }, 300);
+  }
+
+  function handleSelect() {
+    const selectedItems = selectionsByContainer[currentInputContainer] || [];
+    console.log(selectionsByContainer, currentInputContainer);
+    const inputContainer = document.getElementById(currentInputContainer);
+    if (inputContainer) {
+      const fragment = document.createDocumentFragment();
+      selectedItems.forEach((item) => {
+        // const input = document.createElement("input");
+        // input.type = "hidden";
+        // input.name = currentRequestId;
+        // input.value = item.id;
+
+        const colDiv = document.createElement("div");
+        colDiv.className = "col";
+        // Create card div
+        const cardDiv = document.createElement("div");
+        cardDiv.className = "card h-100 rounded-4 shadow-sm";
+        const cardBody = document.createElement("div");
+        cardBody.className = "card-body px-3";
+        cardBody.innerHTML =
+          item.type === "STOCKABLE"
+            ? `
+                   <div class="d-flex justify-content-between align-items-center mb-2">
+                      <h5 class="card-title mb-0">${item.serialNumber}</h5>
+                      <span class="badge bg-secondary">#${item.id}</span>
+                  </div>
+                  <div class="d-flex justify-content-between">
+                      <small class="text-muted">Location:</small>
+                      <span>${item.shelfLocationName}</span>
+                  </div>
+                  <div class="d-flex justify-content-between">
+                      <small class="text-muted">Expiry Date:</small>
+                      <span>${new Date(item.expiryDate).toLocaleDateString()}</span>
+                  </div>
+      `
+            : `
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                      <h5 class="card-title mb-0">${item.quantity} <span class="fs-6 fw-light text-muted">${item.unit}</span></h5>
+                      <span class="badge bg-danger">#${item.id}</span>
+                  </div>
+                  <div class="d-flex justify-content-between">
+                      <small class="text-muted">Location:</small>
+                      <span>${null}</span>
+                  </div>
+                  <div class="d-flex justify-content-between">
+                      <small class="text-muted">Expiry Date:</small>
+                      <span>${null}</span>
+                  </div>
+      `;
+        cardDiv.appendChild(cardBody);
+        // cardDiv.appendChild(input);
+        colDiv.appendChild(cardDiv);
+
+        // Add to grid
+        fragment.appendChild(colDiv);
+      });
+      inputContainer.innerHTML = "";
+      inputContainer.appendChild(fragment);
+    }
+    // Close the modal
+    const bootstrapModal = bootstrap.Modal.getInstance(multiSelectModal);
+    if (bootstrapModal) {
+      bootstrapModal.hide();
+    }
+  }
+
+  // Update selection count display
+  function updateSelectionCount() {
+    const selectedItems = selectionsByContainer[currentInputContainer] || [];
+    if (selectionCount) {
+      selectionCount.textContent = selectedItems.length;
+    }
+  }
+
+  // Add selected tag
+  function addSelectedTag(item) {
+    const tagElement = document.createElement("span");
+    tagElement.className = "badge rounded-pill bg-primary me-2 mb-2 selected-tag";
+    tagElement.dataset.id = item.id;
+    tagElement.textContent = item.serialNumber;
+    selectedTags.appendChild(tagElement);
+  }
+
+  // Function to populate tags from current selection
+  function populateTagsFromSelection() {
+    // Clear existing tags
+    selectedTags.innerHTML = "";
+
+    // Get current selection
+    const selectedItems = selectionsByContainer[currentInputContainer] || [];
+
+    // Add tags for each selected item
+    selectedItems.forEach((item) => {
+      addSelectedTag(item);
+    });
+
+    // Update count
+    updateSelectionCount();
+  }
+
+  // Remove selected tag
+  function removeSelectedTag(itemId) {
+    const tag = selectedTags.querySelector(`.selected-tag[data-id="${itemId}"]`);
+    if (tag) tag.remove();
+  }
+
+  // Handle tag removal
+  function handleTagRemoval(e) {
+    if (!e.target.classList.contains("selected-tag")) return;
+
+    const tag = e.target;
+    const itemId = parseInt(tag.dataset.id);
+
+    // Update checkbox
+    const checkbox = itemsContainer.querySelector(`#item-${itemId}`);
+    if (checkbox) {
+      checkbox.checked = false;
+      const itemEntry = checkbox.closest(".item-entry");
+      if (itemEntry) itemEntry.classList.remove("active");
+    }
+
+    // Remove from selected items
+    if (selectionsByContainer[currentInputContainer]) {
+      selectionsByContainer[currentInputContainer] = selectionsByContainer[currentInputContainer].filter((item) => item.id !== itemId);
+    }
+
+    tag.remove();
+    updateSelectionCount();
+  }
+
+  function multiSelectModalSetup() {
+    const modalTitle = document.getElementById("multiSelectModalLabel");
+
+    const button = event.currentTarget;
+    const itemId = button.dataset.itemId;
+    const daRequestId = button.dataset.daRequestId;
+    const inputContainerId = button.dataset.inputContainer;
+    // Store current context
+    currentItemId = itemId;
+    currentInputContainer = inputContainerId;
+    currentRequestId = daRequestId;
+
+    if (!selectionsByContainer[inputContainerId]) {
+      selectionsByContainer[inputContainerId] = [];
+    }
+
+    if (button.dataset.modalTitle) modalTitle.textContent = button.dataset.modalTitle;
+
+    searchInput.value = "";
+
+    populateTagsFromSelection();
+
+    handleSearch();
+    searchInput.focus();
+  }
+
+  selectedTags.addEventListener("click", handleTagRemoval);
+  searchInput.addEventListener("input", handleSearch);
 
   const SEARCH_ITEMS_URL = "{% url 'search_items' %}";
   const CSRF_TOKEN = "{{ csrf_token }}";
   const SELECT_TYPE = "{{ select_type }}";
+
+  const baseUrl = "{% url 'checkout_confirm' collection_request.pk %}";
+  const currentParams = new URLSearchParams(window.location.search);
+  const CONFIRM_CHECKOUT_URL = currentParams.toString() ? `${baseUrl}?${currentParams.toString()}` : baseUrl;
+
+  //   console.log(window.URLSearchParams());
+  // Loading Modal Utility
+  class LoadingModal {
+    constructor(modalId = "loadingModal") {
+      this.modal = new bootstrap.Modal(document.getElementById(modalId), {
+        backdrop: "static",
+        keyboard: false,
+      });
+    }
+
+    // Show loading modal
+    show() {
+      this.modal.show();
+    }
+
+    // Hide loading modal
+    hide() {
+      this.modal.hide();
+    }
+  }
 </script>
 {% endblock %}

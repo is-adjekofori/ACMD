@@ -13,19 +13,20 @@ def pending_user_count(request):
 
 
 def pending_requests_count(request):
-    co_return_request = 0
+    admin_pending_request = 0
     checkout = StockCollectionRequest.objects.filter(status=StateChoices.ISSUED, collected=False).count()
     if request.user.is_authenticated:
         if request.user.role == RoleChoices.CO:
-            co_return_request = StockCollectionRequest.objects.filter(status=StateChoices.APPROVED).count()
-            print(co_return_request)
+            admin_pending_request = StockCollectionRequest.objects.filter(status=StateChoices.APPROVED).count()
+        elif request.user.role == RoleChoices.COMMANDER:
+            admin_pending_request = StockCollectionRequest.objects.filter(status=StateChoices.FORWARDED).count()
     return {
         'commander_pending_requests_count': StockCollectionRequest.objects.filter(status=StateChoices.PENDING, commander=None).count(),
         'supervisor_pending_requests_count': StockCollectionRequest.objects.filter(status=StateChoices.PENDING, commander__isnull=False, supervisor=None).count(),
         'eco_pending_request': StockCollectionRequest.objects.filter(status=StateChoices.PENDING).count(),
         'checkout': checkout,
         'approved_return_request': ReturnOrder.objects.filter(status=StateChoices.APPROVED).count(),
-        'co_return_request': co_return_request
+        'admin_pending_request': admin_pending_request,
     }
 
 

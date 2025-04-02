@@ -1372,7 +1372,7 @@ class AddCollectorView(PersonnelMixin, CreateView):
     template_name = 'inventory/collection/add_collector.html'
     
     def get_success_url(self):
-        return reverse('preview', kwargs={'pk': self.request.GET.get('from-id')})
+        return reverse('select_stocks', kwargs={'pk': self.request.GET.get('from-id')}) + f'?c={self.object.pk}&type=agent'
 
 
 class CheckoutConfirmationView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):

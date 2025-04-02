@@ -109,7 +109,6 @@ urlpatterns = [
     path('checkout/select-stocks/<int:pk>/', SelectStockPage.as_view(), name='select_stocks'),
     path('checkout/select-collector/<int:pk>/', CollectorPageView.as_view(), name='select_collector'),
     path('checkout/add-collector/', AddCollectorView.as_view(), name='add-collector'),
-    path('checkout/add-collector/', AddCollectorView.as_view(), name='add-collector'),
 
     path('remove/bad-stocks/', BadStockListView.as_view(), name='bad_stock_list'),
     path('remove-bad-stocks/', RemoveBadStocksView.as_view(), name='remove_bad_stocks'),

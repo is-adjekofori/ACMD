@@ -1,7 +1,8 @@
 from django.contrib.auth import get_user_model
 
 from utils.choices import RoleChoices, StateChoices
-from .models import StockCollectionRequest, InventoryStock
+from .models import StockCollectionRequest, InventoryStock, ReturnOrder
+
 
 def pending_user_count(request):
     # Query for the count of inactive users (pending approval)
@@ -12,17 +13,19 @@ def pending_user_count(request):
 
 
 def pending_requests_count(request):
-    count3 = 0
-    checkout = StockCollectionRequest.objects.filter(status=StateChoices.ISSUED).count()
-    if request.user.is_authenticated and request.user.role.lower() == RoleChoices.ECO:
-        count3 = count = StockCollectionRequest.objects.filter(status=StateChoices.PENDING, user=request.user).count()
+    co_return_request = 0
+    checkout = StockCollectionRequest.objects.filter(status=StateChoices.ISSUED, collected=False).count()
+    if request.user.is_authenticated:
+        if request.user.role == RoleChoices.CO:
+            co_return_request = StockCollectionRequest.objects.filter(status=StateChoices.APPROVED).count()
+            print(co_return_request)
     return {
         'commander_pending_requests_count': StockCollectionRequest.objects.filter(status=StateChoices.PENDING, commander=None).count(),
         'supervisor_pending_requests_count': StockCollectionRequest.objects.filter(status=StateChoices.PENDING, commander__isnull=False, supervisor=None).count(),
-        'regular_pending_requests_count': count3,
         'eco_pending_request': StockCollectionRequest.objects.filter(status=StateChoices.PENDING).count(),
         'checkout': checkout,
-        'approved_return_request': StockCollectionRequest.objects.filter(status=StateChoices.APPR_RET).count(),
+        'approved_return_request': ReturnOrder.objects.filter(status=StateChoices.APPROVED).count(),
+        'co_return_request': co_return_request
     }
 
 
@@ -39,7 +42,7 @@ def staff_roles(request):
             'CO': RoleChoices.CO,
             'ECO': RoleChoices.ECO,
             'INVENTORY': RoleChoices.INVENTORY_MANAGER,
-            'DA':RoleChoices.DA
+            'DH': (RoleChoices.AF, RoleChoices.AV, RoleChoices.EG)
         }
 
 def status(request):
@@ -50,8 +53,8 @@ def status(request):
     "REJECTED": StateChoices.REJECTED,
     "APPROVED": StateChoices.APPROVED,
     "ISSUED": StateChoices.ISSUED,
-    "COLLECTED": StateChoices.COLLECTED,
     "RETURNED": StateChoices.RETURNED,
+    "COLLECTED": StateChoices.COLLECTED,
     "FORWARDED": StateChoices.FORWARDED,
     "INIT_RETURN": StateChoices.INIT_RETRUN,
 }
@@ -71,7 +74,9 @@ def theme(request):
             config['fg_color_theme'] = "success"
         elif request.user.role == RoleChoices.INVENTORY_MANAGER:
             config['fg_color_theme'] = "success"
-        elif request.user.role == RoleChoices.DA:
+        elif request.user.role == RoleChoices.COMMANDER:
+            config['fg_color_theme'] = "custom-yellow"
+        elif request.user.role in (RoleChoices.AF, RoleChoices.AV, RoleChoices.EG):
             config['fg_color_theme'] = "secondary"
         
     return config

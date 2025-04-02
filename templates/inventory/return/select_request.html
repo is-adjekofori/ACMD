@@ -5,28 +5,28 @@
 
     <!-- Approved Requests Table -->
     <div class="table-responsive">
-        <table class="table table-striped table-bordered">
+  <table class="table table-striped table-hover table-borderless table-sm caption-top">
             <thead>
                 <tr>
-                    <th>ID</th>
-                    <th>Requested By</th>
-                    <th>Request Date</th>
-                    <th>Status</th>
-                    <th>Actions</th>
+                    <th class="text-center">ID</th>
+                    <th class="text-center">Requested By</th>
+                    <th class="text-center">Request Date</th>
+                    <th class="text-center">Status</th>
+                    <th class="text-center">Actions</th>
                 </tr>
             </thead>
             <tbody>
                 {% for req in requests %}
                     <tr>
-                        <td>{{ req.id }}</td>
-                        <td>{{ req.eco }} </td>
-                        <td>{{ req.created_at|date:"d M Y, H:i" }}</td>
+                        <td class="text-center">{{ req.rid }}</td>
+                        <td class="text-center">{{ req.eco }} </td>
+        <td class="text-center">{{ req.created_at|date:"d M, Y" }} <span class="text-primary"> @ {{ req.created_at|time:"H:i" }}</span></td>
                         {% if req.get_status_display.upper == 'REJECTED' %}
-                            <td class="text-danger">{{ req.get_status_display.upper }}</td>
+                            <td class="text-danger text-center">{{ req.get_status_display.upper }}</td>
                         {% else %}
-                            <td class="text-success">{{ req.get_status_display.upper }}</td>
+                            <td class="text-success text-center">{{ req.get_status_display.upper }}</td>
                         {% endif %}
-                        <td>
+                        <td class="text-center text-center">
                             <a href="?id={{ req.id }}" class="btn btn-primary btn-sm">Details</a>
                         </td>
                     </tr>

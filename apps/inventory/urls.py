@@ -17,14 +17,10 @@ from .views import (
     SupervisorAddUser,
     ActiveUsersUpdateView,
     SupervisorUserDetailView,
-    # StockRequestCollectionCreateView,
     CollectionRequestDetailView,
-    ApproveCollectionView,
     CommanderPendingCollectionRequestsView,
-    CommanderApproveCollectionView,
     ApproveCollectionActionView,
     CompletedRequestsView,
-    # CompletedRequestDetailView,
     AuditLogView,
     CategoryCreateView,
     CategoryListView,
@@ -40,16 +36,16 @@ from .views import (
     BadStockListView,
     RemoveBadStocksView, CollectorPageView, WorkOrderListView, WorkOrderCreateView,
     WorkOrderDetailView, StockReturnView, AddCollectorView,
-    DACollectionRequestCreateView, DARequestListView, DARequestDetailView, DAApproveRequestView, DADeclineRequestView,
+    DACollectionRequestCreateView, DARequestListView, DAApproveRequestView, DADeclineRequestView,
     ActiveRequestEditView, RequestDetailView, PendingRequestListView, WorkOrderRequisitionView, SelectRequestReturnView,
-    PerformReturnView, search_items, SelectStockPage, ReturnRequestList, ReturnRequestDetail
+    search_items, SelectStockPage, ReturnRequestList, ReturnRequestDetail, StockReturnVoucherView
 )
 from . import views
 from django.contrib.auth import views as auth_views
 
 urlpatterns = [
     path('', Index.as_view(), name='index'),
-    path('dashboard/admin/', AdminDashBoard.as_view(), name='admin-dashboard'),
+    path('dashboard/admin/', AdminDashBoard.as_view(), name='admin_dashboard'),
 
     path('inventory/', Inventory.as_view(), name='inventory'),
     path('product/', ListInventoryItems.as_view(), name='product'),
@@ -68,8 +64,8 @@ urlpatterns = [
     
     re_path(r'^da-collection/(?P<request_id>[\w-]+)?/?$', DACollectionRequestCreateView.as_view(), name='da_request_collection'),
     path('da-collection-list/', DARequestListView.as_view(), name='da_request_list'),
-    path('da-collection-detail/<int:pk>', DARequestDetailView.as_view(), name='da_request_detail'),
-    re_path(r'^approve-da-request/(?P<pk>\d+)?/?$', DAApproveRequestView.as_view(), name='approve_da_request'),
+    # path('da-collection-detail/<int:pk>', DARequestDetailView.as_view(), name='da_request_detail'),
+    # re_path(r'^approve-da-request/(?P<pk>\d+)?/?$', DAApproveRequestView.as_view(), name='approve_da_request'),
     path('da-decline/<int:pk>', DADeclineRequestView.as_view(), name='decline_da_request'),
 
     
@@ -81,7 +77,6 @@ urlpatterns = [
     
     path('pending-requests/', PendingRequestListView.as_view(), name='pending_requests'),
     path('pending-requests/approve/<int:pk>/', ActiveRequestEditView.as_view(), name='approve_request'),
-    # path('pending-requests/approve/<int:request_id>/', ApproveCollectionView.as_view(), name='approve_request'),
     path('pending-requests/approve-action/<int:request_id>/', ApproveCollectionActionView.as_view(), name='approve_request_action'),
     path('pending-requests/forwarded/', CommanderPendingCollectionRequestsView.as_view(), name='pending_requests_commander'),
     path('pending-requests/request/<int:pk>/', ActiveRequestEditView.as_view(), name='eco_pending_requests_approve'),
@@ -130,7 +125,7 @@ urlpatterns = [
     path('return-create/<int:pk>/', SelectStockPage.as_view(), name='select_return_stock'),
     path('return-request/', ReturnRequestList.as_view(), name='return_request'),
     path('return-request/<int:pk>', ReturnRequestDetail.as_view(), name='return_request_detail'),
-    # path('return-voucher/<int:pk>', StockReturnVoucherView.as_view(), name='return_request_voucher'),
+    path('return-voucher/<int:pk>', StockReturnVoucherView.as_view(), name='return_request_voucher'),
     
     
     path('search-item', search_items, name='search_items'),

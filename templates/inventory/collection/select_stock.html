@@ -66,7 +66,7 @@
   <div class="modal-dialog modal-lg">
     <div class="modal-content modal-background">
       <div class="modal-header">
-        <h5 class="modal-title" id="responseModalLabel">Checkout Confirmation</h5>
+        <h5 class="modal-title" id="responseModalLabel">{%if select_type == 'request'%} Checkout {%else%} Return {%endif%} Confirmation</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
@@ -163,7 +163,7 @@
 </div>
 
 <div class="container py-5">
-  <h2 class="text-center">SELECT STOCKS</h2>
+  <h2 class="text-center">SELECT STOCKS FOR {%if select_type == 'request'%} COLLECTION {%else%} RETURN {%endif%}</h2>
   <!-- Display messages -->
   <div class="mt-3">
     {% for message in messages %}
@@ -225,18 +225,23 @@
           </div>
 
           <hr />
-          <div class="d-flex gap-3 justify-content-end">
-            {% if collection_request.created_at %}
-            <p class="text-muted text-end small">Created: <span class="text-danger">{{ collection_request.created_at|date:"F d, Y H:i A" }}</span></p>
-            {% endif %} {% if collection_request.forwarded_at %}
-            <p class="text-muted text-end small">
-              Forwarded: <span class="text-primary">{{ collection_request.forwarded_at|date:"F d, Y H:i A" }}</span>
-            </p>
-            {% endif %} {% if collection_request.approval_date %}
-            <p class="text-muted text-end small">
-              Approved: <span class="text-success">{{ collection_request.approval_date|date:"F d, Y H:i A" }}</span>
-            </p>
-            {% endif %}
+          <div class="d-flex justify-content-between">
+            <div class="badge bg-secondary" style="height: fit-content">{{collection_request.get_status_display}}</div>
+            <div class="d-flex gap-3">
+              {% if collection_request.created_at %}
+              <p class="text-muted text-end small">
+                Created: <span class="text-danger">{{ collection_request.created_at|date:"F d, Y H:i A" }}</span>
+              </p>
+              {% endif %} {% if collection_request.forwarded_at %}
+              <p class="text-muted text-end small">
+                Forwarded: <span class="text-primary">{{ collection_request.forwarded_at|date:"F d, Y H:i A" }}</span>
+              </p>
+              {% endif %} {% if collection_request.approval_date %}
+              <p class="text-muted text-end small">
+                Approved: <span class="text-success">{{ collection_request.approval_date|date:"F d, Y H:i A" }}</span>
+              </p>
+              {% endif %}
+            </div>
           </div>
         </div>
       </div>
@@ -247,7 +252,7 @@
       <h4 class="mb-3">Requested Items</h4>
       <div id="formset-container">
         {% for da_request in collection_request.da_request.all %}
-        <table class="table table-hover table-striped align-middle">
+        <table class="table table-hover table-sm table-striped align-middle mt-5">
           {% csrf_token %} {% with unit=da_request.item.unit_of_measurement %}
           <thead class="table-primary">
             <tr>
@@ -258,7 +263,6 @@
               {% if select_type == 'return' %}
               <th class="text-center">Collected Quantity</th>
               {% endif %}
-              <th class="text-center">Status</th>
               <th class="text-center">Action</th>
             </tr>
           </thead>
@@ -271,7 +275,6 @@
               {% if select_type == 'return' %}
               <td class="text-center">{{ da_request.collected_quantity }} {{ unit }}</td>
               {% endif %}
-              <td class="text-center">{{ da_request.get_status_display }}</td>
               <td class="text-center">
                 {% if da_request.item.item_type == 'stockable' %}
                 <button
@@ -397,6 +400,8 @@
               itemElement.dataset.name = item.serial_number;
               itemElement.dataset.expiry_date = item.expiry_date;
               itemElement.dataset.shelf_location__name = item.shelf_location__name;
+              itemElement.dataset.status = item.collection_status_display;
+              console.log(item);
               itemElement.innerHTML = `
                   <div class="form-check">
                     <input class="form-check-input item-checkbox" type="checkbox" value="${item.id}"
@@ -562,6 +567,7 @@
     const expiryDate = itemEntry.dataset.expiry_date;
     const type = itemEntry.dataset.type;
     const shelfLocationName = itemEntry.dataset.shelf_location__name;
+    const status = itemEntry.dataset.status;
 
     // Initialize container's selections if needed
     if (!selectionsByContainer[currentInputContainer]) {
@@ -569,11 +575,10 @@
     }
 
     const selectedItems = selectionsByContainer[currentInputContainer];
-
     if (checkbox.checked) {
       // Add to selected items if not already selected
       if (!selectedItems.some((item) => item.id === itemId)) {
-        const newItem = { id: itemId, serialNumber: itemName, expiryDate, shelfLocationName, type: TYPE };
+        const newItem = { id: itemId, serialNumber: itemName, expiryDate, shelfLocationName, type: TYPE, status };
         selectedItems.push(newItem);
         itemEntry.classList.add("active");
         addSelectedTag(newItem);
@@ -626,6 +631,7 @@
               itemElement.dataset.name = item.serial_number;
               itemElement.dataset.expiry_date = item.expiry_date;
               itemElement.dataset.shelf_location__name = item.shelf_location__name;
+              itemElement.dataset.status = item.collection_status_display;
 
               itemElement.innerHTML = `
                   <div class="form-check">
@@ -651,7 +657,6 @@
 
   function handleSelect() {
     const selectedItems = selectionsByContainer[currentInputContainer] || [];
-    console.log(selectionsByContainer, currentInputContainer);
     const inputContainer = document.getElementById(currentInputContainer);
     if (inputContainer) {
       const fragment = document.createDocumentFragment();
@@ -671,6 +676,9 @@
         cardBody.innerHTML =
           item.type === "STOCKABLE"
             ? `
+                  <div class="d-flex justify-content-start mb-2">
+                        <span class="badge bg-success">${item.status}</span>
+                  </div>
                    <div class="d-flex justify-content-between align-items-center mb-2">
                       <h5 class="card-title mb-0">${item.serialNumber}</h5>
                       <span class="badge bg-secondary">#${item.id}</span>
@@ -683,6 +691,7 @@
                       <small class="text-muted">Expiry Date:</small>
                       <span>${new Date(item.expiryDate).toLocaleDateString()}</span>
                   </div>
+                  
       `
             : `
                   <div class="d-flex justify-content-between align-items-center mb-2">

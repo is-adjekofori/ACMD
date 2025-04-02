@@ -94,7 +94,7 @@ class NonStockableTransactionForm(forms.ModelForm):
         if inventory_item.item_type != InventoryItem.NON_STOCKABLE:
             raise forms.ValidationError("You can only create transactions for non-stockable items.")
 
-        if transaction_type == NonStockableItemTransaction.REMOVAL and inventory_item.quantity < quantity_changed:
+        if transaction_type == NonStockableItemTransaction.TRANSACTION_TYPES.REMOVAL and inventory_item.quantity < quantity_changed:
             raise forms.ValidationError("Not enough stock available for removal.")
 
         return cleaned_data
@@ -267,6 +267,8 @@ class WorkOrderForm(forms.ModelForm):
             'designation': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter purpose'}),
             'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Enter description'}),
         }
+        
+
  
         
 class CollectorForm(forms.ModelForm):

@@ -1,80 +1,125 @@
-{% extends 'base.html' %}
-
-{% block content %}
+{% extends 'base.html' %} {% block content %}
 <div class="px-5">
+  <h2 class="my-3">Pending Collection Requests</h2>
 
-    <h2 class="my-3">Pending Collection Requests</h2>
+  <!-- Alert messages -->
+  {% if messages %}
+  <div class="mb-5">
+    {% for message in messages %}
+    <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %} alert-dismissible fade show" role="alert">
+      {{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
 
-        <!-- Alert messages -->
-        {% if messages %}
-            <div class="mb-5">
-                {% for message in messages %}
-                    <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %} alert-dismissible fade show" role="alert">
-                        {{ message }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                    </div>
-                {% endfor %}
-            </div>
+  <!-- Mini Nav Tabs for Supervisor and Commander -->
+  <ul class="nav nav-tabs mb-3" id="expiring-tab" role="tablist">
+    <!-- If the user is a Commander, show Commander tab first -->
+    <li class="nav-item">
+      <a class="nav-link fs-5 {% if tab == 'commander' %}active{% endif %}" href="?tab=commander" role="tab">Commander</a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link fs-5 {% if tab == 'supervisor' %}active{% endif %}" href="?tab=supervisor" role="tab">Track Pending CO 27MSW Requests</a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link fs-5 {% if tab == 'fulfilled' %}active{% endif %}" href="?tab=fulfilled" role="tab">Fulfilled Requests</a>
+    </li>
+  </ul>
+
+  {% if pending_requests %} {% for date, requests in pending_requests.items %}
+  <table class="table table-striped table-hover table-borderless table-sm caption-top">
+    <caption class="text-dark fs-5 fw-bold my-4">
+      {{ date|date:"l, d F Y" }}
+    </caption>
+    <thead>
+      <tr>
+        <th class="text-center">Request ID</th>
+        <th class="text-center">Requested By</th>
+        <th class="text-center">Requested At</th>
+        <th class="text-center">Collected</th>
+        <th class="text-center">Work Order</th>
+        {% if tab == 'commander' %}
+        <th class="text-center">Action</th>
+        {% else %}
+        <th class="text-center"></th>
         {% endif %}
-
-        <!-- Mini Nav Tabs for Supervisor and Commander -->
-        <ul class="nav nav-tabs mb-3" id="expiring-tab" role="tablist">
-            <!-- If the user is a Commander, show Commander tab first -->
-            <li class="nav-item">
-                <a class="nav-link fs-5 {% if tab == 'commander' %}active{% endif %}"
-                   href="?tab=commander" role="tab">Commander</a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link fs-5 {% if tab == 'supervisor' %}active{% endif %}"
-                   href="?tab=supervisor" role="tab">Track Pending CO 27MSW Requests</a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link fs-5 {% if tab == 'issued' %}active{% endif %}"
-                   href="?tab=issued" role="tab">Issued Requests</a>
-            </li>
-        </ul>
-
-
-    {% if pending_requests %}
-        <table class="table">
-            <thead>
-                <tr>
-                    <th class="text-center">ID</th>
-                    <th class="text-center">Requested By</th>
-                    <th class="text-center">Date Requested</th>
-                    <th class="text-center">Work Order</th>
-                    {% if tab == 'commander' %}
-                        <th class="text-center">Action</th>
-                    {% else %}
-                        <th class="text-center"></th>
-                    {% endif %}
-                </tr>
-            </thead>
-            <tbody>
-                {% for req in pending_requests %}
-                <tr>
-                    <td class="text-center">{{ req.id }}</td>
-                    <td class="text-center">{{ req.user.get_rank_display }} {{ req.user.first_name }}</td>  <!-- Assumes get_full_name method in your user model -->
-                    <td class="text-center">{{ req.created_at|date:"d M, Y H:i" }}</td>
-                    <td class="text-center">{{ req.work_order }}</td>
-                    {% if tab == 'commander' %}
-                        <td class="text-center"><a href="{% url 'approve_request' req.id %}" class="btn btn-success">Approve</a></td>
-                    {% else %}
-                        <td class="text-center"><a href="{% url 'view_request' req.id %}" class="btn btn-success">Detail</a></td>
-                    {% endif %}
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-
-        <!-- Pagination -->
-    {% else %}
-        <p>No pending requests at the moment.</p>
-    {% endif %}
-
-    {% if page_obj.has_other_pages %}
-    {% include 'pagination.html' %}
-{% endif %}
-
+      </tr>
+    </thead>
+    <tbody>
+      {% for req in requests %}
+      <tr>
+        <td class="text-center">{{ req.rid }}</td>
+        <td class="text-center">{{ req.eco.get_rank_display }} {{ req.eco.first_name }}</td>
+        <td class="text-center">{{ req.created_at|date:"d M, Y" }} <span class="text-primary"> @ {{ req.created_at|time:"H:i" }}</span></td>
+        <td class="text-center">
+          {% if req.status == COLLECTED %}
+          <svg
+            width="16px"
+            height="16px"
+            viewBox="-4.76 -4.76 37.52 37.52"
+            version="1.1"
+            xmlns="http://www.w3.org/2000/svg"
+            xmlns:xlink="http://www.w3.org/1999/xlink"
+            fill="#000000"
+            transform="rotate(0)"
+          >
+            <g id="SVGRepo_bgCarrier" stroke-width="0" transform="translate(0,0), scale(1)">
+              <rect x="-4.76" y="-4.76" width="37.52" height="37.52" rx="18.76" fill="#02de06" strokewidth="0"></rect>
+            </g>
+            <g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round" stroke="#CCCCCC" stroke-width="0.11200000000000002"></g>
+            <g id="SVGRepo_iconCarrier">
+              <!-- Uploaded to: SVG Repo, www.svgrepo.com, Generator: SVG Repo Mixer Tools -->
+              <title>ic_fluent_checkmark_28_filled</title>
+              <desc>Created with Sketch.</desc>
+              <g id="🔍-Product-Icons" stroke-width="0.8119999999999999" fill="none" fill-rule="evenodd">
+                <g id="ic_fluent_checkmark_28_filled" fill="#212121" fill-rule="nonzero">
+                  <path
+                    d="M10.5,19.5857864 L4.20710678,13.2928932 C3.81658249,12.9023689 3.18341751,12.9023689 2.79289322,13.2928932 C2.40236893,13.6834175 2.40236893,14.3165825 2.79289322,14.7071068 L9.79289322,21.7071068 C10.1834175,22.0976311 10.8165825,22.0976311 11.2071068,21.7071068 L25.2071068,7.70710678 C25.5976311,7.31658249 25.5976311,6.68341751 25.2071068,6.29289322 C24.8165825,5.90236893 24.1834175,5.90236893 23.7928932,6.29289322 L10.5,19.5857864 Z"
+                    id="🎨-Color"
+                  ></path>
+                </g>
+              </g>
+            </g>
+          </svg>
+          {% else %}
+          <svg
+            fill="#f5f5f5"
+            width="16px"
+            height="16px"
+            viewBox="-3.2 -3.2 38.40 38.40"
+            version="1.1"
+            xmlns="http://www.w3.org/2000/svg"
+            stroke="#f5f5f5"
+          >
+            <g id="SVGRepo_bgCarrier" stroke-width="0">
+              <rect x="-3.2" y="-3.2" width="38.40" height="38.40" rx="19.2" fill="#dedede" strokewidth="0"></rect>
+            </g>
+            <g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g>
+            <g id="SVGRepo_iconCarrier">
+              <title>cancel2</title>
+              <path
+                d="M19.587 16.001l6.096 6.096c0.396 0.396 0.396 1.039 0 1.435l-2.151 2.151c-0.396 0.396-1.038 0.396-1.435 0l-6.097-6.096-6.097 6.096c-0.396 0.396-1.038 0.396-1.434 0l-2.152-2.151c-0.396-0.396-0.396-1.038 0-1.435l6.097-6.096-6.097-6.097c-0.396-0.396-0.396-1.039 0-1.435l2.153-2.151c0.396-0.396 1.038-0.396 1.434 0l6.096 6.097 6.097-6.097c0.396-0.396 1.038-0.396 1.435 0l2.151 2.152c0.396 0.396 0.396 1.038 0 1.435l-6.096 6.096z"
+              ></path>
+            </g>
+          </svg>
+          {% endif %}
+        </td>
+        <!-- Only show time -->
+        <td class="text-center">{{ req.work_order }}</td>
+        {% if tab == 'commander' %}
+        <td class="text-center"><a href="{% url 'approve_request' req.id %}" class="btn btn-success btn-sm">Forward</a></td>
+        {% else %}
+        <td class="text-center"><a href="{% url 'view_request' req.id %}" class="btn btn-success btn-sm">Detail</a></td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <br />
+  {% endfor %} {% else %}
+  <p>No pending requests at the moment.</p>
+  {% endif %} {% if page_obj.has_other_pages %} {% include 'pagination.html' %} {% endif %}
 </div>
 {% endblock %}

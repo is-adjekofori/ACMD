@@ -8,7 +8,10 @@ class RoleChoices(models.TextChoices):
 	INVENTORY_MANAGER = 'IM', _('Inventory Personnel')
 	ECO = 'ECO', _('ECO')
 	# TODO: Add an additional role for department users
-	DA = 'DA', _('Department Head')
+	# DA = 'DA', _('Department Head')
+	AV = 'AV', _('Avionics 43EW')
+	AF = 'AF', _('Airframe 40EW')
+	EG = 'EG', _('Engine 47EW')
 	DTO = 'DTO', _('Depo Transport Officer')
 	
 	
@@ -39,7 +42,7 @@ class StateChoices(models.TextChoices):
 	PENDING = 'PEND', 'Pending'
 	REJECTED = 'REJ', 'Rejected'
 	APPROVED = 'APPR',  'Approved'
-	ISSUED = "ISD", "Issued"
+	ISSUED = "ISD", "Fulfilled"
 	COLLECTED = "COLL", "Collected"
 	RETURNED = 'RET',  'Returned'
 	INIT_RETRUN = 'INRET',  'Return Initialized'

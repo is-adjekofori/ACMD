@@ -51,7 +51,6 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
     role = models.CharField(
         max_length=3,
         choices=choices.RoleChoices,
-        default=choices.RoleChoices.DA,
     )
     service_no =models.CharField(max_length=50, unique=True)
     date_joined = models.DateTimeField(default=timezone.now)

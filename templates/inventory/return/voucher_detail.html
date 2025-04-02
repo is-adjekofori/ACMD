@@ -72,7 +72,7 @@
                     </div>
 
 
-                </div>ustom
+                </div>
             </div>
             <div class="col-4 border border-top-0 border-bottom-0 border-secondary border-uniform">
                 <div class="row text-nowrap">
@@ -94,13 +94,13 @@
                 <div class="rounded h-100 d-flex flex-column">
 
                     <div class=" p-3 border-bottom border-dark  h-50 d-flex flex-column justify-content-between">
-                        <p><strong class="">Voucher No:</strong> {{ stock.id | to_hex:"VOU" }}</p>
+                        <p><strong class="">Voucher No:</strong> {{ stock.ret_id  }}</p>
                     </div>
 
                     <div class="p-3 h-50 d-flex flex-column justify-content-between ">
 
 
-                        <p><strong class="">Order/Serial No:</strong> {{ stock.stock_request.id|to_hex:"REQ" }}</p>
+                        <p><strong class="">Order/Serial No:</strong> {{ stock.collection_request.rid }}</p>
                     </div>
 
                 </div>
@@ -120,22 +120,38 @@
         </div>
         <div class="row flex-grow-1">
             <div class="col-2 border-dark border-end">
-                {% for item in stock.stock_request.requested_items.all %}
+                {% for item in return_order %}
                 <p class="">
-                {{ item }}
+                {{ item.part_number }}
                 </p>
                 {% endfor %}
             </div>
-            <div class="col-3 border-dark border-end">{{stock.stock_request.reason}}</div>
-            <div class="col-1 border-dark border-end"></div>
+            <div class="col-3 border-dark border-end">
+                 {% for item in return_order %}
+                <p class="">
+                {{ item.name }}
+                </p>
+                {% endfor %}
+            </div>
+            <div class="col-1 border-dark border-end">
+ {% for item in return_order %}
+                <p class="">
+                {{ item.unit }}
+                </p>
+                {% endfor %}
+            </div>
             <div class="col-2 border-dark border-end"></div>
             <div class="col-2 border-dark border-end">
-
+ {% for item in return_order %}
+                <p class="">
+                {{ item.qty_returned }}
+                </p>
+                {% endfor %}
             </div>
             <div class="col-2 ">
-                {% for item in stock.stock_request.requested_items.all %}
+               {% for item in return_order %}
                 <p class="">
-                {{ item.approved_quantity }}
+                {{ item.qty_returned }}
                 </p>
                 {% endfor %}
             </div>
@@ -147,8 +163,8 @@
         <div class="row border-dark fw-bold">
             <div class="col g-0 border-dark border-end" style="min-height: 150px;">
                 <div class="  border-dark">Approved By</div>
-                <div class=" border-bottom border-dark"><span class="fw-normal"> {{stock.stock_request.commander}}</span></div>
-                <div class=" border-dark">Date: <span class="fw-normal"> {{ stock.stock_request.approval_date }}</span></div>
+                <div class=" border-bottom border-dark"><span class="fw-normal"> {{stock.approved_by.build_username}}</span></div>
+                <div class=" border-dark">Date: <span class="fw-normal"> {{ stock.approved_at  }}</span></div>
             </div>
             <div class="col border-dark border-end text-wrap">
                 <div class="">Remarks: {{ stock.remarks }}</div>
@@ -167,12 +183,10 @@
                 </div>
                 <div class="flex-grow-1">
                     <div class="  border-dark" style="height: 33px;">Received By: <p class="fw-normal">
-                       {{ stock.stock_request.collector }}
+                       {{ stock.return_to }}
                    </p></div>
                     <div class=" border-bottom border-dark" style="height: 33px;"></div>
-                    {% comment %}
-                    <div class=" border-dark" style="height: 33px;">Date: </div>
-                    {% endcomment %}
+                    <div class=" border-dark" style="height: 33px;">Date: {{stock.received_at}}</div>
 
                 </div>
 
@@ -181,7 +195,7 @@
     </div>
 
     <div class="text-end mb-3 mt-5 print-button w-100">
-            <button class="btn btn-primary w-100 py-2" onclick="window.print();">Print</button>
+            <button class="btn btn-success w-100 py-2" onclick="window.print();">Print</button>
         </div>
 </div>
 {% endblock %}

@@ -31,60 +31,64 @@
             </li>
             <li class="nav-item">
                 <a class="nav-link fs-5 {% if tab == 'return-history' %}active{% endif %}"
-                   href="?tab=return-history" role="tab">History</a>
+                   href="?tab=return-history" role="tab">Returns</a>
             </li>
         </ul>
 
 
-        {% if tab == "return-history" %}
-            <h4>COMING SOON</h4>
-        {%  else %}
+
         {% if return_list %}
-            <table class="table">
+            <table class="table table-striped table-sm">
             <thead>
                 <tr>
-                    <th class="text-center">ID</th>
-                    <th class="text-center">Requested By</th>
+                    <th class="text-center">Return ID</th>
                     <th class="text-center">Date Requested</th>
-                    <th class="text-center">Work Order</th>
+
+                    <th class="text-center">Requested By</th>
                     {% if request.user.role == CO %}
                         {% if  tab == "supervisor" %}
-                            <th class="text-center">Action</th>
+                            <th class="text-center"></th>
                         {% else %}
                             <th class="text-center">Status</th>
                         {% endif %}
 
                     {% else %}
                          {% if  tab == "personnel" %}
-                            <th class="text-center">Action</th>
+                            <th class="text-center"></th>
                         {% else %}
                             <th class="text-center">Status</th>
                         {% endif %}
                     {% endif %}
+                            <th class="text-center"></th>
                 </tr>
             </thead>
             <tbody>
                 {% for req in return_list %}
                 <tr>
-                    <td class="text-center">{{ req.id }}</td>
-                    <td class="text-center">{{ req.eco.build_username}}</td>  <!-- Assumes get_full_name method in your user model -->
+                    <td class="text-center">{{ req.ret_id }}</td>
                     <td class="text-center">{{ req.created_at|date:"d M, Y H:i" }}</td>
-                    <td class="text-center">{{ req.work_order }}</td>
+                    <td class="text-center">{{ req.return_from.build_username }}</td>
 
                     {% if request.user.role == CO %}
                         {% if tab == "supervisor" %}
-                            <td class="text-center"><a href="{% url 'return_request_detail' req.id %}" class="btn btn-success">Detail</a></td>
+                            <td class="text-center"><a href="{% url 'return_request_detail' req.id %}" class="btn btn-success btn-sm">Detail</a></td>
                         {% else %}
-                            <td class="text-center text-danger">PENDING</td>
+                            <td class="text-center text-danger">{{req.get_status_display}}</td>
                         {% endif %}
 
                     {% else %}
                          {% if tab == "personnel" %}
                             <td class="text-center"><a href="{% url 'return_request_detail' req.id %}" class="btn btn-success">Detail</a></td>
                         {% else %}
-                            <td class="text-center text-danger">PENDING</td>
+                            <td class="text-center text-danger">{{req.get_status_display}}</td>
                         {% endif %}
                     {% endif %}
+                    {% if req.status == RETURNED %}
+                            <td class="text-center">
+                                <a href="{% url 'return_request_voucher' req.id %}" class="btn-sm btn btn-primary">Voucher</a>
+                               </td>
+                    {% endif %}
+
                 </tr>
                 {% endfor %}
             </tbody>
@@ -92,7 +96,6 @@
          {% else %}
             <p>No pending requests at the moment.</p>
         {% endif %}
-        {%  endif %}
 
         <!-- Pagination -->
 

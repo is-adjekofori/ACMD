@@ -76,7 +76,10 @@
       <div class="">
         <h2>Selected Stocks</h2>
 
-        <p>Are you sure you want to check out stock collection request #{{ collection_request.id }}?</p>
+        <p>
+          Are you sure you want to {% if select_type == 'return' %} return stock from {%else%} chech out stock collection request {%endif%}
+          <span class="fw-bold">{{ collection_request.rid }}</span>?
+        </p>
 
         <div class="row g-3">
           {% for da_req in da_requests %}
@@ -88,7 +91,7 @@
                 style="height: 120px; background-image: url('https://picsum.photos/500/300 '); background-size: cover; background-position: center"
               >
                 <div class="card-body text-center card-overlay">
-                  <p class="card-text fs-1 fw-bold lh-1 text-white">+{{ da_req.quantity }}</p>
+                  <p class="card-text fs-1 fw-bold lh-1 text-white">{% if select_type == 'return' %} - {%else%} + {%endif%}{{ da_req.quantity }}</p>
                   <h5 class="card-title text-white">{{ da_req.name }}</h5>
                 </div>
               </div>

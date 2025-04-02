@@ -25,6 +25,14 @@
       >
         <a class="nav-link" href="{% url 'supervisor_pending_users' %}">Add users</a>
       </li>
+      <li
+        class="nav-item position-relative  text-{{fg_color_theme}} {% if 'pending-requests' in request.path %}active text-white bg-{{fg_color_theme}} bg-gradient rounded-3 {% endif %}"
+      >
+        <a class="nav-link" href="{% url 'pending_requests' %}">Requests</a>
+        <span class="badge bg-danger rounded-circle position-absolute end-0 top-50 translate-middle {% if co_return_request < 1 %}d-none{% endif %}">
+          {{ co_return_request }}
+        </span>
+      </li>
       {% endif %}
 
       <!-- Staff section -->
@@ -87,7 +95,7 @@
       {% endif %}
 
       <!-- DA role specific -->
-      {% if request.user.role == DA %}
+      {% if request.user.role in DH %}
       <li
         class="nav-item text-{{fg_color_theme}} {% if 'da-collection-list' in request.path %}active text-white bg-{{fg_color_theme}} bg-gradient rounded-3 {% endif %}"
       >

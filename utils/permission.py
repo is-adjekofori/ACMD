@@ -87,7 +87,7 @@ class DAMixin(LoginRequiredMixin, UserPassesTestMixin):
     
     def test_func(self):
         # Allow access if the user is an admin
-        return self.request.user.role == RoleChoices.DA
+        return self.request.user.role in (RoleChoices.AF, RoleChoices.AV, RoleChoices.EG)
 
     def handle_no_permission(self):
         if not self.request.user.is_authenticated:
@@ -103,7 +103,7 @@ class DAECOMixin(LoginRequiredMixin, UserPassesTestMixin):
     
     def test_func(self):
         # Allow access if the user is an admin
-        return self.request.user.role == RoleChoices.ECO or self.request.user.role == RoleChoices.DA
+        return self.request.user.role == RoleChoices.ECO or self.request.user.role in (RoleChoices.AF, RoleChoices.AV, RoleChoices.EG)
 
     def handle_no_permission(self):
         if not self.request.user.is_authenticated:

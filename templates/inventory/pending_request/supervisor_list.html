@@ -113,7 +113,7 @@
         <!-- Only show time -->
         <td class="text-center">{{ req.work_order }}</td>
         {% if tab == 'supervisor' %}
-        <td class="text-center"><a href="{% url 'approve_request' req.id %}" class="btn btn-success btn-sm">Forward</a></td>
+        <td class="text-center"><a href="{% url 'approve_request' req.id %}" class="btn btn-success btn-sm">Issue</a></td>
         {% else %}
         <td class="text-center"><a href="{% url 'view_request' req.id %}" class="btn btn-success btn-sm">Detail</a></td>
         {% endif %}

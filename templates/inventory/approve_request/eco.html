@@ -80,7 +80,7 @@
               <td class="text-center">{{ subform.instance.item.stock_bal }} {{ unit }}</td>
               <td class="text-center">{{ subform.instance.requested_quantity }} {{ unit }}</td>
               <td class="text-center">
-                {{ subform.forwarded_quantity|with_attrs:"class:form-control, class: quantity-input,required:required" }}
+                {{ subform.forwarded_quantity }}
                 {{subform.forwarded_quantity.errors }}
               </td>
               {% endwith %}

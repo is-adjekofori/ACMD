@@ -293,7 +293,7 @@ class StockCollectionRequest(models.Model):
     status = models.CharField(max_length=5, choices=StockCollectionStatusChoices, default=StockCollectionStatusChoices.PENDING)
     work_order = models.ForeignKey('WorkOrder', on_delete=models.PROTECT, related_name='collection_request', null=True, blank=True)
     reason = models.TextField()
-    
+    depot_remark = models.TextField(null=True, blank=True)
     init_return = models.BooleanField(default=False)
     # reason
     

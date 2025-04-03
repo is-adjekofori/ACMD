@@ -127,9 +127,9 @@ class DACollectionRequestForm(forms.ModelForm):
         widgets = {
             'item': forms.Select(attrs={'class': 'form-control'}),
             'requested_quantity': forms.NumberInput(
-                attrs={'class': 'form-control', 'min': '1'}),
+                attrs={'class': 'form-control quantity-input'}),
             'forwarded_quantity': forms.NumberInput(
-                attrs={'class': 'form-control', 'min': '0'}),
+                attrs={'class': 'form-control quantity-input', 'min': '1', 'required':'required'}),
         }
         
     def __init__(self, *args, **kwargs):
@@ -138,13 +138,16 @@ class DACollectionRequestForm(forms.ModelForm):
             user_type = kwargs.pop('user_type')
             user_type = None
         super().__init__(*args, **kwargs)
+        self.fields['requested_quantity'].widget.attrs['min'] = 1
+        self.fields['forwarded_quantity'].widget.attrs['min'] = 1
+        self.fields['approved_quantity'].widget.attrs['min'] = 1
         if user_type:
             items = InventoryItem.objects.filter(
                 item_type=InventoryItem.STOCKABLE if user_type != RoleChoices.DTO else InventoryItem.NON_STOCKABLE
             ).values('id', 'part_number', 'name')
         else:
             items = InventoryItem.objects.values('id', 'part_number', 'name')
-        choices = [(item['id'], f"{item['part_number']} - {item['name']}") for item in items]
+        choices = [(item['id'], f"{item['part_number']} || {item['name']}") for item in items]
         choices = [('', '-------')] + choices
         self.fields['item'].choices = choices
         

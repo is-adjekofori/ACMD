@@ -110,26 +110,22 @@
                     <th class="text-center">Requested Qty</th>
                     <th class="text-center">Approved Qty</th>
                     <th class="text-center">Returned Qty</th>
+                                        <th class="text-center">DOQ</th>
                     <th class="text-center">Status</th>
+
                 </tr>
             </thead>
             <tbody>
                 {% for request in work_order.collection_request.all %}
-                        <tr>
-                            <td colspan="6" class="text-start text-muted">{{ request.user }} @ <span class="text-primary fs-7">{{ request.created_at|date:"F d, Y H:i A"}}</span></td>
-                        </tr>
                     {% for item in request.da_request.all %}
 
                         <tr>
                             <td class="text-center">{{ item.item.name }}</td>
                             <td class="text-center">{{ item.item.part_number }}</td>
-                            <td class="text-center">{{ item.requested_quantity }}</td>
+                            <td class="text-center">{{ item.forwarded_quantity }}</td>
                             <td class="text-center">{{ item.approved_quantity }}</td>
-                            {% if item.returned_quantity %}
-                                <td class="text-center text-danger">{{ item.approved_quantity }}</td>
-                            {% else %}
-                                <td class="text-center text-danger">0</td>
-                            {% endif %}
+                            <td class="text-center text-danger">{{ item.returned_quantity }}</td>
+                            <td class="text-center">{{ item.item.get_unit_of_measurement_display }}</td>
                             <td class="text-center text-danger">{{item.get_status_display}}</td>
                         </tr>
                     {% endfor %}
@@ -145,7 +141,7 @@
                 <div class="rounded h-100">
                     <label class="form-label fw-bold">Reason(s) for request:</label>
                     <div class="w-100 d-flex align-items-center">
-                        <p class="mb-0">{{ request.reason }}</p>
+                        <p class="mb-0">{{ work_order.description }}</p>
                     </div>
                 </div>
             </div>
@@ -153,19 +149,20 @@
                 <div class="rounded h-100">
                     <label class="form-label fw-bold d-block mb-1">Demanded By:</label>
                     <div class="d-flex justify-content-center pb-1">
-                        <img class="object-fit-cover w-100" style="max-height: 5rem; max-width: 350px" src="{{ request.user.signature.url }}" alt="User Signature">
+                        <img class="object-fit-cover w-100" style="max-height: 5rem; max-width: 350px" src="{{ work_order.created_by.signature.url }}" alt="ECO's Signature">
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="row w-100 p-3">
+  <div class="row w-100 p-3">
         <div class="col-md-6 col-6">
             <div class="p-3 rounded h-100 w-100 d-flex align-items-end justify-content-end">
-                <div class="w-100 d-flex flex-col" style="height: fit-content;">
-                    <label class="form-label fw-bold text-nowrap pe-2 h-auto">Depot Remarks:</label>
-                    <hr class="bg-dark w-75 border-uniform">
+                <div class="w-100 d-flex flex-col h-100" style="">
+                    <label class="form-label fw-bold text-nowrap pe-2">Depot Remarks:</label>
+                    <div class="border-bottom border-dark w-100 h-100 ">{{collection_request.depot_remark}}</div>
+<!--                    <hr class="bg-dark w-75 border-uniform">-->
                 </div>
             </div>
         </div>
@@ -173,16 +170,17 @@
             <div class="p-3 rounded h-100 d-flex">
                 <label class="form-label fw-bold d-block mb-1 pe-2 text-nowrap">Authorized By:</label>
                 <div class="w-100 d-flex flex-column align-items-end">
-                    {% if request.status == APPROVED %}
-                        <img class="object-fit-cover w-100" style="max-height: 5rem; max-width: 350px" src="{{ request.commander.signature.url }}" alt="Commander Signature">
+                    {% if collection_request.commander%}
+                        <img class="object-fit-cover w-100" style="max-height: 5rem; max-width: 350px" src="{{ collection_request.commander.signature.url }}" alt="Commander Signature">
                     {% endif %}
-                    <p class="border-2 border-bottom w-100 border-dark fs-4 mb-0">{{ request.approval_date|date:"Y-m-d" }}</p>
+                    <p class="border-2 border-bottom w-100 border-dark fs-4 mb-0">{{ collection_request.approval_date|date:"Y-m-d" }}</p>
                     {% comment %} <hr class="bg-dark w-75 border-uniform">   {% endcomment %}
                 </div>
             </div>
         </div>
     </div>
-        <!-- Print Button (Visible only if Approved) -->
+
+    <!-- Print Button (Visible only if Approved) -->
         {% if request.status == APPROVED %}
         <div class="text-end mb-3 mt-2 print-button w-100">
             <button class="btn btn-primary w-100 py-2" onclick="window.print();">Print</button>

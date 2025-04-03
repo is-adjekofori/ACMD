@@ -54,7 +54,8 @@
           </div>
           <div class="col-md-3">
             <label for="{{ subform.requested_quantity.id_for_label }}" class="form-label">Quantity</label>
-            {{ subform.requested_quantity|add_class:"form-control quantity-input" }}
+            {{ subform.requested_quantity }}
+
             <small class="text-muted quantity-help-text"></small>
             {% if subform.quantity.errors %}
             <div class="invalid-feedback">
@@ -89,7 +90,7 @@
 
 <script>
   //   document.getElementById("stocks-container").style.display = "none";
-
+  const partNumberNameMap = {};
   document.addEventListener("DOMContentLoaded", function () {
     const formsetContainer = document.getElementById("formset-container");
     const addItemButton = document.getElementById("add-item");
@@ -128,7 +129,7 @@
         const selectedItem = selectElement.value;
         const labelSelect = selectElement.options[selectElement.selectedIndex].text;
 
-        const itemName = labelSelect.split("-")[1] || "Unknown";
+        const itemName = labelSelect.split("||")[1] || "Unknown";
         itemNameField.value = itemName;
       });
     }
@@ -145,7 +146,6 @@
 
     // Function to add a new formset item
     addItemButton.addEventListener("click", function () {
-      console.log("here");
       const currentFormCount = parseInt(totalForms.value);
 
       const newForm = document.createElement("div");
@@ -161,7 +161,7 @@
                </div>
                <div class="col-md-3">
                    <label for="id_da_request-${currentFormCount}-requested_quantity" class="form-label">Quantity</label>
-                   <input type="number" name="da_request-${currentFormCount}-requested_quantity" id="id_da_request-${currentFormCount}-requested_quantity" class="form-control quantity-input" min="0" required>
+                   <input type="number" name="da_request-${currentFormCount}-requested_quantity" id="id_da_request-${currentFormCount}-requested_quantity" class="form-control quantity-input" min="1" required>
                    <small class="text-muted quantity-help-text"></small>
                </div>
                <div class="col-md-2 d-flex align-items-center">

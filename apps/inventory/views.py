@@ -1771,6 +1771,8 @@ class ActiveRequestEditView(ECOAdminMixin, View):
                 form = self.form_class(request.POST, instance=obj)
                 formset = self.formset(request.POST, instance=obj)
                 
+                
+                
                 if request.user.role == RoleChoices.CO and request.POST.get('issue_request') == 'true':
                     obj.issue_request(request.user)
                     messages.success(request, "Request has been issued.")
@@ -1970,8 +1972,13 @@ class WorkOrderRequisitionView(ECOMixin, DetailView):
     template_name = 'inventory/work_order/requisition_form.html'
     
     def get_queryset(self):
-        return self.model.objects.prefetch_related('collection_request').all()
-
+        return self.model.objects.prefetch_related('collection_request', 'collection_request__eco', 'collection_request__commander').all()
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['commander'] = CustomUser.objects.filter(role=RoleChoices.COMMANDER).first()
+        return context
+    
 
 class WorkOrderDetailView(LoginRequiredMixin, DetailView):
     model = WorkOrder

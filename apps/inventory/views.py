@@ -1861,11 +1861,6 @@ class RequestDetailView(StaffMixin, DetailView):
     template_name ='inventory/request/requisition_form.html'
     context_object_name = 'collection_request'
     
-    # def get_template_names(self):
-    #     if self.request.GET.get('rf') == 'true':
-    #         return
-    #     return 'inventory/request/detail.html'
-    
     def test_func(self):
         return self.get_object().user == self.request.user or super().test_func()
     

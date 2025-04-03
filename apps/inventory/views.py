@@ -76,7 +76,7 @@ class AdminDashBoard(StaffMixin, View):
         pending_requests_count = 0
         request_for_return_count = 0
         if request.user.role == RoleChoices.INVENTORY_MANAGER:
-            pending_requests_count = StockCollectionRequest.objects.filter(status=StateChoices.ISSUED).count()
+            pending_requests_count = StockCollectionRequest.objects.filter(status=StateChoices.ISSUED, collected=False).count()
         elif request.user.role == RoleChoices.COMMANDER:
             pending_requests_count = StockCollectionRequest.objects.filter(status=StateChoices.FORWARDED).count()
         elif request.user.role == RoleChoices.CO:
@@ -271,9 +271,7 @@ class Index(LoginRequiredMixin, View):
             .annotate(count=Count('id'))
             .order_by('created_at__date')
         )
-        stock_request_dates = [DateFormat(entry['created_at__date']).format('Y-m-d') for entry in aggregated_stock_requests]
-        stock_request_counts = [entry['count'] for entry in aggregated_stock_requests]
-
+       
         # Chart Data for Stock Requests (last 3 months)
         stock_requests = StockCollectionRequest.objects.filter(created_at__gte=three_months_ago)
         aggregated_stock_requests = (

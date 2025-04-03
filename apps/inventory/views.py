@@ -1282,7 +1282,7 @@ class SelectStockPage(LoginRequiredMixin, UserPassesTestMixin, View):
         da_req_items = json.loads(request.body)
 
         context = self.get_context_data()
-        redirect_params = f'?c={context['collector']}&type={context['coll_type']}'
+        redirect_params = f'?c={context["collector"]}&type={context["coll_type"]}'
         
         if not da_req_items:
             messages.error(request, 'Must select at least one stock')

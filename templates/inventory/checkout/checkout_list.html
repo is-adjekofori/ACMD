@@ -26,7 +26,7 @@
     <table class="table table-bordered table-striped">
         <thead>
             <tr>
-                <th>ID</th>
+                <th>Request ID</th>
                 <th>Applicant</th>
                 <th>Request Date</th>
                 <th>Status</th>
@@ -36,7 +36,7 @@
         <tbody>
             {% for request in collection_requests %}
                 <tr>
-                    <td>{{ request.id }}</td>
+                    <td>{{ request.rid }}</td>
                     <td> {{ request.eco.get_rank_display }} {{ request.eco.first_name }} {{ request.eco.last_name }}</td>
                     <td>{{ request.created_at }}</td>
                     <td>{{ request.get_status_display }}</td>

@@ -115,3 +115,18 @@
 </div>
 
 {% endblock %}
+
+<!-- Modify your table row to use the modal -->
+<tbody>
+  {% for req in requests %}
+  <tr>
+    <td class="text-center">{{ req.rid }}</td>
+    <td class="text-center">{{ req.created_at|date:"d M, Y" }} <span class="text-primary"> @ {{ req.created_at|time:"H:i" }}</span></td>
+    <td class="text-center"></td>
+    <td class="text-center">{{ req.work_order }}</td>
+    {% if tab == 'eco' %} {% else %}
+    <td class="text-center"><a href="{% url 'view_request' req.id %}" class="btn btn-success btn-sm">Detail</a></td>
+    {% endif %}
+  </tr>
+  {% endfor %}
+</tbody>

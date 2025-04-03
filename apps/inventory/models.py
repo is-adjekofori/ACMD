@@ -1,6 +1,4 @@
 from django.core.validators import MinValueValidator
-import uuid
-from datetime import datetime
 
 from django.db import models, transaction
 from django.contrib.auth import get_user_model

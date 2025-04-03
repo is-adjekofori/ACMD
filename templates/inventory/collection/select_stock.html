@@ -14,7 +14,7 @@
     box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
   }
 </style>
-<div class="modal fade modal-back-drop modal-back-drop" id="quantityModal" tabindex="-1" aria-labelledby="quantityModalLabel" aria-hidden="true">
+<div class="modal fade modal-back-drop" id="quantityModal" tabindex="-1" aria-labelledby="quantityModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content border-0 shadow-lg rounded-3">
       <div class="modal-header">
@@ -151,7 +151,7 @@
       </div>
       <div class="modal-footer d-flex justify-content-between">
         {% if select_type == 'request' %}
-        <button type="button" class="btn btn-outline-secondary" id="modal-auto-select" onclick="handleAutoSelect()">System Select</button>
+        <button type="button" class="btn btn-outline-secondary" id="modal-auto-select" onclick="handleAutoSelect()">Auto Select</button>
         {% endif %}
         <div class="">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
@@ -183,18 +183,7 @@
 
           <div class="mb-4 w-100 d-flex gap-4">
             <div class="w-50">
-              <h5>Demanded By</h5>
-              <p class="text-muted">{{ collection_request.eco.build_username }}</p>
-            </div>
-            <div class="w-50">
-              <div class="border border-dark d-flex justify-content-center">
-                <img class="object-fit-cover" width="500" style="max-height: 5.2rem" src="{{collection_request.user.signature.url}}" />
-              </div>
-            </div>
-          </div>
-          <div class="mb-4 w-100 d-flex gap-4">
-            <div class="w-50">
-              <h5>Request Forwarded By</h5>
+              <h5>Request By</h5>
               <p class="text-muted">{{ collection_request.eco }}</p>
             </div>
             <div class="w-50">
@@ -232,13 +221,13 @@
               <p class="text-muted text-end small">
                 Created: <span class="text-danger">{{ collection_request.created_at|date:"F d, Y H:i A" }}</span>
               </p>
-              {% endif %} {% if collection_request.forwarded_at %}
-              <p class="text-muted text-end small">
-                Forwarded: <span class="text-primary">{{ collection_request.forwarded_at|date:"F d, Y H:i A" }}</span>
-              </p>
               {% endif %} {% if collection_request.approval_date %}
               <p class="text-muted text-end small">
                 Approved: <span class="text-success">{{ collection_request.approval_date|date:"F d, Y H:i A" }}</span>
+              </p>
+              {% endif %} {% if collection_request.issue_date %}
+              <p class="text-muted text-end small">
+                Issued: <span class="text-primary">{{ collection_request.issue_date|date:"F d, Y H:i A" }}</span>
               </p>
               {% endif %}
             </div>
@@ -285,6 +274,7 @@
                   data-item-id="{{da_request.pk}}"
                   data-da-request-id="da-req-{{da_request.pk}}"
                   data-input-container="da-req-container-{{ da_request.pk }}"
+                  data-approved-quantity="{{da_request.approved_quantity}}"
                   data-modal-title="Select stock"
                   onclick="multiSelectModalSetup()"
                 >
@@ -362,6 +352,7 @@
   let currentItemId = null;
   let currentInputContainer = null;
   let currentRequestId = null;
+  let maxSelect = 0;
 
   function handleAutoSelect() {
     if (SELECT_TYPE !== "request") return;
@@ -582,6 +573,19 @@
         selectedItems.push(newItem);
         itemEntry.classList.add("active");
         addSelectedTag(newItem);
+
+        if (selectedItems.length > maxSelect) {
+          const item = selectedItems.shift();
+          removeSelectedTag(item.id);
+          const checkbox = itemsContainer.querySelector(`#item-${item.id}`);
+          if (checkbox) {
+            checkbox.checked = false;
+            const itemEntry = checkbox.closest(".item-entry");
+            if (itemEntry) itemEntry.classList.remove("active");
+          }
+
+          // uncheck all removed item
+        }
       }
     } else {
       // Remove from selected items
@@ -661,11 +665,6 @@
     if (inputContainer) {
       const fragment = document.createDocumentFragment();
       selectedItems.forEach((item) => {
-        // const input = document.createElement("input");
-        // input.type = "hidden";
-        // input.name = currentRequestId;
-        // input.value = item.id;
-
         const colDiv = document.createElement("div");
         colDiv.className = "col";
         // Create card div
@@ -766,6 +765,7 @@
 
   // Handle tag removal
   function handleTagRemoval(e) {
+    console.log("here");
     if (!e.target.classList.contains("selected-tag")) return;
 
     const tag = e.target;
@@ -795,10 +795,12 @@
     const itemId = button.dataset.itemId;
     const daRequestId = button.dataset.daRequestId;
     const inputContainerId = button.dataset.inputContainer;
+    const approvedQuantity = button.dataset.approvedQuantity;
     // Store current context
     currentItemId = itemId;
     currentInputContainer = inputContainerId;
     currentRequestId = daRequestId;
+    maxSelect = approvedQuantity;
 
     if (!selectionsByContainer[inputContainerId]) {
       selectionsByContainer[inputContainerId] = [];

@@ -7,7 +7,10 @@ from django.http import HttpResponseForbidden, HttpResponseRedirect
 from django.urls import reverse_lazy, reverse
 from django.views.generic import View, CreateView, UpdateView, DeleteView, ListView, DetailView, TemplateView
 from django.shortcuts import render, redirect, get_object_or_404
+from django.core.mail import send_mail
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+
+from config import settings
 from .forms import InventoryItemForm, InventoryStockForm, \
     StockCollectionRequestForm, \
     ProfileImageForm, WorkOrderForm, CollectorForm, DACollectionRequestForm, \
@@ -1312,7 +1315,7 @@ class SelectStockPage(LoginRequiredMixin, UserPassesTestMixin, View):
             {**item, 'stocks': da_req_items[str(item['id'])]}
             for item in context['collection_request'].da_request.select_related('item').filter(
                 id__in=da_req_items.keys()
-            ).values('id', 'item__item_type', 'item__name', 'item__unit_of_measurement')
+            ).values('id', 'item__item_type', 'item__name', 'item__unit_of_measurement', 'item__item_image')
         ]
         
         # for k, v in da_req_items.items():
@@ -1342,6 +1345,7 @@ class SelectStockPage(LoginRequiredMixin, UserPassesTestMixin, View):
                 'quantity': len(v['stocks']),
                 'type': v['item__item_type'],
                 'unit': v['item__unit_of_measurement'],
+                'item_image': request.build_absolute_uri(settings.MEDIA_URL + str(v['item__item_image'])),
                 'stocks': [all_stocks[stock_id] for stock_id in v['stocks'] if stock_id in all_stocks]
             }
             if v['item__item_type'] == InventoryItem.STOCKABLE else
@@ -1355,14 +1359,6 @@ class SelectStockPage(LoginRequiredMixin, UserPassesTestMixin, View):
             for v in selected_items
         ]
         
-        cache.set(f'req_coll_{kwargs.get("pk")}', {
-            'collector': context['collector'],
-            'coll_type': context['coll_type'],
-            'user_id': request.user.pk,
-            'da_req': da_req_items,
-            'select_type': context['select_type'],
-        }, 600)
-
         return  render(request, 'inventory/checkout/confirmation.html', context=context) # redirect(reverse('checkout_confirm', kwargs={'pk': kwargs.get('pk')}) + redirect_params)
 
 
@@ -1830,15 +1826,47 @@ class ActiveRequestEditView(ECOAdminMixin, View):
     #     return self.request.user.role == RoleChoices.INVENTORY_MANAGER or super().test_func()
 
 
+class RejectRequestView(ECOMixin, View):
+    
+    def post(self, request):
+        ids = request.POST.getlist('request_id')
+        if ids:
+            req = StockCollectionRequest.objects.filter(id__in=ids)
+            req.update(status=StateChoices.REJECTED, eco=request.user)
+            email_list = req.values_list('user__email', flat=True)
+            # send_mail(
+            #     subject=f"NOTIFICATION: Request {req.first().rid} - REJECTED",
+            #     message=(
+            #         f"OFFICIAL COMMUNICATION\n\n"
+            #         f"RE: Stock Collection Request {req.first().rid} - REJECTED\n\n"
+            #         f"1. Your request for item '{}' has been REJECTED.\n"
+            #         f"2. Request processed by: {self.eco}\n"
+            #         f"3. Date/Time: {datetime.now().strftime('%d %b %Y %H%M hrs')}\n"
+            #         f"4. Status: CLOSED\n\n"
+            #         f"5. For further information, contact your unit supply officer.\n\n"
+            #         f"//SIGNED//\n"
+            #         f"{settings.ORGANIZATION_NAME}\n"
+            #         f"Supply Management Division"
+            #     ),
+            #     from_email=settings.DEFAULT_FROM_EMAIL,
+            #     recipient_list=email_list
+            # )
+            messages.success(request, f"Request {[item.rid for item in req]} successfully rejected")
+        else:
+            messages.error(request, f"No id(s) provided")
+        return redirect(reverse_lazy('pending_requests'))
+        
+
+
 class RequestDetailView(StaffMixin, DetailView):
     model = StockCollectionRequest
-    template_name = 'inventory/request/detail.html'
+    template_name ='inventory/request/requisition_form.html'
     context_object_name = 'collection_request'
     
-    def get_template_names(self):
-        if self.request.GET.get('rf') == 'true':
-            return 'inventory/request/requisition_form.html'
-        return 'inventory/request/detail.html'
+    # def get_template_names(self):
+    #     if self.request.GET.get('rf') == 'true':
+    #         return
+    #     return 'inventory/request/detail.html'
     
     def test_func(self):
         return self.get_object().user == self.request.user or super().test_func()

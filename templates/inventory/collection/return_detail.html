@@ -48,7 +48,7 @@
             <h4 class="mb-0">Request Information</h4>
         </div>
         <div class="card-body">
-            <p><strong>Request ID:</strong> {{ collection_request.id }}</p>
+            <p><strong>Request ID:</strong> {{ collection_request.rid }}</p>
             <p><strong>Requested By:</strong> {{ collection_request.user.build_username }}</p>
             <p><strong>Status:</strong> 
                 <span class="badge {% if collection_request.status == 'A' %}bg-success{% elif collection_request.status == 'R' %}bg-danger{% else %}bg-warning text-dark{% endif %}">

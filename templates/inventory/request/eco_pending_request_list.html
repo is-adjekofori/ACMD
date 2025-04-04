@@ -52,7 +52,7 @@
                         <td class="text-center">{{ request.reason|slice:":50" }}{% if request.reason|length > 30 %}...{% endif %}</td>
                           {% if tab == 'pending' %}
                             <td class="d-flex  text-center justify-content-center gap-2">
-                                <a href="{% url 'eco_pending_requests_approve' request.id %}" class="btn btn-md btn-outline-primary">Forward Request</a>
+                                <a href="{% url 'approve_request' request.id %}" class="btn btn-md btn-outline-primary">Forward Request</a>
                             </td>
                           {% else %}
                             <td class="text-center">

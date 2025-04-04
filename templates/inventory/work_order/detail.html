@@ -21,7 +21,7 @@
         Designation:
         <span class="text-primary"> {{ work_order.designation }}</span>
 
-        <button  class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#myModal">Close Work Orde</button>
+        <button  class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#myModal">Close Work Order</button>
 
 
     </h2>
@@ -50,7 +50,7 @@
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
                   Cancel
                 </button>
-                <a href="{% url 'work_order_form' work_order.id %}" type="submit" class="btn btn-danger">Confirm</a>
+                    <a href="{% url 'work_order_form' work_order.id %}" type="submit" class="btn btn-danger">Confirm</a>
               </div>
             </div>
           </div>

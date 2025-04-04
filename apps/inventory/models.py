@@ -737,7 +737,7 @@ class WorkOrder(models.Model):
             'total_requests': requests.count(),
             'completed_requests': requests.filter(status__in=(StateChoices.APPROVED, StateChoices.COLLECTED, StateChoices.ISSUED)).count(),
             'pending_requests': requests.filter(status__in=(StateChoices.PENDING, StateChoices.FORWARDED)).count(),
-            'collected_requests': requests.filter(status=StateChoices.COLLECTED).count(),
+            'collected_requests': requests.filter(collected=True).count(),
             'rejected_requests': requests.filter(status=StateChoices.REJECTED).count(),
             'created_at': self.created_at,
             'closed_at': self.closed_at,
@@ -750,6 +750,8 @@ class WorkOrder(models.Model):
     def close_order(self):
         self.is_active = False
         self.closed_at = timezone.now()
+        print('in work_order')
+        self.collection_request.filter(status__in=(StateChoices.PENDING, StateChoices.FORWARDED, StateChoices.APPROVED)).update(status=StateChoices.REJECTED)
         self.save(update_fields=['is_active', 'closed_at'])
         
         send_mail(

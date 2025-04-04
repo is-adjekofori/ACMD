@@ -1021,19 +1021,19 @@ class PendingRequestListView(ECOAdminMixin, ListView):
         if tab == 'commander':
             return StockCollectionRequest.objects.filter(
                 status=StateChoices.FORWARDED, commander=None, supervisor=None
-            ).annotate(date=TruncDate('created_at')).order_by('date', '-created_at')
+            ).annotate(date=TruncDate('forwarded_at')).order_by('-date', '-forwarded_at')
         elif tab == 'supervisor':
             return StockCollectionRequest.objects.filter(
                 status=StateChoices.APPROVED, supervisor=None
-            ).annotate(date=TruncDate('created_at')).order_by('date', '-created_at')
+            ).annotate(date=TruncDate('approval_date')).order_by('-date', '-approval_date')
         elif tab == 'eco':
             return StockCollectionRequest.objects.filter(
                 status=StateChoices.PENDING, eco=None
-            ).annotate(date=TruncDate('created_at')).order_by('date', '-created_at')
+            ).annotate(date=TruncDate('created_at')).order_by('-date', '-created_at')
         elif tab == 'fulfilled':
             return StockCollectionRequest.objects.filter(
                 status__in=(StateChoices.ISSUED, StateChoices.COLLECTED)
-            ).annotate(date=TruncDate('issue_date')).order_by('date', '-issue_date')
+            ).annotate(date=TruncDate('issue_date')).order_by('-date', '-issue_date')
         
         
     def get_context_data(self, **kwargs):
@@ -1045,6 +1045,7 @@ class PendingRequestListView(ECOAdminMixin, ListView):
         for date, items in groupby(context['pending_requests'], key=attrgetter('date')):
             grouped_requests[date] = list(items)
             
+        print([date.date for date in context['pending_requests']])
         context['pending_requests'] = grouped_requests
         return context
 
@@ -1826,6 +1827,12 @@ class ActiveRequestEditView(ECOAdminMixin, View):
     #     return self.request.user.role == RoleChoices.INVENTORY_MANAGER or super().test_func()
 
 
+class BatchRequestEditView(ECOAdminMixin, View):
+    
+    def post(self, request, **kwargs):
+        print(request.POST)
+
+
 class RejectRequestView(ECOMixin, View):
     
     def post(self, request):
@@ -1955,7 +1962,7 @@ class WorkOrderListView(ECOMixin, ListView):
     paginate_by = 10
     
     def get_queryset(self):
-        return self.model.objects.prefetch_related('collection_request').all()
+        return self.model.objects.prefetch_related('collection_request').filter(is_active=True)
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -2013,7 +2020,7 @@ class WorkOrderDetailView(LoginRequiredMixin, DetailView):
         return context
     
     def get(self, request, *args, **kwargs):
-        if request.GET.get('cl'):
+        if request.GET.get('cl') == 'true':
             obj =  self.get_object()
             obj.close_order()
             return redirect(reverse_lazy('work_order_form', kwargs={'pk': kwargs.get('pk')}))

@@ -38,7 +38,8 @@ from .views import (
     WorkOrderDetailView, StockReturnView, AddCollectorView,
     DACollectionRequestCreateView, DARequestListView, DAApproveRequestView, DADeclineRequestView,
     ActiveRequestEditView, RequestDetailView, PendingRequestListView, WorkOrderRequisitionView, SelectRequestReturnView,
-    search_items, SelectStockPage, ReturnRequestList, ReturnRequestDetail, StockReturnVoucherView, RejectRequestView
+    search_items, SelectStockPage, ReturnRequestList, ReturnRequestDetail, StockReturnVoucherView, RejectRequestView,
+    BatchRequestEditView
 )
 from . import views
 from django.contrib.auth import views as auth_views
@@ -77,10 +78,10 @@ urlpatterns = [
     
     path('pending-requests/', PendingRequestListView.as_view(), name='pending_requests'),
     path('pending-requests/approve/<int:pk>/', ActiveRequestEditView.as_view(), name='approve_request'),
+    path('pending-requests/batch-approve/', BatchRequestEditView.as_view(), name='batch_approve_request'),
     path('pending-requests/reject/', RejectRequestView.as_view(), name='reject_request'),
     path('pending-requests/approve-action/<int:request_id>/', ApproveCollectionActionView.as_view(), name='approve_request_action'),
     path('pending-requests/forwarded/', CommanderPendingCollectionRequestsView.as_view(), name='pending_requests_commander'),
-    path('pending-requests/request/<int:pk>/', ActiveRequestEditView.as_view(), name='eco_pending_requests_approve'),
     path('view-request/<int:pk>/', RequestDetailView.as_view(), name='view_request'),
     
     

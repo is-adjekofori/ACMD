@@ -29,7 +29,7 @@
   </ul>
 
   {% if pending_requests %} {% for date, requests in pending_requests.items %}
-  <table class="table table-striped table-hover table-borderless table-sm caption-top">
+    <table class="table table-striped table-hover table-sm caption-top">
     <caption class="text-dark fs-5 fw-bold my-4">
       {{ date|date:"l, d F Y" }}
     </caption>
@@ -119,7 +119,39 @@
   </table>
   <br />
   {% endfor %} {% else %}
-  <p>No pending requests at the moment.</p>
+    <div class="w-100 h-100 d-flex justify-content-center" role="alert">
+    <div class="mt-5 pt-5 text-center">
+      <svg
+        width="221px"
+        height="221px"
+        viewBox="0 0 1024 1024"
+        class="icon"
+        version="1.1"
+        xmlns="http://www.w3.org/2000/svg"
+        fill="#c7c7c7"
+        stroke="#c7c7c7"
+      >
+        <g id="SVGRepo_bgCarrier" stroke-width="0"></g>
+        <g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g>
+        <g id="SVGRepo_iconCarrier">
+          <path d="M182.99 146.2h585.14v402.29h73.14V73.06H109.84v877.71H512v-73.14H182.99z" fill="#c3c1c1"></path>
+          <path
+            d="M256.13 219.34h438.86v73.14H256.13zM256.13 365.63h365.71v73.14H256.13zM256.13 511.91h219.43v73.14H256.13zM731.55 585.06c-100.99 0-182.86 81.87-182.86 182.86s81.87 182.86 182.86 182.86c100.99 0 182.86-81.87 182.86-182.86s-81.86-182.86-182.86-182.86z m0 292.57c-60.5 0-109.71-49.22-109.71-109.71 0-60.5 49.22-109.71 109.71-109.71 60.5 0 109.71 49.22 109.71 109.71 0.01 60.49-49.21 109.71-109.71 109.71z"
+            fill="#c3c1c1"
+          ></path>
+          <path d="M758.99 692.08h-54.86v87.27l69.39 68.76 38.61-38.96-53.14-52.66z" fill="#c3c1c1"></path>
+        </g>
+      </svg>
+      <div>
+        {% if tab == 'fulfilled' %}
+        <p class="fs-3 fw-bold">No completed requests at the moment.</p>
+        {% else %}
+        <p class="fs-3 fw-bold">No pending requests at the moment.</p>
+        <p class="text-sm text-muted fw-bold">All items have been processed.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
   {% endif %} {% if page_obj.has_other_pages %} {% include 'pagination.html' %} {% endif %}
 </div>
 {% endblock %}

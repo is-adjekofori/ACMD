@@ -3,84 +3,122 @@
   .item-image {
     width: 4rem;
     height: 3.5rem;
+    object-fit: cover;
+    border-radius: 4px;
   }
 
   .dropdown-item.active a {
     color: white;
   }
+
+  .btn-outline-primary:hover {
+    background-color: #007bff;
+    color: white;
+  }
+
+  .btn-outline-success:hover {
+    background-color: #28a745;
+    color: white;
+  }
 </style>
-{% endblock css %} {% block content %} {% if messages %}
-<div class="row mt-3">
-  {% for message in messages %} {% if message.tags == 'error' %}
-  <div class="col-md-10 col-12 mx-auto alert alert-danger">{{ message }}</div>
-  {% else %}
-  <div class="col-md-10 col-12 mx-auto alert alert-success">{{ message }}</div>
-  {% endif %} {% endfor %}
-</div>
-{% endif %}
-<div class="row w-100 p-0 m-0">
-  <div class="col-md-12 col-12 mx-auto mt-5">
-    <div class="row justify-content-between flex-wrap">
-      <div class="w-100 d-flex justify-content-between">
-        <div class="w-75">
-          <form method="GET" action="{% url 'select_collector' collection_request_id %}" class="col-lg-9 col-8 form-inline d-flex gap-3">
-            <div class="form-group"></div>
-            <input type="text" name="q" class="form-control mr-2 shadow-lg border border-success" placeholder="Search for items" />
-            <button type="submit" class="btn btn-success">Search</button>
-          </form>
-        </div>
-        <div class="d-flex justify-content-end">
-          <a href="{% url 'add-collector' %}?from-id={{ collection_request_id }}" class="btn btn-outline-success fs-4 shadow-lg py-0 px-4 text-dark"
-            >Add Collector</a
-          >
-        </div>
+{% endblock css %} {% block content %}
+<div class="container mt-5">
+   <div class="container-fluid">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
+      <div class="mb-3 mb-md-0">
+        <h2 class="fw-bold mb-1">Select a Collector</h2>
+        <div class="bg-dark" style="height: 3px; width: 60px"></div>
       </div>
     </div>
 
-    <table class="table table-hover table-striped mt-5">
-      <thead>
-        <tr>
-          <th class="text-center align-middle" scope="col">ID</th>
-          <th class="text-center align-middle" scope="col">Name</th>
-          <th class="text-center align-middle" scope="col">Rank</th>
-          <!--						<th class="text-center align-middle" scope="col">Service Number</th>-->
-          <th scope="col"></th>
-        </tr>
-      </thead>
-      <tbody>
-        {% if collector_list|length == 0 %}
-        <tr>
-          <th class="text-center align-middle" scope="row">-</th>
-          <td class="text-center align-middle">-</td>
-          <td class="text-center align-middle">-</td>
-          <td class="text-center align-middle">-</td>
-          <td class="text-center align-middle">-</td>
-        </tr>
-        {% endif %} {% for item in collector_list %}
-        <tr>
-          <th scope="row" class="text-center align-middle">{{ forloop.counter }}</th>
+    <!-- Optional breadcrumb navigation -->
+    <nav aria-label="breadcrumb" class="mb-4">
+      <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'index' %}" class="text-decoration-none">Dashboard</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Checkout</li>
+      </ol>
+    </nav>
+  </div>
 
-          <td class="text-center align-middle">{{ item.first_name }} {{ item.last_name }}</td>
-          <td class="text-center align-middle">{{ item.rank }}</td>
+  {% if messages %}
+  <div class="row mb-4">
+    <div class="col-md-10 col-12 mx-auto">
+      {% for message in messages %}
+      <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %} alert-dismissible fade show" role="alert">
+        <i class="bi bi-info-circle me-2"></i> {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
 
-          <!--                        <td class="text-center align-middle">{{ item.service_no}}</td>-->
+  <div class="card shadow-sm">
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap">
+        <form method="GET" action="{% url 'select_collector' collection_request_id %}" class="col-lg-6 col-md-8 col-12 d-flex gap-2">
+          <div class="input-group">
+            <span class="input-group-text bg-light text-secondary"><i class="bi bi-search"></i></span>
+            <input type="text" name="q" class="form-control border-light shadow-sm" placeholder="Search for collectors" value="{{ request.GET.q }}" />
+          </div>
+          <button type="submit" class="btn btn-primary shadow-sm"><i class="bi bi-funnel me-2"></i> Filter</button>
+        </form>
+        <div class="mt-3 mt-md-0">
+          <a href="{% url 'add-collector' %}?from-id={{ collection_request_id }}" class="btn btn-success shadow-sm">
+            <i class="bi bi-person-plus-fill me-2"></i> Add Collector
+          </a>
+        </div>
+      </div>
 
-          <td class="text-center align-middle">
-            <a href="{% url 'select_stocks' collection_request_id%}?c={{ item.id }}&type={{ item.type }}" class="btn btn-outline-primary">Select</a>
-          </td>
-          <!-- This next line was Added by Ayomide Atoro -->
-          <!--  -->
-          {% comment %}
-          <td><a href="{% url 'delete-item' item.id %}" class="btn btn-secondary">Delete</a></td>
-          {% endcomment %}
-        </tr>
-        {% empty %}
-        <p class="px-3 py-4 fw-bold">No items found.</p>
-        {% endfor %}
-      </tbody>
-    </table>
-    <!-- Pagination -->
-    {% if page_obj.has_other_pages %} {% include 'pagination.html' %} {% endif %}
+      <div class="table-responsive">
+        <table class="table table-hover table-borderless table-striped">
+          <thead class="bg-light">
+            <tr>
+              <th class="text-center align-middle" scope="col">#</th>
+              <th class="align-middle" scope="col">Name</th>
+              <th class="text-center align-middle" scope="col">Rank</th>
+              <th scope="col" class="text-center align-middle">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if collector_list|length == 0 %}
+            <tr>
+              <td colspan="4" class="text-center py-3">
+                <i class="bi bi-exclamation-triangle-fill text-warning me-2"></i> No collectors found.
+              </td>
+            </tr>
+            {% endif %} {% for item in collector_list %}
+            <tr>
+              <th scope="row" class="text-center align-middle">{{ forloop.counter }}</th>
+              <td class="align-middle">{{ item.first_name }} {{ item.last_name }}</td>
+              <td class="text-center align-middle">{{ item.rank }}</td>
+              <td class="text-center align-middle">
+                <a href="{% url 'select_stocks' collection_request_id%}?c={{ item.id }}&type={{ item.type }}" class="btn btn-outline-primary btn-sm">
+                  <i class="bi bi-check-circle-fill me-2"></i> Select
+                </a>
+                {% comment %}
+                <a href="{% url 'delete-item' item.id %}" class="btn btn-outline-danger btn-sm ms-2">
+                  <i class="bi bi-trash-fill"></i> Delete
+                </a>
+                {% endcomment %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="4" class="text-center py-3">
+                <i class="bi bi-search-x-fill text-info me-2"></i> No collectors match your search.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% if page_obj.has_other_pages %}
+    <div class="card-footer py-3">
+      {% include 'pagination.html' %}
+    </div>
+    {% endif %}
   </div>
 </div>
 {% endblock content %}

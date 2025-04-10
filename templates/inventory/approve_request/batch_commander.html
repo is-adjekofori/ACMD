@@ -1,0 +1,278 @@
+{% extends 'base.html' %} {% load form_filters %} {% load tool_filters %} {% block content %}
+<div class="container py-5">
+  <div class="container-fluid">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
+      <div class="mb-3 mb-md-0">
+        <h2 class="fw-bold mb-1">Store Requisition Form</h2>
+        <div class="bg-dark" style="height: 3px; width: 60px"></div>
+      </div>
+
+      <div class="d-flex align-items-center">
+        {%comment%}
+        <form method="GET" class="d-flex me-3">
+          <div class="input-group">
+            <input type="text" name="q" class="form-control border-end-0" placeholder="Search requests..." value="{{ request.GET.q }}" />
+            <span class="input-group-text bg-white border-start-0">
+              <i class="bi bi-search text-muted"></i>
+            </span>
+            <button type="submit" class="btn btn-primary">Search</button>
+          </div>
+        </form>
+        {%endcomment%}
+      </div>
+    </div>
+
+    <!-- Optional breadcrumb navigation -->
+    <nav aria-label="breadcrumb" class="mb-4">
+      <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'index' %}" class="text-decoration-none">Dashboard</a></li>
+        <li class="breadcrumb-item active" aria-current="page"><a href="{% url 'pending_requests' %}" class="text-decoration-none">Requests</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{cart_form.instance.id.hex}}</li>
+      </ol>
+    </nav>
+  </div>
+
+  <!-- Form starts here -->
+  <form method="POST">
+    {% csrf_token %}
+
+    <div class="card mb-4 border-light shadow-lg py-4 mt-4">
+      <div class="card-body p-3">
+        <h4 class="text-muted">Reason*</h4>
+        <div class="form-floating">
+          {{ cart_form.reason|add_class:"form-control border-light-subtle" }}
+          <label for="{{ cart_form.reason.id_for_label }}">Add a reason for this request</label>
+        </div>
+        {% if cart_form.reason.errors %}
+        <div class="invalid-feedback d-block mt-2">{{ cart_form.reason.errors }}</div>
+        {% endif %} {% if cart_form.reason.help_text %}
+        <div class="form-text text-muted mt-2">{{ cart_form.reason.help_text }}</div>
+        {% endif %}
+      </div>
+    </div>
+    {{ parent_formset.management_form }} {% for parent_form in parent_formset %} {{parent_form.work_order.as_hidden}} {{parent_form.id.as_hidden}}
+    <div class="card shadow-lg border-0 my-5 pb-5">
+      <div class="card-body p-4">
+        <!-- Display messages -->
+        {% if messages %} {% for message in messages %}
+        <div class="alert alert-dismissible fade show {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %} mb-4">
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endfor %} {% endif %}
+
+        <!-- Work Order Information -->
+        <div class="mb-4 p-3 border-bottom">
+          <div class="row align-items-center">
+            <div class="col">
+              <h5 class="text-muted mb-1">Work Order</h5>
+              <h4 class="mb-0">{{parent_form.instance.work_order}}</h4>
+            </div>
+          </div>
+        </div>
+
+        <!-- Requested Items Formset -->
+        <div class="requested-items-formset mt-5">
+          <h4 class="mb-3 border-bottom pb-2">Requested Items</h4>
+          {% with da_formset=da_formsets|get_item:forloop.counter0 %} {{ da_formset.management_form }} {% for subform in da_formset %}
+          {{subform.item.as_hidden }} {{ subform.id.as_hidden }} {{ subform.requested_quantity.as_hidden }} {{subform.approved_quantity.as_hidden }}
+          {{ subform.stocks.as_hidden }} {% with unit=subform.instance.item.unit_of_measurement %} {% endwith %} {% endfor %}
+
+          <table class="table table-striped">
+            <thead>
+              <tr>
+                <th class="text-center">{{ subform.DELETE|with_attrs:"class:form-check-input class:row-checkbox " }}</th>
+                <th class="text-center">Part Number</th>
+                <th class="text-center">Designation</th>
+                <th class="text-center">Quantity In Stock</th>
+                <th class="text-center">Stock Balance</th>
+                <th class="text-center">Requested Quantity</th>
+                <th class="text-center">Forwarded Quantity</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for subform in da_formset %} {% with unit=subform.instance.item.unit_of_measurement %}
+              <tr class="inventory-row" data-part-number="{{ subform.instance.item.part_number }}">
+                <td class="text-center">{{ subform.DELETE|with_attrs:"class:form-check-input class:row-checkbox " }}</td>
+                <td class="text-center">{{ subform.instance.item.part_number }}</td>
+                <td class="text-center">{{ subform.instance.item.name }}</td>
+                <td class="text-center">{{ subform.instance.item.quantity }} {{ unit }}</td>
+                <td class="text-center d-flex justify-content-center">
+                  <div class="d-flex justify-content-center text-primary align-items-center gap-1" style="width: 80px; height: 40px">
+                    <p class="quantity-display fw-bold fs-4 stock-balance" data-part-number="{{ subform.instance.item.part_number }}">
+                      {{ subform.instance.item.stock_bal }}
+                    </p>
+                    {{ unit }}
+                  </div>
+                </td>
+                <td class="text-center fw-bold">
+                  <div class="d-flex justify-content-center align-items-center gap-1" style="width: 80px; height: 40px">
+                    <p class="fw-bold text-muted fs-4">{{ subform.instance.requested_quantity }}</p>
+                    {{ unit }}
+                  </div>
+                </td>
+                <td class="text-center">
+                  <div class="input-group">
+                    <button
+                      type="button"
+                      class="btn btn-outline-secondary rounded-3 decrease-qty"
+                      data-part-number="{{ subform.instance.item.part_number }}"
+                      style="width: 40px; height: 40px"
+                    >
+                      -
+                    </button>
+
+                    {{ subform.forwarded_quantity|add_class:"form-control quantity-input d-none"|with_attrs:"readonly:readonly" }}
+                    <div class="d-flex justify-content-center align-items-center gap-1" style="width: 80px; height: 40px">
+                      <p class="quantity-display fw-bold text-muted fs-4">0</p>
+                      {{ unit }}
+                    </div>
+                    <button
+                      type="button"
+                      class="btn btn-outline-secondary rounded-3 increase-qty"
+                      data-part-number="{{ subform.instance.item.part_number }}"
+                      style="width: 40px; height: 40px"
+                    >
+                      +
+                    </button>
+                  </div>
+                  {% if subform.forwarded_quantity.errors %} {{ subform.forwarded_quantity.errors }} {% endif %}
+                </td>
+              </tr>
+              {% endwith %} {% endfor %}
+            </tbody>
+          </table>
+          {%endwith%}
+        </div>
+
+        <!-- Submit Button -->
+      </div>
+    </div>
+    {% endfor %}
+    <div class="d-grid gap-2 col-md-6 mx-auto mt-5">
+      <button type="submit" class="btn btn-success btn-lg py-3"><i class="bi bi-check-circle me-2"></i>Forward Collection Request</button>
+    </div>
+  </form>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    // Select all functionality
+    const selectAllCheckbox = document.getElementById("select-all");
+    const rowCheckboxes = document.querySelectorAll(".row-checkbox");
+
+    selectAllCheckbox.addEventListener("change", function () {
+      rowCheckboxes.forEach((checkbox) => {
+        checkbox.checked = selectAllCheckbox.checked;
+      });
+    });
+
+    // Update select all checkbox state when individual checkboxes change
+    rowCheckboxes.forEach((checkbox) => {
+      checkbox.addEventListener("change", () => {
+        const allChecked = Array.from(rowCheckboxes).every((cb) => cb.checked);
+        const someChecked = Array.from(rowCheckboxes).some((cb) => cb.checked);
+
+        selectAllCheckbox.checked = allChecked;
+        selectAllCheckbox.indeterminate = someChecked && !allChecked;
+      });
+    });
+  });
+
+  document.addEventListener("DOMContentLoaded", function () {
+    // Initialize stock balances for each part number
+    const stockBalances = {};
+    const initialStockBalances = {};
+
+    // Get all stock balance elements and initialize the tracking objects
+    document.querySelectorAll(".stock-balance").forEach(function (element) {
+      const partNumber = element.dataset.partNumber;
+      const balance = parseFloat(element.textContent.trim());
+
+      // Store the current balance and initial value (for reference)
+      if (!stockBalances[partNumber]) {
+        stockBalances[partNumber] = balance;
+        initialStockBalances[partNumber] = balance;
+      }
+    });
+
+    // Handle increase quantity button clicks
+    document.querySelectorAll(".increase-qty").forEach(function (button) {
+      button.addEventListener("click", function () {
+        const partNumber = this.dataset.partNumber;
+        const inputField = this.parentNode.querySelector(".quantity-input");
+        const quantityDisplay = this.parentNode.querySelector(".quantity-display");
+
+        const currentValue = parseFloat(inputField.value) || 0;
+
+        // Check if we have stock balance available
+        if (stockBalances[partNumber] > 0) {
+          // Increment the input value
+          inputField.value = currentValue + 1;
+          quantityDisplay.textContent = currentValue + 1;
+
+          // Decrease the stock balance
+          stockBalances[partNumber] -= 1;
+
+          // Update all stock balance displays for this part number
+          updateStockBalanceDisplays(partNumber);
+        }
+      });
+    });
+
+    // Handle decrease quantity button clicks
+    document.querySelectorAll(".decrease-qty").forEach(function (button) {
+      button.addEventListener("click", function () {
+        const partNumber = this.dataset.partNumber;
+        const inputField = this.parentNode.querySelector(".quantity-input");
+        const quantityDisplay = this.parentNode.querySelector(".quantity-display");
+        const currentValue = parseFloat(inputField.value) || 0;
+
+        // Only decrease if the current value is greater than 0
+        if (currentValue > 0) {
+          // Decrement the input value
+          inputField.value = currentValue - 1;
+          quantityDisplay.textContent = currentValue - 1;
+
+          // Increase the stock balance (returning the item to stock)
+          stockBalances[partNumber] += 1;
+
+          // Update all stock balance displays for this part number
+          updateStockBalanceDisplays(partNumber);
+        }
+      });
+    });
+
+    // Function to update all stock balance displays for a given part number
+    function updateStockBalanceDisplays(partNumber) {
+      // Update all stock balance displays for this part number
+      document.querySelectorAll(`.stock-balance[data-part-number="${partNumber}"]`).forEach(function (element) {
+        element.textContent = stockBalances[partNumber];
+        element.parentElement.classList.add("fw-bold", "text-danger");
+      });
+
+      // Disable increase buttons if stock balance is 0
+      if (stockBalances[partNumber] <= 0) {
+        document.querySelectorAll(`.increase-qty[data-part-number="${partNumber}"]`).forEach(function (button) {
+          button.disabled = true;
+        });
+      } else {
+        document.querySelectorAll(`.increase-qty[data-part-number="${partNumber}"]`).forEach(function (button) {
+          button.disabled = false;
+        });
+      }
+    }
+
+    // Initial update for all rows
+    // Object.keys(stockBalances).forEach(updateStockBalanceDisplays);
+
+    // Disable direct editing of quantity inputs
+    document.querySelectorAll(".quantity-input").forEach(function (input) {
+      input.addEventListener("keydown", function (e) {
+        e.preventDefault();
+        return false;
+      });
+    });
+  });
+</script>
+{% endblock %}

@@ -100,7 +100,9 @@
           <table class="table table-striped">
             <thead>
               <tr>
-                <th class="text-center">{{ subform.DELETE|with_attrs:"class:form-check-input class:row-checkbox " }}</th>
+                {%comment%}
+                <th class="text-center">Remove</th>
+                {%endcomment%}
                 <th class="text-center">Part Number</th>
                 <th class="text-center">Designation</th>
                 <th class="text-center">Quantity In Stock</th>
@@ -112,7 +114,9 @@
             <tbody>
               {% for subform in da_formset %} {% with unit=subform.instance.item.unit_of_measurement %}
               <tr class="inventory-row" data-part-number="{{ subform.instance.item.part_number }}">
+                {%comment%}
                 <td class="text-center">{{ subform.DELETE|with_attrs:"class:form-check-input class:row-checkbox " }}</td>
+                {%endcomment%}
                 <td class="text-center">{{ subform.instance.item.part_number }}</td>
                 <td class="text-center">{{ subform.instance.item.name }}</td>
                 <td class="text-center">{{ subform.instance.item.quantity }} {{ unit }}</td>

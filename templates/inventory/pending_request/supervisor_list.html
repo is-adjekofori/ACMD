@@ -1,19 +1,29 @@
 {% extends 'base.html' %} {% block content %}
-<div class="px-5">
-  <h2 class="my-3">Pending Collection Requests</h2>
 
-  <!-- Alert messages -->
-  {% if messages %}
-  <div class="mb-5">
-    {% for message in messages %}
-    <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %} alert-dismissible fade show" role="alert">
-      {{ message }}
-      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+<!-- Individual Reject Modal -->
+<div class="modal fade modal-back-drop" id="rejectConfirmModal" tabindex="-1" aria-labelledby="rejectConfirmModalLabel" aria-hidden="true" style="background: rgba(0, 0, 0, 0.3); backdrop-filter: blur(15px)">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="rejectConfirmModalLabel">Confirm Rejection</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">Are you sure you want to reject request #<span id="requestIdToReject"></span>?</div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" id="confirmRejectBtn" class="btn btn-danger">Confirm Reject</button>
+      </div>
     </div>
-    {% endfor %}
   </div>
-  {% endif %}
+</div>
 
+<form id="rejectForm" method="POST" style="display: none">
+  {% csrf_token %}
+  <input type="hidden" name="request_id" id="rejectRequestId" />
+</form>
+
+<div class="px-5">
+  {% include 'inventory/pending_request/base.html' %}
   <!-- Mini Nav Tabs for Supervisor and Commander -->
   <ul class="nav nav-tabs mb-3" id="expiring-tab" role="tablist">
     <!-- If the user is a Commander, show Commander tab first -->
@@ -33,108 +43,158 @@
   </ul>
 
   {% if pending_requests %} {% for date, requests in pending_requests.items %}
-    <table class="table table-striped table-hover table-sm caption-top">
-    <caption class="text-muted fs-5 fw-bold my-4">
-      {{ date|date:"l, d F Y" }}
-    </caption>
-    <thead>
-      <tr>
-        <th class="text-center">Request ID</th>
-        <th class="text-center">Requested By</th>
-        <th class="text-center">Requested At</th>
-        <th class="text-center">Collected</th>
-        <th class="text-center">Work Order</th>
-        {% if tab == 'supervisor' %}
-        <th class="text-center">Action</th>
-        {% else %}
-        <th class="text-center"></th>
-        {% endif %}
-      </tr>
-    </thead>
-    <tbody>
-      {% for req in requests %}
-      <tr>
-        <td class="text-center">{{ req.rid }}</td>
-        <td class="text-center">{{ req.eco.get_rank_display }} {{ req.eco.first_name }}</td>
-        <td class="text-center">{{ req.created_at|date:"d M, Y" }} <span class="text-primary"> @ {{ req.created_at|time:"H:i" }}</span></td>
-        <td class="text-center">
-          {% if req.status == COLLECTED %}
-          <svg
-            width="16px"
-            height="16px"
-            viewBox="-4.76 -4.76 37.52 37.52"
-            version="1.1"
-            xmlns="http://www.w3.org/2000/svg"
-            xmlns:xlink="http://www.w3.org/1999/xlink"
-            fill="#000000"
-            transform="rotate(0)"
-          >
-            <g id="SVGRepo_bgCarrier" stroke-width="0" transform="translate(0,0), scale(1)">
-              <rect x="-4.76" y="-4.76" width="37.52" height="37.52" rx="18.76" fill="#02de06" strokewidth="0"></rect>
-            </g>
-            <g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round" stroke="#CCCCCC" stroke-width="0.11200000000000002"></g>
-            <g id="SVGRepo_iconCarrier">
-              <!-- Uploaded to: SVG Repo, www.svgrepo.com, Generator: SVG Repo Mixer Tools -->
-              <title>ic_fluent_checkmark_28_filled</title>
-              <desc>Created with Sketch.</desc>
-              <g id="🔍-Product-Icons" stroke-width="0.8119999999999999" fill="none" fill-rule="evenodd">
-                <g id="ic_fluent_checkmark_28_filled" fill="#212121" fill-rule="nonzero">
-                  <path
-                    d="M10.5,19.5857864 L4.20710678,13.2928932 C3.81658249,12.9023689 3.18341751,12.9023689 2.79289322,13.2928932 C2.40236893,13.6834175 2.40236893,14.3165825 2.79289322,14.7071068 L9.79289322,21.7071068 C10.1834175,22.0976311 10.8165825,22.0976311 11.2071068,21.7071068 L25.2071068,7.70710678 C25.5976311,7.31658249 25.5976311,6.68341751 25.2071068,6.29289322 C24.8165825,5.90236893 24.1834175,5.90236893 23.7928932,6.29289322 L10.5,19.5857864 Z"
-                    id="🎨-Color"
-                  ></path>
+  <div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-white border-bottom border-2 py-3">
+      <h5 class="card-title mb-0 fw-bold text-muted">{{ date|date:"l, d F Y" }}</h5>
+    </div>
+    {% if grouped == 'false' and tab == 'eco' %}
+    <table class="table table-hover mb-0">
+      <thead class="table-light">
+        <tr>
+          <th class="text-center checkbox-column" style="width: 20px; display: none">
+            <div class="form-check">
+              <input class="form-check-input select-all-checkbox" type="checkbox" value="" id="select-all-{{ forloop.counter }}" />
+            </div>
+          </th>
+          <th class="text-center fw-semibold">Request ID</th>
+          <th class="text-center fw-semibold">Requested At</th>
+          <th class="text-center fw-semibold">Collected</th>
+          <th class="text-center fw-semibold">Work Order</th>
+          {% if tab == 'eco' %}
+          <th class="text-center fw-semibold">Action</th>
+          {% else %}
+          <th class="text-center fw-semibold"></th>
+          {% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for req in requests %}
+        <tr>
+          <td class="text-center checkbox-column" style="display: none">
+            <div class="form-check">
+              <input class="form-check-input request-checkbox" type="checkbox" name="selected_requests" value="{{ req.id }}" />
+            </div>
+          </td>
+          <td class="text-center fw-medium">{{ req.rid }}</td>
+          <td class="text-center">{{ req.created_at|date:"d M, Y" }} <span class="text-primary"> @ {{ req.created_at|time:"H:i" }}</span></td>
+          <td class="text-center">
+            {% if req.status == COLLECTED %}
+            <svg width="16px" height="16px" viewBox="-4.76 -4.76 37.52 37.52" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" fill="#000000" transform="rotate(0)">
+              <g id="SVGRepo_bgCarrier" stroke-width="0" transform="translate(0,0), scale(1)">
+                <rect x="-4.76" y="-4.76" width="37.52" height="37.52" rx="18.76" fill="#02de06" strokewidth="0"></rect>
+              </g>
+              <g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round" stroke="#CCCCCC" stroke-width="0.11200000000000002"></g>
+              <g id="SVGRepo_iconCarrier">
+                <!-- Uploaded to: SVG Repo, www.svgrepo.com, Generator: SVG Repo Mixer Tools -->
+                <title>ic_fluent_checkmark_28_filled</title>
+                <desc>Created with Sketch.</desc>
+                <g id="🔍-Product-Icons" stroke-width="0.8119999999999999" fill="none" fill-rule="evenodd">
+                  <g id="ic_fluent_checkmark_28_filled" fill="#212121" fill-rule="nonzero">
+                    <path
+                      d="M10.5,19.5857864 L4.20710678,13.2928932 C3.81658249,12.9023689 3.18341751,12.9023689 2.79289322,13.2928932 C2.40236893,13.6834175 2.40236893,14.3165825 2.79289322,14.7071068 L9.79289322,21.7071068 C10.1834175,22.0976311 10.8165825,22.0976311 11.2071068,21.7071068 L25.2071068,7.70710678 C25.5976311,7.31658249 25.5976311,6.68341751 25.2071068,6.29289322 C24.8165825,5.90236893 24.1834175,5.90236893 23.7928932,6.29289322 L10.5,19.5857864 Z"
+                      id="🎨-Color"
+                    ></path>
+                  </g>
                 </g>
               </g>
-            </g>
-          </svg>
+            </svg>
+            {% else %}
+            <svg fill="#f5f5f5" width="16px" height="16px" viewBox="-3.2 -3.2 38.40 38.40" version="1.1" xmlns="http://www.w3.org/2000/svg" stroke="#f5f5f5">
+              <g id="SVGRepo_bgCarrier" stroke-width="0">
+                <rect x="-3.2" y="-3.2" width="38.40" height="38.40" rx="19.2" fill="#dedede" strokewidth="0"></rect>
+              </g>
+              <g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g>
+              <g id="SVGRepo_iconCarrier">
+                <title>cancel2</title>
+                <path
+                  d="M19.587 16.001l6.096 6.096c0.396 0.396 0.396 1.039 0 1.435l-2.151 2.151c-0.396 0.396-1.038 0.396-1.435 0l-6.097-6.096-6.097 6.096c-0.396 0.396-1.038 0.396-1.434 0l-2.152-2.151c-0.396-0.396-0.396-1.038 0-1.435l6.097-6.096-6.097-6.097c-0.396-0.396-0.396-1.039 0-1.435l2.153-2.151c0.396-0.396 1.038-0.396 1.434 0l6.096 6.097 6.097-6.097c0.396-0.396 1.038-0.396 1.435 0l2.151 2.152c0.396 0.396 0.396 1.038 0 1.435l-6.096 6.096z"
+                ></path>
+              </g>
+            </svg>
+            {% endif %}
+          </td>
+          <td class="text-center">{{ req.work_order }}</td>
+          {% if tab == 'supervisor' %}
+          <td class="d-flex justify-content-center">
+            <div class="d-flex gap-2">
+              {%comment%}
+              <a href="{% url 'approve_request' req.id %}" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm"> <i class="bi bi-eye me-1"></i>Detail </a>
+              {%endcomment%}
+              <button
+                type="button"
+                class="btn btn-outline-danger btn-sm rounded-pill px-3 shadow-sm reject-btn"
+                data-bs-toggle="modal"
+                data-bs-target="#rejectConfirmModal"
+                data-request-id="{{ req.id }}"
+                data-request-rid="{{ req.rid }}"
+                data-url="{% url 'reject_request' req.id %}"
+              >
+                <i class="bi bi-x-circle me-1"></i>Reject
+              </button>
+            </div>
+          </td>
           {% else %}
-          <svg
-            fill="#f5f5f5"
-            width="16px"
-            height="16px"
-            viewBox="-3.2 -3.2 38.40 38.40"
-            version="1.1"
-            xmlns="http://www.w3.org/2000/svg"
-            stroke="#f5f5f5"
-          >
-            <g id="SVGRepo_bgCarrier" stroke-width="0">
-              <rect x="-3.2" y="-3.2" width="38.40" height="38.40" rx="19.2" fill="#dedede" strokewidth="0"></rect>
-            </g>
-            <g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g>
-            <g id="SVGRepo_iconCarrier">
-              <title>cancel2</title>
-              <path
-                d="M19.587 16.001l6.096 6.096c0.396 0.396 0.396 1.039 0 1.435l-2.151 2.151c-0.396 0.396-1.038 0.396-1.435 0l-6.097-6.096-6.097 6.096c-0.396 0.396-1.038 0.396-1.434 0l-2.152-2.151c-0.396-0.396-0.396-1.038 0-1.435l6.097-6.096-6.097-6.097c-0.396-0.396-0.396-1.039 0-1.435l2.153-2.151c0.396-0.396 1.038-0.396 1.434 0l6.096 6.097 6.097-6.097c0.396-0.396 1.038-0.396 1.435 0l2.151 2.152c0.396 0.396 0.396 1.038 0 1.435l-6.096 6.096z"
-              ></path>
-            </g>
-          </svg>
+          <td class="text-center">
+            <a href="{% url 'view_request' req.id %}" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm"> <i class="bi bi-eye me-1"></i>Detail </a>
+          </td>
           {% endif %}
-        </td>
-        <!-- Only show time -->
-        <td class="text-center">{{ req.work_order }}</td>
-        {% if tab == 'supervisor' %}
-        <td class="text-center"><a href="{% url 'approve_request' req.id %}" class="btn btn-success btn-sm">Issue</a></td>
-        {% else %}
-        <td class="text-center"><a href="{% url 'view_request' req.id %}" class="btn btn-success btn-sm">Detail</a></td>
-        {% endif %}
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  <br />
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <table class="table table-hover mb-0">
+      <thead class="table-light">
+        <tr>
+          <th class="text-center fw-semibold">Cart ID</th>
+          <th class="text-center fw-semibold">Created At</th>
+          <th class="text-center fw-semibold">Requested Items</th>
+          <th class="text-center fw-semibold">Status</th>
+          <th class="text-center fw-semibold"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for req in requests %}
+        <tr>
+          <td class="text-center fw-medium text-muted">
+            <span title="{{ req.id }}" data-bs-toggle="tooltip" data-bs-placement="top"> {{ req.id.hex|truncatechars:15 }} </span>
+          </td>
+          <td class="text-center">{{ req.modified_at|date:"d M, Y" }} <span class="text-primary"> @ {{ req.modified_at|time:"H:i" }}</span></td>
+          <td class="text-center">{{ req.collection_request.count }}</td>
+          <td class="text-center text-danger fw-bold">{{ req.get_status_display }}</td>
+
+          {% if tab == 'supervisor' %}
+          <td class="d-flex justify-content-center">
+            <div class="d-flex gap-2">
+              <a href="{% url 'issue_request' req.id %}" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm"> <i class="bi bi-eye me-1"></i>Detail </a>
+              <button
+                type="button"
+                class="btn btn-outline-danger btn-sm rounded-pill px-3 shadow-sm reject-btn"
+                data-bs-toggle="modal"
+                data-bs-target="#rejectConfirmModal"
+                data-request-id="{{ req.id }}"
+                data-request-rid="{{ req.id }}"
+                data-url="{% url 'reject_request' req.id %}"
+              >
+                <i class="bi bi-x-circle me-1"></i>Reject
+              </button>
+            </div>
+          </td>
+          {% else %}
+          <td class="text-center">
+            <a href="{% url 'view_request' req.id %}" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm"> <i class="bi bi-eye me-1"></i>Detail </a>
+          </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </div>
   {% endfor %} {% else %}
   <div class="w-100 h-100 d-flex justify-content-center" role="alert">
     <div class="mt-5 pt-5 text-center">
-      <svg
-        width="221px"
-        height="221px"
-        viewBox="0 0 1024 1024"
-        class="icon"
-        version="1.1"
-        xmlns="http://www.w3.org/2000/svg"
-        fill="#c7c7c7"
-        stroke="#c7c7c7"
-      >
+      <svg width="221px" height="221px" viewBox="0 0 1024 1024" class="icon" version="1.1" xmlns="http://www.w3.org/2000/svg" fill="#c7c7c7" stroke="#c7c7c7">
         <g id="SVGRepo_bgCarrier" stroke-width="0"></g>
         <g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g>
         <g id="SVGRepo_iconCarrier">
@@ -155,6 +215,27 @@
         {% endif %}
       </div>
     </div>
-  </div>  {% endif %} {% if page_obj.has_other_pages %} {% include 'pagination.html' %} {% endif %}
+  </div>
+  {% endif %} {% if page_obj.has_other_pages %} {% include 'pagination.html' %} {% endif %}
 </div>
+
+<script>
+  const rejectModal = document.getElementById("rejectConfirmModal");
+  if (rejectModal) {
+    rejectModal.addEventListener("show.bs.modal", function (event) {
+      const button = event.relatedTarget;
+      const requestId = button.getAttribute("data-request-id");
+      const requestRid = button.getAttribute("data-request-rid");
+      const url = button.getAttribute("data-url");
+
+      document.getElementById("requestIdToReject").textContent = requestRid;
+      document.getElementById("rejectRequestId").value = requestId;
+
+      document.getElementById("confirmRejectBtn").addEventListener("click", function () {
+        document.getElementById("rejectForm").action = url;
+        document.getElementById("rejectForm").submit();
+      });
+    });
+  }
+</script>
 {% endblock %}

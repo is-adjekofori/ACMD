@@ -1,161 +1,131 @@
-{% extends 'base.html' %}
-
-{% block content %}
+{% extends 'base.html' %} {% block content %}
 <div class="container py-4">
   <!-- Page Header -->
 
-<div class="container-fluid">
-  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
-    <div class="mb-3 mb-md-0">
-      <h2 class="fw-bold text-primary mb-1">{{request.user.get_role_display}} Collection Requests</h2>
-      <div class="bg-primary" style="height: 3px; width: 60px;"></div>
+  <div class="container-fluid">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
+      <div class="mb-3 mb-md-0">
+        <h2 class="fw-bold mb-1">{{request.user.get_role_display}} Collection Requests</h2>
+        <div class="bg-dark" style="height: 3px; width: 60px"></div>
+      </div>
+
+      <div class="d-flex align-items-center">
+        {%comment%}
+        <form method="GET" class="d-flex me-3">
+          <div class="input-group">
+            <input type="text" name="q" class="form-control border-end-0" placeholder="Search requests..." value="{{ request.GET.q }}" />
+            <span class="input-group-text bg-white border-start-0">
+              <i class="bi bi-search text-muted"></i>
+            </span>
+            <button type="submit" class="btn btn-primary">Search</button>
+          </div>
+        </form>
+        {%endcomment%}
+      </div>
     </div>
 
-    <div class="d-flex align-items-center">
-      {%comment%}
-      <form method="GET" class="d-flex me-3">
-        <div class="input-group">
-          <input type="text" name="q" class="form-control border-end-0" placeholder="Search requests..." value="{{ request.GET.q }}">
-          <span class="input-group-text bg-white border-start-0">
-            <i class="bi bi-search text-muted"></i>
-          </span>
-          <button type="submit" class="btn btn-primary">Search</button>
-        </div>
-      </form>
-      {%endcomment%}
-
-      <a href="{% url 'da_request_collection' %}" class="btn btn-success">
-        <i class="bi bi-plus-lg me-1"></i>Add Request
-      </a>
-    </div>
+    <!-- Optional breadcrumb navigation -->
+    <nav aria-label="breadcrumb" class="mb-4">
+      <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'index' %}" class="text-decoration-none">Dashboard</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Requests</li>
+      </ol>
+    </nav>
   </div>
+  <ul class="nav nav-tabs my-5" id="expiring-tab" role="tablist">
+    <!-- If the user is a Commander, show Commander tab first -->
 
-  <!-- Optional breadcrumb navigation -->
-  <nav aria-label="breadcrumb" class="mb-4">
-    <ol class="breadcrumb small">
-      <li class="breadcrumb-item"><a href="{% url 'index' %}" class="text-decoration-none">Dashboard</a></li>
-      <li class="breadcrumb-item active" aria-current="page">Requests</li>
-    </ol>
-  </nav>
-</div>
+    <li class="nav-item">
+      <a class="nav-link fs-5 {% if tab == 'active-work-orders' %}active{% endif %}" href="?tab=active-work-orders" role="tab">Active Work Order</a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link fs-5 {% if tab == 'closed-work-orders' %}active{% endif %}" href="?tab=closed-work-orders" role="tab">Work Order</a>
+    </li>
+  </ul>
 
+  {% for work_order in work_orders %}
+  <div class="card mb-4 shadow border-0 rounded-3">
+    <!-- Header with subtle gradient background -->
+    <!-- Inside the loop - just the card header with the button -->
+    <div class="card-header d-flex justify-content-between align-items-center bg-gradient" style="background: linear-gradient(to right, #f8f9fa, #eaedf0); border-bottom: 1px solid #e9ecef">
+      <h5 class="fw-bold mb-0 text-primary">{{ work_order.designation }}</h5>
+      <div class="d-flex justify-content-between gap-1 align-items-center">
+        {% if work_order.is_active %}
 
-  <!-- Requests Container -->
-  <div class="card shadow border-0 rounded-3 mb-4">
-    <div class="card-body p-0">
-      {% if stock_request %}
-        <div class="table-responsive">
-          <table class="table table-borderless mb-0">
-            <thead class="bg-light border-bottom">
-              <tr>
-                <th class="px-4 py-3">Request ID</th>
-                <th class="py-3">Total Items</th>
-                <th class="py-3">Status</th>
-                <th class="py-3">Created Date</th>
-                <th class="py-3 text-end pe-4">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for req in stock_request %}
-              <tr class="border-bottom">
-                <td class="px-4 py-3 fw-medium"># {{ req.rid }}</td>
-                <td class="py-3">{{ req.da_request.count }} items</td>
-                <td class="py-3">
-                  {% if req.status == 'pending' %}
-                    <span class="badge bg-warning text-dark">{{ req.get_status_display }}</span>
-                  {% elif req.status == 'approved' %}
-                    <span class="badge bg-success">{{ req.get_status_display }}</span>
-                  {% elif req.status == 'rejected' %}
-                    <span class="badge bg-danger">{{ req.get_status_display }}</span>
-                  {% else %}
-                    <span class="badge bg-secondary">{{ req.get_status_display }}</span>
-                  {% endif %}
-                </td>
-                <td class="py-3 text-muted">{{ req.created_at|date:"M d, Y" }}</td>
-                <td class="py-3 text-end pe-4">
-                  <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="collapse"
-                          data-bs-target="#details-{{ req.id }}" aria-expanded="false" aria-controls="details-{{ req.id }}">
-                    <i class="bi bi-chevron-down me-1"></i>Details
-                  </button>
-                  {% comment %}
-                  <a href="{% url 'view_request' req.id %}" class="btn btn-sm btn-outline-secondary ms-2">
-                    <i class="bi bi-eye me-1"></i>View
-                  </a>
-                  {% endcomment %}
-                </td>
-              </tr>
-              <tr class="border-bottom">
-                <td colspan="5" class="p-0">
-                  <div class="collapse" id="details-{{ req.id }}">
-                    <div class="p-4 bg-light">
-                      <div class="d-flex flex-wrap mb-3">
-                        <div class="me-4 mb-2">
-                          <span class="text-muted small">Request ID</span>
-                          <div class="fw-medium">{{ req.rid }}</div>
-                        </div>
-                        <div class="me-4 mb-2">
-                          <span class="text-muted small">Total Items</span>
-                          <div class="fw-medium">{{ req.da_request.count }}</div>
-                        </div>
-                        <div class="me-4 mb-2">
-                          <span class="text-muted small">Status</span>
-                          <div class="fw-medium">{{ req.get_status_display }}</div>
-                        </div>
-                        <div class="mb-2">
-                          <span class="text-muted small">Created</span>
-                          <div class="fw-medium">{{ req.created_at|date:"F d, Y H:i A" }}</div>
-                        </div>
-                      </div>
+        <span class="badge bg-light text-dark border me-2">ID: {{ work_order.id }}</span>
+        <a href="{% url 'work_order_detail' work_order.id %}" class="btn btn-sm btn-outline-primary"> <i class="bi bi-file-earmark-text me-1"></i>View Details </a>
+        <a href="{% url 'work_order_detail'  work_order.id  %}?tab=add-request" type="button" class="btn btn-sm btn-outline-success ms-2"><i class="bi bi-x-circle me-1"></i>Add Request</a>
+        {% else %}
+        <div class="badge bg-danger">CLOSED</div>
+        <span class="badge bg-light text-dark border me-2">ID: {{ work_order.id }}</span>
+        <a href="{% url 'work_order_detail' work_order.id %}" class="btn btn-sm btn-outline-primary"> <i class="bi bi-file-earmark-text me-1"></i>View Details </a>
+        {% endif %}
+      </div>
+    </div>
 
-                      <div class="table-responsive">
-                        <table class="table table-sm table-striped align-middle mb-0 border">
-                          <thead class="table-light">
-                            <tr>
-                              <th class="ps-3">Item</th>
-                              <th class="text-center">Requested Qty</th>
-                              <th class="text-center">Forwarded Qty</th>
-                              <th class="text-center pe-3">Approved Qty</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {% for da_req in req.da_request.all %}
-                            <tr>
-                              <td class="ps-3 py-2">{{ da_req.item }}</td>
-                              <td class="text-center py-2">{{ da_req.requested_quantity }}</td>
-                              <td class="text-center py-2">{{ da_req.forwarded_quantity }}</td>
-                              <td class="text-center pe-3 py-2">{{ da_req.approved_quantity }}</td>
-                            </tr>
-                            {% endfor %}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  </div>
-                </td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      {% else %}
-        <div class="p-4 text-center">
-          <div class="py-5">
-            <i class="bi bi-inbox text-secondary" style="font-size: 3rem;"></i>
-            <h5 class="mt-3">No Collection Requests</h5>
-            <p class="text-muted mb-4">There are no collection requests available at the moment.</p>
-            <a href="{% url 'da_request_collection' %}" class="btn btn-primary">
-              Create Your First Request
-            </a>
+    <div class="card-body pt-3 pb-2">
+      <!-- Status overview with improved metrics display -->
+      <div class="row g-3">
+        <div class="col-md-6 col-lg-3">
+          <div class="d-flex align-items-center">
+            <div class="rounded-circle bg-light p-2 me-2 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px">
+              <i class="bi bi-list-check text-secondary"></i>
+            </div>
+            <div>
+              <span class="text-muted small">Total Requests</span>
+              <h6 class="mb-0 fw-bold">{{ work_order.total_requests }}</h6>
+            </div>
           </div>
         </div>
-      {% endif %}
+
+        <div class="col-md-6 col-lg-3">
+          <div class="d-flex align-items-center">
+            <div class="rounded-circle bg-light p-2 me-2 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px">
+              <i class="bi bi-check-circle text-success"></i>
+            </div>
+            <div>
+              <span class="text-muted small">Fulfilled</span>
+              <h6 class="mb-0 fw-bold">{{ work_order.completed_requests }}</h6>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+          <div class="d-flex align-items-center">
+            <div class="rounded-circle bg-light p-2 me-2 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px">
+              <i class="bi bi-hourglass-split text-warning"></i>
+            </div>
+            <div>
+              <span class="text-muted small">Pending</span>
+              <h6 class="mb-0 fw-bold">{{ work_order.pending_requests }}</h6>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+          <div class="d-flex align-items-center">
+            <div class="rounded-circle bg-light p-2 me-2 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px">
+              <i class="bi bi-x-circle text-danger"></i>
+            </div>
+            <div>
+              <span class="text-muted small">Rejected</span>
+              <h6 class="mb-0 fw-bold">{{ work_order.rejected_requests }}</h6>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer with metadata -->
+      <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top">
+        <div>
+          <span class="badge bg-light text-dark me-2"> <i class="bi bi-box-seam me-1"></i>Collected: {{ work_order.collected_requests }} </span>
+        </div>
+        <div class="text-muted small"><i class="bi bi-calendar3 me-1"></i>{{ work_order.created_at|date:"F d, Y H:i A" }}</div>
+      </div>
     </div>
   </div>
-
-  {% if page_obj.has_other_pages %}
-    <div class="mt-4">
-      {% include 'pagination.html' %}
-    </div>
+  {% endfor %} {% if page_obj.has_other_pages %}
+  <div class="mt-4">{% include 'pagination.html' %}</div>
   {% endif %}
 </div>
 {% endblock %}

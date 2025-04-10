@@ -3,7 +3,7 @@ from django.forms import inlineformset_factory
 from django.core.exceptions import ValidationError
 from utils.choices import StateChoices, RoleChoices
 from .models import Category, InventoryItem, InventoryStock, StockCollectionRequest, \
-    WorkOrder, Collector, DACollectionRequest, NonStockableItemTransaction
+    WorkOrder, Collector, DACollectionRequest, NonStockableItemTransaction, RequestCart
 from django.contrib.auth import get_user_model
 
 
@@ -101,21 +101,30 @@ class NonStockableTransactionForm(forms.ModelForm):
 
 
 
+class RequestCartForm(forms.ModelForm):
+    class Meta:
+        model = RequestCart
+        fields = ['reason']
+        widgets = {
+            'reason': forms.Textarea(attrs={'class': 'form-control rounded-3 border-light-subtle'
+                , 'placeholder': 'Reason for request', 'rows': 3, "style":"height: 120px", "required":"required"}),
+        }
+
 
 class StockCollectionRequestForm(forms.ModelForm):
     class Meta:
         model = StockCollectionRequest
-        fields = ['reason', 'work_order']
+        fields = ['work_order']
         widgets = {
             'reason': forms.Textarea(attrs={'class': 'form-control', 'placeholder': 'Reason for request', 'rows': 4}),
             'work_order': forms.Select(attrs={'class': 'form-control'}),
         }
         
     def __init__(self, *args, **kwargs):
-        work_order_choices = kwargs.pop("work_order_choices", [])
+        work_order_choices = WorkOrder.get_active_order()
         super().__init__(*args, **kwargs)
         self.fields['work_order'].choices = work_order_choices
-
+ 
 
 class DACollectionRequestForm(forms.ModelForm):
     
@@ -133,20 +142,12 @@ class DACollectionRequestForm(forms.ModelForm):
         }
         
     def __init__(self, *args, **kwargs):
-        user_type = None
-        if 'user_type' in kwargs:
-            user_type = kwargs.pop('user_type')
-            user_type = None
         super().__init__(*args, **kwargs)
         self.fields['requested_quantity'].widget.attrs['min'] = 1
         self.fields['forwarded_quantity'].widget.attrs['min'] = 1
         self.fields['approved_quantity'].widget.attrs['min'] = 1
-        if user_type:
-            items = InventoryItem.objects.filter(
-                item_type=InventoryItem.STOCKABLE if user_type != RoleChoices.DTO else InventoryItem.NON_STOCKABLE
-            ).values('id', 'part_number', 'name')
-        else:
-            items = InventoryItem.objects.values('id', 'part_number', 'name')
+        
+        items = InventoryItem.objects.values('id', 'part_number', 'name')
         choices = [(item['id'], f"{item['part_number']} || {item['name']}") for item in items]
         choices = [('', '-------')] + choices
         self.fields['item'].choices = choices
@@ -186,7 +187,7 @@ DACollectionRequestFormSet = inlineformset_factory(
 class ECOForwardStock(forms.ModelForm):
     class Meta:
         model = StockCollectionRequest
-        fields = ['reason', 'work_order']
+        fields = ['work_order']
         widgets = {
             'reason': forms.Textarea(attrs={'class': 'form-control', 'placeholder': 'Reason for request', 'rows': 4}),
             'work_order': forms.Select(attrs={'class': 'form-control'}),

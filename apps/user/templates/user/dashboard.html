@@ -1,172 +1,427 @@
 {% extends "base.html" %} 
 
 {% block css %}
-    <style>
-        #stockRequestsChart,
-        #collectedItemsChart {
-            max-width: 100%; /* Ensure it fits the container */
-            max-height: 290px; /* Adjust height as needed */
-        }
-    </style>
+<style>
+    .dashboard-card {
+        border-radius: 10px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        transition: transform 0.2s, box-shadow 0.2s;
+        height: 100%;
+    }
+
+    .dashboard-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .stat-card {
+        text-align: center;
+        padding: 1.5rem;
+    }
+
+    .stat-icon {
+        font-size: 2rem;
+        margin-bottom: 1rem;
+        color: #6c757d;
+    }
+
+    .stat-value {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+        color: #212529;
+    }
+
+    .chart-container {
+        position: relative;
+        height: 300px;
+        width: 100%;
+    }
+
+    .profile-card {
+        background: linear-gradient(to bottom, #f8f9fa, #ffffff);
+    }
+
+    .profile-img {
+        border: 4px solid white;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .recent-activity-table th {
+        font-weight: 600;
+        color: #495057;
+    }
+
+    .section-title {
+        position: relative;
+        padding-bottom: 0.5rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .section-title:after {
+        content: '';
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        height: 3px;
+        width: 50px;
+        background-color: #0d6efd;
+    }
+
+    .action-btn {
+        border-radius: 50px;
+        padding: 0.375rem 1.5rem;
+    }
+
+    #stockRequestsChart,
+    #collectedItemsChart,
+    #monthlyActivityChart {
+        max-width: 100%;
+        height: 250px !important;
+    }
+
+    .card-header {
+        background-color: #f8f9fa;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .status-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 50px;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+
+    .dashboard-footer {
+        background-color: #f8f9fa;
+        border-top: 1px solid #e9ecef;
+        padding: 1rem 0;
+        margin-top: 3rem;
+    }
+</style>
 {% endblock %}
 
 {% block content %}
-<div class="container-fluid mt-5">
-    <!-- Header Section -->
-    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-        <h1 class="h2">Welcome, {{ user.get_role_display }}!</h1>
-        <div class="btn-toolbar mb-2 mb-md-0">
-            <div class="btn-group me-2">
-                {% comment %} <a href="{% url 'profile_settings' %}" class="btn btn-sm btn-outline-secondary">Profile Settings</a> {% endcomment %}
+<div class="container-fluid py-4">
+    <!-- Welcome & Header Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card dashboard-card">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <h1 class="h3 mb-0">Welcome, {{ user.get_role_display }}</h1>
+                        <p class="text-muted mb-0">{{ request.user.first_name }} {{ request.user.last_name }} | Dashboard Overview</p>
+                    </div>
+                    <div class="text-end">
+                        <p class="mb-0 small text-muted">Today: {% now "F j, Y" %}</p>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- Overview Stats Cards -->
-    
-    <div class="row">
+    <!-- Profile & Stats Section -->
+    <div class="row g-4 mb-4">
+        <!-- Profile Card -->
+        <div class="col-lg-4">
+            <div class="card dashboard-card profile-card">
+                <div class="card-body p-4">
+                    <div class="text-center mb-4">
+                        <img src="{{ request.user.get_profile_image_url }}" alt="Profile Image" class="rounded-circle profile-img mb-3" width="110" height="110">
+                        <h5 class="fw-bold">{{ request.user.first_name }} {{ request.user.last_name }}</h5>
+                        <span class="badge bg-primary">{{ request.user.get_rank_display }}</span>
+                    </div>
+
+                    <div class="list-group list-group-flush mb-4">
+                        <div class="list-group-item bg-transparent px-0 d-flex justify-content-between">
+                            <span class="text-muted">Role:</span>
+                            <span class="fw-medium">{{ request.user.get_role_display }}</span>
+                        </div>
+                        <div class="list-group-item bg-transparent px-0 d-flex justify-content-between">
+                            <span class="text-muted">Email:</span>
+                            <span class="fw-medium">{{ request.user.email }}</span>
+                        </div>
+                    </div>
+
+                    <a href="{% url 'update_profile' %}" class="btn btn-primary action-btn w-100">
+                        <i class="fas fa-user-edit me-2"></i>Update Profile
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="col-lg-8">
+            <div class="row g-4 h-100">
+                <div class="col-md-6">
+                    <div class="card dashboard-card stat-card h-100">
+                        <div class="card-body">
+                            <div class="stat-icon text-warning">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <div class="stat-value text-warning">{{ pending_requests_count }}</div>
+                            <h5 class="card-title h6 text-muted mb-3">Pending Requests</h5>
+                            {% if request.user.role == DA %}
+                            <a href="{% url 'da_request_list' %}" class="btn btn-warning action-btn">
+                                <i class="fas fa-list me-1"></i> View Requests
+                            </a>
+                            {% else %}
+                            <a href="{% url 'pending_requests' %}" class="btn btn-warning action-btn">
+                                <i class="fas fa-list me-1"></i> View Requests
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card dashboard-card stat-card h-100">
+                        <div class="card-body">
+                            <div class="stat-icon text-success">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <div class="stat-value text-success">{{ completed_requests_count }}</div>
+                            <h5 class="card-title h6 text-muted mb-3">Completed Requests</h5>
+                            <a href="{% url 'pending_requests' %}" class="btn btn-success action-btn">
+                                <i class="fas fa-history me-1"></i> View History
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="row g-4 mb-4">
+        <!-- Stock Requests Chart -->
+        <div class="col-lg-6">
+            <div class="card dashboard-card">
+                <div class="card-header py-3">
+                    <h5 class="mb-0 fw-semibold">Stock Requests Overview</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="stockRequestsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Monthly Activity Chart -->
+        <div class="col-lg-6">
+            <div class="card dashboard-card">
+                <div class="card-header py-3">
+                    <h5 class="mb-0 fw-semibold">Monthly Activity</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="monthlyActivityChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Items Activity Chart -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card dashboard-card">
+                <div class="card-header py-3">
+                    <h5 class="mb-0 fw-semibold">Items Activity This Month</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="collectedItemsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activity Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card dashboard-card">
+                <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-semibold">Recent Activity</h5>
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" id="filterDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-filter me-1"></i> Filter
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="filterDropdown">
+                            <li><a class="dropdown-item" href="#">All Activities</a></li>
+                            <li><a class="dropdown-item" href="#">Requests Only</a></li>
+                            <li><a class="dropdown-item" href="#">Collections Only</a></li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0 recent-activity-table">
+                            <thead class="table-light">
+                                <tr>
+                                    <th scope="col">#</th>
+                                    <th scope="col">Action</th>
+                                    <th scope="col">Date & Time</th>
+                                    <th scope="col">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for log in recent_activity %}
+                                <tr>
+                                    <td>{{ log.id }}</td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            {% if 'request' in log.action|lower %}
+                                            <i class="fas fa-file-alt text-primary me-2"></i>
+                                            {% elif 'collected' in log.action|lower %}
+                                            <i class="fas fa-box-open text-success me-2"></i>
+                                            {% else %}
+                                            <i class="fas fa-tasks text-secondary me-2"></i>
+                                            {% endif %}
+                                            {{ log.action }}
+                                        </div>
+                                    </td>
+                                    <td>{{ log.timestamp|date:"M d, Y H:i" }}</td>
+                                    <td>
+                                        {% if 'completed' in log.item|lower %}
+                                        <span class="badge bg-success status-badge">{{ log.item }}</span>
+                                        {% elif 'pending' in log.item|lower %}
+                                        <span class="badge bg-warning status-badge">{{ log.item }}</span>
+                                        {% elif 'rejected' in log.item|lower %}
+                                        <span class="badge bg-danger status-badge">{{ log.item }}</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary status-badge">{{ log.item }}</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center py-4">
+                                        <div class="text-muted">
+                                            <i class="fas fa-info-circle me-2"></i>No recent activity to display
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card-footer bg-white text-end">
+                    <a href="#" class="text-decoration-none">View all activity <i class="fas fa-arrow-right ms-1"></i></a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Links Section (Optional) -->
+    <div class="row g-4 mb-4">
         <div class="col-md-4">
-            <div class="card shadow border-success h-100">
-                <div class="card-body text-center">
-                    <!-- Profile Image -->
-                    <img src="{{ request.user.get_profile_image_url }}" alt="Profile Image" class="rounded-circle mb-3" width="130" height="130">
-            
-                    <!-- Profile Name -->
-                    <h5 class="card-text fs-6 d-flex justify-content-between"><span>RANK: </span>{{ request.user.get_rank_display }}</h5>
-                    <h5 class="card-text fs-6 d-flex justify-content-between"><span>NAME: </span>{{ request.user.first_name }} {{ request.user.last_name }}</h5>
-                    <h5 class="card-text fs-6 d-flex justify-content-between"><span>EMAIL: </span>{{ request.user.email }}</h5>
-    
-                    <!-- Profile Update Form -->
-                    <a href="{% url 'update_profile' %}" class="btn btn-secondary mt-3">
-                        <i class="fas fa-pen"></i> Update Profile
+            <div class="card dashboard-card">
+                <div class="card-body text-center p-4">
+                    <div class="mb-3">
+                        <i class="fas fa-box-open fa-3x text-primary"></i>
+                    </div>
+                    <h5 class="card-title">Inventory</h5>
+                    <p class="card-text text-muted">View and manage your current inventory items</p>
+                    <a href="{% url 'inventory' %}" class="btn btn-outline-primary action-btn">
+                        <i class="fas fa-clipboard-list me-1"></i> Access Inventory
                     </a>
                 </div>
             </div>
         </div>
         <div class="col-md-4">
-            <div class="card shadow border-success mb-4">
-                <div class="card-body text-center">
-                    <h5 class="card-title">Pending Collection Requests</h5>
-                    <p class="card-text display-4">{{ pending_requests_count }}</p>
-                    {% if request.user.role == DA %}
-                    <a href="{% url 'da_request_list' %}" class="btn btn-warning text-white">View Requests</a>
-                    {% else %}
-                    <a href="{% url 'pending_requests' %}" class="btn btn-warning text-white">View Requests</a>
-                    {% endif %}
+            <div class="card dashboard-card">
+                <div class="card-body text-center p-4">
+                    <div class="mb-3">
+                        <i class="fas fa-chart-line fa-3x text-success"></i>
+                    </div>
+                    <h5 class="card-title">Reports</h5>
+                    <p class="card-text text-muted">Access detailed reports and analytics</p>
+                    <a href="#" class="btn btn-outline-success action-btn">
+                        <i class="fas fa-file-alt me-1"></i> View Reports
+                    </a>
                 </div>
             </div>
         </div>
         <div class="col-md-4">
-            <div class="card shadow border-success mb-4">
-                <div class="card-body text-center">
-                    <h5 class="card-title">Completed Requests</h5>
-                    <p class="card-text display-4">{{ completed_requests_count }}</p>
-                    <a href="{% url 'pending_requests' %}" class="btn btn-info">View History</a>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="row">
-    <!-- Stock Requests Chart -->
-        <div class="col-lg-6">
-            <div class="card shadow mb-4">
-                <div class="card-header">
-                    <h5 class="card-title">Stock Requests Overview</h5>
-                </div>
-                <div class="card-body">
-                    <canvas id="stockRequestsChart"></canvas>
-                </div>
-            </div>
-        </div>
-        
-        <!-- Monthly Activity Chart -->
-        <div class="col-lg-6">
-            <div class="card shadow mb-4">
-                <div class="card-header">
-                    <h5 class="card-title">Monthly Activity</h5>
-                </div>
-                <div class="card-body">
-                    <canvas id="monthlyActivityChart"></canvas>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="row">
-        <div class="col-lg-12">
-            <div class="card shadow border-secondary mb-4">
-                <div class="card-header">
-                    <h5 class="card-title">Items Activity This Month</h5>
-                </div>
-                <div class="card-body">
-                    <!-- Chart for Items Collected This Month -->
-                    <canvas id="collectedItemsChart"></canvas>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Recent Activity Table -->
-    <h3>Recent Activity</h3>
-    <div class="table-responsive">
-        <table class="table table-striped table-sm">
-            <thead>
-                <tr>
-                    <th>#</th>
-                    <th>Action</th>
-                    <th>Date</th>
-                    <th>Status</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for log in recent_activity %}
-                <tr>
-                    <td>{{ log.id }}</td>
-                    <td>{{ log.action }}</td>
-                    <td>{{ log.timestamp }}</td>
-                    <td>{{ log.item }}</td>
-                </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="4">No recent activity.</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-
-    <!-- Quick Links Section -->
-    {% comment %} <div class="row mt-5">
-        <div class="col-md-6">
-            <div class="card shadow border-success text-center">
-                <div class="card-body">
-                    <h5 class="card-title">View My Inventory</h5>
-                    <a href="{% url 'inventory' %}" class="btn btn-info">View Inventory</a>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-6">
-            <div class="card shadow border-success text-center">
-                <div class="card-body">
+            <div class="card dashboard-card">
+                <div class="card-body text-center p-4">
+                    <div class="mb-3">
+                        <i class="fas fa-life-ring fa-3x text-info"></i>
+                    </div>
                     <h5 class="card-title">Help & Support</h5>
-                    <a href="" class="btn btn-secondary">Get Help</a>
+                    <p class="card-text text-muted">Need assistance? Contact support team</p>
+                    <a href="#" class="btn btn-outline-info action-btn">
+                        <i class="fas fa-question-circle me-1"></i> Get Help
+                    </a>
                 </div>
             </div>
         </div>
-    </div> {% endcomment %}
+    </div>
+
     <!-- Footer -->
-    <footer class="footer mt-auto py-3 bg-light">
-        <div class="container text-center">
-            <span class="text-muted">&copy; 2024 Inventory Management System</span>
+    <footer class="text-center py-4 dashboard-footer">
+        <div class="container">
+            <p class="text-muted mb-0">&copy; 2024 Inventory Management System | All Rights Reserved</p>
         </div>
     </footer>
 </div>
-
 {% endblock %}
 
 {% block js %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <script>
+    // Chart color scheme
+    const chartColors = {
+        primary: {
+            background: 'rgba(13, 110, 253, 0.1)',
+            border: 'rgba(13, 110, 253, 0.8)'
+        },
+        success: {
+            background: 'rgba(25, 135, 84, 0.1)',
+            border: 'rgba(25, 135, 84, 0.8)'
+        },
+        warning: {
+            background: 'rgba(255, 193, 7, 0.1)',
+            border: 'rgba(255, 193, 7, 0.8)'
+        },
+        danger: {
+            background: 'rgba(220, 53, 69, 0.1)',
+            border: 'rgba(220, 53, 69, 0.8)'
+        }
+    };
+
+    // Common chart options
+    const commonOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'top',
+                labels: {
+                    boxWidth: 12,
+                    usePointStyle: true,
+                    pointStyle: 'circle'
+                }
+            },
+            tooltip: {
+                backgroundColor: 'rgba(0, 0, 0, 0.7)',
+                padding: 10,
+                cornerRadius: 5,
+                titleFont: {
+                    size: 14,
+                    weight: 'bold'
+                },
+                bodyFont: {
+                    size: 13
+                }
+            }
+        }
+    };
+
     // Stock Requests Chart
     const stockRequestsCtx = document.getElementById('stockRequestsChart').getContext('2d');
     const stockRequestsChart = new Chart(stockRequestsCtx, {
@@ -174,18 +429,35 @@
         data: {
             labels: {{ stock_request_dates|safe }},
             datasets: [{
-                label: 'Requests',
+                label: 'Stock Requests',
                 data: {{ stock_request_counts|safe }},
-                backgroundColor: 'rgba(255, 159, 64, 0.2)',
-                borderColor: 'rgba(255, 159, 64, 1)',
-                borderWidth: 1
+                backgroundColor: chartColors.primary.background,
+                borderColor: chartColors.primary.border,
+                borderWidth: 2,
+                tension: 0.3,
+                pointBackgroundColor: chartColors.primary.border,
+                pointBorderColor: '#fff',
+                pointRadius: 4,
+                pointHoverRadius: 6
             }]
         },
         options: {
-            responsive: true,
+            ...commonOptions,
             scales: {
                 y: {
-                    beginAtZero: true
+                    beginAtZero: true,
+                    grid: {
+                        drawBorder: false,
+                        color: 'rgba(0, 0, 0, 0.05)'
+                    },
+                    ticks: {
+                        precision: 0
+                    }
+                },
+                x: {
+                    grid: {
+                        display: false
+                    }
                 }
             }
         }
@@ -198,26 +470,38 @@
         data: {
             labels: {{ monthly_activity_dates|safe }},
             datasets: [{
-                label: 'Activity',
+                label: 'Monthly Activity',
                 data: {{ monthly_activity_counts|safe }},
-                backgroundColor: 'rgba(75, 192, 192, 0.2)',
-                borderColor: 'rgba(75, 192, 192, 1)',
-                borderWidth: 1
+                backgroundColor: chartColors.success.background,
+                borderColor: chartColors.success.border,
+                borderWidth: 1,
+                borderRadius: 4
             }]
         },
         options: {
-            responsive: true,
+            ...commonOptions,
             scales: {
                 y: {
-                    beginAtZero: true
+                    beginAtZero: true,
+                    grid: {
+                        drawBorder: false,
+                        color: 'rgba(0, 0, 0, 0.05)'
+                    },
+                    ticks: {
+                        precision: 0
+                    }
+                },
+                x: {
+                    grid: {
+                        display: false
+                    }
                 }
             }
         }
     });
-    
-    const itemsData = {{ items_data|safe }};
 
-    // Extract the labels (item names) and data for collected, pending, and rejected
+    // Items Activity Chart
+    const itemsData = {{ items_data|safe }};
     const labels = Object.keys(itemsData);
     const collectedData = labels.map(label => itemsData[label].collected);
     const pendingData = labels.map(label => itemsData[label].pending);
@@ -227,40 +511,61 @@
     const collectedItemsChart = new Chart(ctx, {
         type: 'bar',
         data: {
-            labels: labels,  // The item names
+            labels: labels,
             datasets: [
                 {
                     label: 'Collected',
                     data: collectedData,
-                    backgroundColor: 'rgba(75, 192, 192, 0.2)',
-                    borderColor: 'rgba(75, 192, 192, 1)',
-                    borderWidth: 1
+                    backgroundColor: chartColors.success.background,
+                    borderColor: chartColors.success.border,
+                    borderWidth: 1,
+                    borderRadius: 4
                 },
                 {
                     label: 'Pending',
                     data: pendingData,
-                    backgroundColor: 'rgba(255, 205, 86, 0.2)',
-                    borderColor: 'rgba(255, 205, 86, 1)',
-                    borderWidth: 1
+                    backgroundColor: chartColors.warning.background,
+                    borderColor: chartColors.warning.border,
+                    borderWidth: 1,
+                    borderRadius: 4
                 },
                 {
                     label: 'Rejected',
                     data: rejectedData,
-                    backgroundColor: 'rgba(255, 99, 132, 0.2)',
-                    borderColor: 'rgba(255, 99, 132, 1)',
-                    borderWidth: 1
+                    backgroundColor: chartColors.danger.background,
+                    borderColor: chartColors.danger.border,
+                    borderWidth: 1,
+                    borderRadius: 4
                 }
             ]
         },
         options: {
-            responsive: true,
+            ...commonOptions,
             scales: {
                 y: {
-                    beginAtZero: true
+                    beginAtZero: true,
+                    grid: {
+                        drawBorder: false,
+                        color: 'rgba(0, 0, 0, 0.05)'
+                    },
+                    ticks: {
+                        precision: 0
+                    }
+                },
+                x: {
+                    grid: {
+                        display: false
+                    }
                 }
             }
         }
     });
-</script>
 
+    // Add responsiveness to charts
+    window.addEventListener('resize', function() {
+        stockRequestsChart.resize();
+        monthlyActivityChart.resize();
+        collectedItemsChart.resize();
+    });
+</script>
 {% endblock %}

@@ -1,0 +1,34 @@
+
+  <div class="container-fluid py-3">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
+      <!-- Page title with subtle underline -->
+      <div class="mb-3 mb-md-0">
+        <h2 class="fw-bold mb-1">Pending Collection Requests</h2>
+        <div class="bg-dark" style="height: 3px; width: 60px"></div>
+      </div>
+    </div>
+
+    <!-- Optional breadcrumb navigation -->
+    <nav aria-label="breadcrumb" class="mb-4">
+      <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'index' %}" class="text-decoration-none">Dashboard</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Pending Requests</li>
+      </ol>
+    </nav>
+  </div>
+
+  <!-- Alert messages -->
+  {% if messages %}
+  <div class="mb-5">
+    {% for message in messages %}
+    <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %} alert-dismissible fade show" role="alert">
+      {{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Mini Nav Tabs for Supervisor and Commander -->
+
+  </ul>

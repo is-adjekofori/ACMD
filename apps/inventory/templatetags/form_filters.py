@@ -30,4 +30,7 @@ def with_attrs(field, attrs_string):
 
 @register.filter
 def add(value1, value2):
-    return value1 + value2 if value1 and value2 else 0
+    try:
+        return value1 + value2 if value1 and value2 else 0
+    except TypeError:
+        return str(value1) + str(value2)

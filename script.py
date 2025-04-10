@@ -6,6 +6,7 @@ def clean_table():
 	DACollectionRequest.objects.all().delete()
 	StockCollectionRequest.objects.all().delete()
 	NonStockableItemTransaction.objects.all().delete()
+	RequestCart.objects.all().delete()
 	for item in InventoryItem.objects.all():
 		stocks = item.stocks.all()
 		stocks.update(collection_status=InventoryStock.InventoryStockCollectionChoices.IN_STOCK)

@@ -1,7 +1,7 @@
 from django.contrib.auth import get_user_model
 
 from utils.choices import RoleChoices, StateChoices
-from .models import StockCollectionRequest, InventoryStock, ReturnOrder
+from .models import StockCollectionRequest, InventoryStock, ReturnOrder, RequestCart
 
 
 def pending_user_count(request):
@@ -17,12 +17,10 @@ def pending_requests_count(request):
     checkout = StockCollectionRequest.objects.filter(status=StateChoices.ISSUED, collected=False).count()
     if request.user.is_authenticated:
         if request.user.role == RoleChoices.CO:
-            admin_pending_request = StockCollectionRequest.objects.filter(status=StateChoices.APPROVED).count()
+            admin_pending_request = RequestCart.objects.filter(status=StateChoices.APPROVED).count()
         elif request.user.role == RoleChoices.COMMANDER:
-            admin_pending_request = StockCollectionRequest.objects.filter(status=StateChoices.FORWARDED).count()
+            admin_pending_request = RequestCart.objects.filter(status=StateChoices.FORWARDED).count()
     return {
-        'commander_pending_requests_count': StockCollectionRequest.objects.filter(status=StateChoices.PENDING, commander=None).count(),
-        'supervisor_pending_requests_count': StockCollectionRequest.objects.filter(status=StateChoices.PENDING, commander__isnull=False, supervisor=None).count(),
         'eco_pending_request': StockCollectionRequest.objects.filter(status=StateChoices.PENDING).count(),
         'checkout': checkout,
         'approved_return_request': ReturnOrder.objects.filter(status=StateChoices.APPROVED).count(),

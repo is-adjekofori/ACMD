@@ -1,18 +1,58 @@
-<nav class="navbar navbar-expand-lg bg-{{fg_color_theme}} position-fixed z-3 top-0 end-0 w-100">
-	<div class="container-fluid align-items-center">
-		<a class="navbar-brand text-light" href="{% url 'index' %}">631 ACMD Aircraft Inventory Manager</a>
-		<button id="sidebarToggle" class="btn btn-success d-md-none mb-3 text-light justify-content-center align-items-center">
-			<span class="navbar-toggler-icon text-light icon-light"></span>
-		</button>
-		<div class="collapse navbar-collapse justify-content-end" id="navbarNav">
-			<ul class="navbar-nav d-flex justify-content-center align-items-center">
-				{% if user.is_authenticated %}
-					<li class="nav-item">
-						<a class="nav-link text-light fw-bold fs-5" href="#">{{ user }}</a>
-					</li>
-				{% endif %}
+<nav class="navbar navbar-expand-lg bg-{{fg_color_theme}} position-fixed z-3 top-0 end-0 w-100 shadow-sm">
+    <div class="container-fluid">
+        <a class="navbar-brand text-light d-flex align-items-center" href="{% url 'index' %}">
+            <!-- Optional: Add logo image -->
+            <i class="bi bi-airplane me-2"></i>
+            <span class="fw-bold">631 ACMD Aircraft Inventory Manager</span>
+        </a>
 
-			</ul>
-		</div>
-	</div>
+        <button id="sidebarToggle" class="btn btn-outline-light d-md-none me-2">
+            <i class="bi bi-list"></i>
+        </button>
+
+        <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
+            <ul class="navbar-nav align-items-center">
+                {% if user.is_authenticated %}
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle text-light d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <!-- User profile image or initial -->
+                        {% if user.profile.image %}
+                        <img src="{{ user.profile.image.url }}" alt="Profile" class="rounded-circle me-2" style="width: 32px; height: 32px; object-fit: cover">
+                        {% else %}
+                        <div class="bg-light rounded-circle d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px;">
+                            <span class="text-{{fg_color_theme}} fw-bold">{{ user.build_username|first|upper }}</span>
+                        </div>
+                        {% endif %}
+                        <span class="d-none d-sm-inline text-light">{{ user.build_username }}</span>
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2">
+                        <li class="px-3 py-2">
+                            <div class="d-flex align-items-center">
+                                {% if user.profile.image %}
+                                <img src="{{ user.profile.image.url }}" alt="Profile" class="rounded-circle me-2" style="width: 42px; height: 42px; object-fit: cover">
+                                {% else %}
+                                <div class="bg-{{fg_color_theme}} rounded-circle d-flex align-items-center justify-content-center text-white me-2" style="width: 42px; height: 42px; opacity: 0.8">
+                                    <span>{{ user.build_username|first|upper }}</span>
+                                </div>
+                                {% endif %}
+                                <div>
+                                    <h6 class="fw-bold mb-0">{{ user.build_username }}</h6>
+                                    <p class="text-muted small mb-0">{{ user.get_role_display }}</p>
+                                </div>
+                            </div>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="{% url 'update_profile' %}"><i class="bi bi-person me-2"></i>My Profile</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item text-danger" href="{% url 'logout' %}"><i class="bi bi-box-arrow-right me-2"></i>Sign Out</a></li>
+                    </ul>
+                </li>
+                {% else %}
+                <li class="nav-item">
+                    <a class="nav-link text-light" href="{% url 'login' %}">Login</a>
+                </li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
 </nav>

@@ -1,67 +1,77 @@
 {% extends "base.html" %}
 {% load static %}
 
-
 {% block content %}
 <div class="container mt-5">
     <div class="row justify-content-center">
         <div class="col-md-8">
-            <div class="card shadow-lg">
-                <div class="card-header bg-success text-white">
-                    <h3 class="mb-0">Update Profile</h3>
+            <div class="card shadow-lg border-0 rounded-lg">
+                <div class="card-header bg-light text-dark py-3">
+                    <h3 class="mb-0 font-weight-bold">Update Your Profile</h3>
                 </div>
-                <div class="card-body">
+                <div class="card-body p-4">
                     <form method="POST" enctype="multipart/form-data">
                         {% csrf_token %}
 
-                        <div class="row mb-3">
-                            <div class="col-md-12">
-                                <div class="form-group">
-                                    <label for="id_email">Email Address</label>
-                                    <input type="email" name="email" id="id_email" class="form-control" value="{{ form.email.value }}">
+                        <div class="mb-4">
+                            <label for="id_email" class="form-label fw-bold">Email Address</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-envelope"></i></span>
+                                <input type="email" name="email" id="id_email" class="form-control" value="{{ form.email.value }}" placeholder="your.email@example.com">
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="id_profile_image" class="form-label fw-bold">Profile Image</label>
+                            <div class="d-flex align-items-center mb-3">
+                                <div class="profile-image-container me-4">
+                                    {% if user.profile_image %}
+                                        <img src="{{ user.profile_image.url }}" class="rounded-circle profile-image" width="120" height="120" alt="Profile Image">
+                                    {% else %}
+                                        <img src="{% static 'profile_images/placeholder.png' %}" class="rounded-circle profile-image" width="120" height="120" alt="Default Profile Image">
+                                    {% endif %}
+                                </div>
+                                <div class="flex-grow-1">
+                                    <div class="custom-file-upload">
+                                        <input type="file" id="id_profile_image" name="profile_image" class="form-control" accept="image/*">
+                                    </div>
+                                    <small class="text-muted mt-2 d-block">
+                                        Recommended: Square image, at least 300x300 pixels
+                                    </small>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="row mb-3">
-                            <div class="col-md-12">
-                                <div class="form-group">
-                                    <label for="id_profile_image">Profile Image</label>
-                                    <div class="profile-image-preview mb-3 py-3">
-                                        {% if user.profile_image %}
-                                            <img src="{{ user.profile_image.url }}" class="max-w-100 rounded-circle" width="200" height="200" alt="Profile Image">
-                                        {% else %}
-                                            <img src="{% static 'profile_images/placeholder.png' %}" class="max-w-100 rounded-circle" width="200" height="200" alt="Default Profile Image">
-                                        {% endif %}
+                        <div class="mb-4">
+                            <label for="id_signature" class="form-label fw-bold">Signature</label>
+                            <div class="signature-preview p-3 bg-light rounded mb-3">
+                                {% if user.signature %}
+                                    <img src="{{ user.signature.url }}" class="img-fluid" style="max-height: 100px;" alt="Signature">
+                                {% else %}
+                                    <div class="text-center text-muted py-3">
+                                        <i class="fas fa-signature fa-2x mb-2"></i>
+                                        <p>No signature uploaded</p>
                                     </div>
-                                    <input type="file" id="id_profile_image" name="profile_image" class="form-control-file">
-                                </div>
+                                {% endif %}
                             </div>
+                            <div class="custom-file-upload">
+                                <input type="file" id="id_signature" name="signature" class="form-control" accept="image/*" onchange="resizeImage()">
+                            </div>
+                            <small class="text-muted mt-2 d-block">
+                                <i class="fas fa-info-circle"></i> Max size: 500x150 pixels (3:1 ratio)
+                            </small>
                         </div>
 
-                        <div class="row mb-3">
-                            <div class="col-md-12">
-                                <div class="form-group">
-                                    <label for="id_signature">Signature</label>
-                                    <div class="signature-preview mb-3">
-                                        {% if user.signature %}
-                                            <img src="{{ user.signature.url }}" class="max-w-100" width="300" height="200" alt="Signature">
-                                        {% else %}
-                                            <img src="" class="max-w-100" width="150" alt="Signature not found">
-                                        {% endif %}
-                                    </div>
-                                    <input type="file" id="id_signature" name="signature" class="form-control-file" onchange="resizeImage()">
-                                    <small>Max size: 500x150 pixels (3:1 ratio)</small>
-                                </div>
-                            </div>
-                        </div>
-                        <!-- Resized image preview -->
                         <div>
-                            <canvas id="canvas" style="display:none;"></canvas>  <!-- Invisible canvas to resize the image -->
+                            <canvas id="canvas" style="display:none;"></canvas>
                         </div>
-                        <div id="error-message" style="color: red; margin-top: 10px;"></div>
+
+                        <div id="error-message" class="alert alert-danger" style="display:none;"></div>
+
                         <div class="d-grid gap-2">
-                            <button type="submit" class="btn btn-success btn-lg">Save Changes</button>
+                            <button type="submit" class="btn btn-outline-secondary btn-lg">
+                                <i class="fas fa-save me-2"></i>Save Changes
+                            </button>
                         </div>
                     </form>
                 </div>
@@ -71,15 +81,17 @@
 </div>
 {% endblock %}
 
-
 {% block js %}
 <script>
     function resizeImage() {
         const fileInput = document.getElementById('id_signature');
-        const errorMessage = document.getElementById('error-message');
+        const errorMessageElement = document.getElementById('error-message');
         const file = fileInput.files[0];
 
-        errorMessage.innerHTML = '';
+        // Hide error message initially
+        errorMessageElement.style.display = 'none';
+        errorMessageElement.innerHTML = '';
+
         // Ensure the file exists
         if (file) {
             const img = new Image();
@@ -87,60 +99,98 @@
             const ctx = canvas.getContext('2d');
             const maxWidth = 500;
             const maxHeight = 150;
-    
+
             // Create a temporary URL for the uploaded image
             var objectURL = URL.createObjectURL(file);
-    
+
             img.onload = function() {
                 let width = img.width;
                 let height = img.height;
-    
+
                 // Calculate the aspect ratio
                 const aspectRatio = width / height;
-    
+
                 // If the image is larger than the allowed dimensions, scale it down
                 if (width > maxWidth || height > maxHeight) {
-                    if (aspectRatio > 1) {
-                        // Landscape mode (width is greater than height)
+                    if (aspectRatio > maxWidth/maxHeight) {
+                        // Width is the limiting factor
                         if (width > maxWidth) {
                             height = height * (maxWidth / width);
                             width = maxWidth;
                         }
                     } else {
-                        // Portrait mode (height is greater than width)
+                        // Height is the limiting factor
                         if (height > maxHeight) {
                             width = width * (maxHeight / height);
                             height = maxHeight;
                         }
                     }
                 }
-    
+
+                // Check if aspect ratio is drastically different from 3:1
+                const targetRatio = maxWidth / maxHeight; // 3:1
+                const actualRatio = width / height;
+
+                if (Math.abs(actualRatio - targetRatio) > 1) {
+                    // Show warning for very different aspect ratios
+                    const warningDiv = document.createElement('div');
+                    warningDiv.className = 'alert alert-warning mt-2';
+                    warningDiv.innerHTML = 'The image proportions are not ideal for a signature (3:1 ratio recommended).';
+
+                    // Insert after the file input
+                    fileInput.parentNode.insertAdjacentElement('afterend', warningDiv);
+
+                    // Remove warning after 5 seconds
+                    setTimeout(() => {
+                        warningDiv.remove();
+                    }, 5000);
+                }
+
                 // Resize and draw the image on the canvas
                 canvas.width = width;
                 canvas.height = height;
-                ctx.clearRect(0, 0, width, height);  // Clear any previous image
+                ctx.clearRect(0, 0, width, height);
                 ctx.drawImage(img, 0, 0, width, height);
-    
-                // The image has been resized; if needed, you can use the canvas to save the resized image
-                const resizedImageData = canvas.toDataURL('image/png');  // Get resized image data
-    
-                // Example: Display the resized image in an <img> tag (for preview)
-                const imgTag = document.createElement('img');
-                imgTag.src = resizedImageData;
-                document.body.appendChild(imgTag);
-    
+
+                // Create preview of the resized image
+                const resizedImageData = canvas.toDataURL('image/png');
+
+                // Update the signature preview with the new image
+                const previewArea = document.querySelector('.signature-preview');
+                previewArea.innerHTML = '';  // Clear existing content
+
+                const imgPreview = document.createElement('img');
+                imgPreview.src = resizedImageData;
+                imgPreview.className = 'img-fluid';
+                imgPreview.style.maxHeight = '100px';
+                previewArea.appendChild(imgPreview);
+
                 // Release the object URL after use
                 URL.revokeObjectURL(objectURL);
             };
-    
+
             img.onerror = function() {
-                errorMessage.innerHTML = "This file is not a valid image.";
-                fileInput.value = "";  // Reset the file input to prevent submission
+                errorMessageElement.innerHTML = "<i class='fas fa-exclamation-triangle'></i> This file is not a valid image.";
+                errorMessageElement.style.display = 'block';
+                fileInput.value = "";  // Reset the file input
             };
-    
+
             // Set the image source to trigger loading and validation
             img.src = objectURL;
         }
     }
+
+    // Add preview for profile image upload
+    document.getElementById('id_profile_image').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const profileImg = document.querySelector('.profile-image');
+                profileImg.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+    });
 </script>
 {% endblock %}

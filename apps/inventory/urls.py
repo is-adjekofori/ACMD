@@ -35,11 +35,12 @@ from .views import (
     CollectionPreviewView,
     BadStockListView,
     RemoveBadStocksView, CollectorPageView, WorkOrderListView, WorkOrderCreateView,
-    WorkOrderDetailView, StockReturnView, AddCollectorView,
-    DACollectionRequestCreateView, DARequestListView, DAApproveRequestView, DADeclineRequestView,
-    ActiveRequestEditView, RequestDetailView, PendingRequestListView, WorkOrderRequisitionView, SelectRequestReturnView,
+    WorkOrderRequestView, StockReturnView, AddCollectorView,
+    DACollectionRequestCreateView, DARequestListView, DADeclineRequestView,
+    PendingRequestListView, WorkOrderRequisitionView, SelectRequestReturnView,
     search_items, SelectStockPage, ReturnRequestList, ReturnRequestDetail, StockReturnVoucherView, RejectRequestView,
-    BatchRequestEditView
+    BatchActionView, BatchRequestEditView, BatchRejectRequestView, BatchIssueRequestView,
+    BatchInternalVoucherView, RequisitionFormView
 )
 from . import views
 from django.contrib.auth import views as auth_views
@@ -77,16 +78,19 @@ urlpatterns = [
     
     
     path('pending-requests/', PendingRequestListView.as_view(), name='pending_requests'),
-    path('pending-requests/approve/<int:pk>/', ActiveRequestEditView.as_view(), name='approve_request'),
-    path('pending-requests/batch-approve/', BatchRequestEditView.as_view(), name='batch_approve_request'),
-    path('pending-requests/reject/', RejectRequestView.as_view(), name='reject_request'),
+    path('pending-requests/approve/<uuid:pk>/', BatchRequestEditView.as_view(), name='approve_request'),
+    path('pending-requests/batch-approve/', BatchActionView.as_view(), name='batch_action'),
+    path('pending-requests/batch-issue/<uuid:pk>/', BatchIssueRequestView.as_view(), name='issue_request'),
+    path('pending-requests/reject/<int:pk>/', RejectRequestView.as_view(), name='reject_request'),
+    path('pending-requests/reject/<uuid:pk>/', BatchRejectRequestView.as_view(), name='reject_request'),
     path('pending-requests/approve-action/<int:request_id>/', ApproveCollectionActionView.as_view(), name='approve_request_action'),
     path('pending-requests/forwarded/', CommanderPendingCollectionRequestsView.as_view(), name='pending_requests_commander'),
-    path('view-request/<int:pk>/', RequestDetailView.as_view(), name='view_request'),
+    path('view-request/<uuid:pk>/', BatchInternalVoucherView.as_view(), name='view_request'),
     
     
     path('approved-requests/', CompletedRequestsView.as_view(), name='approved_requests'),
     path('approved-requests/collection-request/<int:pk>/', CollectionRequestDetailView.as_view(), name='collection_request_detail'),
+    path('docs/requisition_form/<int:pk>/', RequisitionFormView.as_view(), name='requisition_form'),
 
 
 
@@ -118,7 +122,7 @@ urlpatterns = [
     
     path('work-order/', WorkOrderListView.as_view(), name='work_order'),
     path('work-order/create/', WorkOrderCreateView.as_view(), name='create_work_order'),
-    path('work-order/detail/<int:pk>/', WorkOrderDetailView.as_view(), name='work_order_detail'),
+    path('work-order/detail/<int:pk>/', WorkOrderRequestView.as_view(), name='work_order_detail'),
     path('work-order/form/<int:pk>/', WorkOrderRequisitionView.as_view(), name='work_order_form'),
     
     path('return/', StockReturnView.as_view(), name='return_page'),
@@ -126,6 +130,7 @@ urlpatterns = [
     path('return-create/<int:pk>/', SelectStockPage.as_view(), name='select_return_stock'),
     path('return-request/', ReturnRequestList.as_view(), name='return_request'),
     path('return-request/<int:pk>', ReturnRequestDetail.as_view(), name='return_request_detail'),
+    path('return-request/reject/<int:pk>', ReturnRequestDetail.as_view(), name='reject_return_request'),
     path('return-voucher/<int:pk>', StockReturnVoucherView.as_view(), name='return_request_voucher'),
     
     

@@ -18,7 +18,7 @@
     <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
         <h1 class="h2">{{ request.user.get_role_display }} Dashboard</h1>
     </div>
-    
+
     <!-- Overview Stats Cards -->
     <div class="row mb-3">
         {% if request.user.role == CO %}
@@ -97,12 +97,12 @@
                     <div class="card-body text-center">
                         <!-- Profile Image -->
                         <img src="{{ request.user.get_profile_image_url }}" alt="Profile Image" class="rounded-circle mb-3" width="150" height="130">
-                
+
                         <!-- Profile Name -->
                         <h5 class="card-text fs-6 d-flex justify-content-between"><span>RANK: </span>{{ request.user.get_rank_display }}</h5>
                         <h5 class="card-text fs-6 d-flex justify-content-between"><span>NAME: </span>{{ request.user.first_name }} {{ request.user.last_name }}</h5>
                         <h5 class="card-text fs-6 d-flex justify-content-between"><span>EMAIL: </span>{{ request.user.email }}</h5>
-        
+
                         <!-- Profile Update Form -->
                         <a href="{% url 'update_profile' %}" class="btn btn-secondary mt-3">
                             <i class="fas fa-pen"></i> Update Profile
@@ -155,7 +155,7 @@
 
     <!-- Top Items Collected Per Month Section -->
     <div class="row mb-5">
-       
+
     </div>
     <div class="row mb-5">
         <div class="col-lg-12">
@@ -170,7 +170,7 @@
             </div>
         </div>
     </div>
-    
+
 
     <!-- Quick Links Section -->
     <div class="row">
@@ -218,10 +218,10 @@
     // Parse JSON data passed from Django
     const stockRequestDates = JSON.parse('{{ stock_request_dates|safe }}');
     const stockRequestCounts = JSON.parse('{{ stock_request_counts|safe }}');
-    
+
     const itemCategories = JSON.parse('{{ item_categories|safe }}');
     const itemCounts = JSON.parse('{{ item_counts|safe }}');
-    
+
     const topItemNames = JSON.parse('{{ top_item_names|safe }}');
     const topItemCollected = JSON.parse('{{ top_item_collected|safe }}');
 

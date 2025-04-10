@@ -1,3 +1,5 @@
+import uuid
+
 from django.core.validators import MinValueValidator
 
 from django.db import models, transaction
@@ -49,7 +51,7 @@ class InventoryItem(models.Model):
 
     UNIT_CHOICES = [
         ('pcs', 'PSC'),
-        ('ltr', 'LTR'), # ltr
+        ('ltr', 'LTR'),  # ltr
         ('each', 'EA'),
         ('can', 'CAN'),
         ('pcks', 'PCKS'),
@@ -80,12 +82,7 @@ class InventoryItem(models.Model):
         if self.quantity + _quantity >= 0:
             self.quantity = self.quantity + _quantity
             self.save(update_fields=['quantity'])
-
-    def reserve_stocks(self, size):
-        assert self.stock_bal >= size and size * -1 < self.reserved_quantity, 'Allocation inconsistent with available quantity'
-        self.reserved_quantity += size
-        self.save(update_fields=['reserved_quantity'])
-
+        
     def auto_select(self, size, status_case):
         stock_ids = list(self.stocks.filter(
             collection_status=InventoryStock.InventoryStockCollectionChoices.IN_STOCK,
@@ -105,7 +102,6 @@ class InventoryItem(models.Model):
     def alloc_stockable_stocks(self, stock_ids, size):
         
         count = self.stocks.filter(collection_status=InventoryStock.InventoryStockCollectionChoices.IN_STOCK, id__in=stock_ids).update(collection_status=StateChoices.COLLECTED)
-        print(count)
         assert count == len(stock_ids), 'Request inconsistent with data'
         self.quantity -= count
         self.reserved_quantity -= size
@@ -274,6 +270,8 @@ class StockCollectionRequest(models.Model):
                                    on_delete=models.SET_NULL, blank=True)
     personnel = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='personnel_approvals', null=True,
                                   on_delete=models.SET_NULL, blank=True)
+    rejected_by = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='+', null=True,
+                                  on_delete=models.SET_NULL, blank=True)
     eco = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='eco_approvals', null=True,
                             on_delete=models.SET_NULL, blank=True)
     
@@ -287,12 +285,13 @@ class StockCollectionRequest(models.Model):
     forwarded_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     modified_at = models.DateTimeField(auto_now=True)
+    rejected_at = models.DateTimeField(auto_now=True)
     collected_at = models.DateTimeField(null=True, blank=True)
     collected = models.BooleanField(default=False)
     # OTHERS
     status = models.CharField(max_length=5, choices=StockCollectionStatusChoices, default=StockCollectionStatusChoices.PENDING)
     work_order = models.ForeignKey('WorkOrder', on_delete=models.PROTECT, related_name='collection_request', null=True, blank=True)
-    reason = models.TextField()
+    cart = models.ForeignKey('RequestCart', on_delete=models.PROTECT, related_name='collection_request',  null=True, blank=True)
     depot_remark = models.TextField(null=True, blank=True)
     init_return = models.BooleanField(default=False)
     # reason
@@ -333,6 +332,7 @@ class StockCollectionRequest(models.Model):
         for req in da_request:
             req_id.append(req.id)
             req.reserve()
+            req.save(update_fields=['approved_quantity'])
             
         DACollectionRequest.objects.filter(id__in=req_id).update(status=StateChoices.APPROVED)
         self.save(update_fields=['modified_at' ,'status', 'commander', 'approval_date'])
@@ -359,6 +359,7 @@ class StockCollectionRequest(models.Model):
 
         for req in da_request:
             req.reserve()
+            req.save(update_fields=['forwarded_quantity'])
 
         self.save(update_fields=['modified_at', 'eco', 'forwarded_at', 'status'])
         
@@ -403,14 +404,20 @@ class StockCollectionRequest(models.Model):
             self.save(update_fields=['modified_at', 'status'])
             self.notify_finish_return()
     
-    def approve_reject(self, request):
-        self.status = StateChoices.REJECTED
-        self.commander = request.user
-        self.approve_at = timezone.now()
-        self.notify_create(request)
-        self.save()
+    def approve_reject(self, user):
+        
+        with transaction.atomic():
+            self.status = StateChoices.REJECTED
+            self.rejected_by = user
+            self.cart = None
+            self.rejected_at = timezone.now()
+            da_request = self.da_request.all()
+            for da_req in da_request:
+                da_req.reject()
+            # self.notify_reject(
+            self.save(update_fields=['status', 'rejected_by', 'rejected_at', 'modified_at', 'cart'])
     
-    def notify_create(self, request):
+    def notify_create(self):
         
         # Email for admins
         send_mail(
@@ -672,9 +679,14 @@ class DACollectionRequest(models.Model):
     
     def reserve(self):
         if self.approved_quantity:
-            self.item.reserve_stocks(self.approved_quantity - self.forwarded_quantity)
+            # assert self.stock_bal >= size and size * -1 < self.reserved_quantity, 'Allocation inconsistent with available quantity'
+            size = self.approved_quantity - self.forwarded_quantity
+            self.item.reserved_quantity += size
         else:
-            self.item.reserve_stocks(self.forwarded_quantity)
+            # assert self.stock_bal >= size and size * -1 < self.reserved_quantity, 'Allocation inconsistent with available quantity'
+            size = self.forwarded_quantity
+            self.item.reserved_quantity += size
+        self.item.save(update_fields=['reserved_quantity'])
     
     def collect(self, stocks):
         if self.item.item_type == InventoryItem.STOCKABLE:
@@ -693,6 +705,12 @@ class DACollectionRequest(models.Model):
         
         return {'name': self.item.name, 'quantity': qty, 'unit': self.item.unit_of_measurement}
     
+    def reject(self):
+        size = max(self.forwarded_quantity, self.approved_quantity)
+        self.item.reserved_quantity -= size
+        self.item.save(update_fields=['reserved_quantity'])
+        
+        
     # def finish_return(self):
     #     if self.item.item_type == InventoryItem.STOCKABLE:
     #         stock = self.return_order.non_consumable_stocks.all()
@@ -722,6 +740,16 @@ class DACollectionRequest(models.Model):
     #         #     self.save(update_fields=['status'])
 
 
+class RequestCart(models.Model):
+    id = models.UUIDField(primary_key=True, unique=True, default=uuid.uuid4())
+    reason = models.TextField(null=True, blank=True)
+    status = models.CharField(
+        max_length=5, choices=StockCollectionRequest.StockCollectionStatusChoices,
+        default=StockCollectionRequest.StockCollectionStatusChoices.PENDING
+    )
+    modified_at = models.DateTimeField(auto_now=True)
+
+
 class WorkOrder(models.Model):
     designation = models.CharField(max_length=100)
     description = models.TextField(null=True, blank=True)
@@ -735,7 +763,8 @@ class WorkOrder(models.Model):
         data = {
             'designation': self.designation,
             'total_requests': requests.count(),
-            'completed_requests': requests.filter(status__in=(StateChoices.APPROVED, StateChoices.COLLECTED, StateChoices.ISSUED)).count(),
+            'completed_requests': requests.filter(status__in=(StateChoices.COLLECTED, StateChoices.ISSUED)).count(),
+            'issued_requests': requests.filter(status=StateChoices.ISSUED).count(),
             'pending_requests': requests.filter(status__in=(StateChoices.PENDING, StateChoices.FORWARDED)).count(),
             'collected_requests': requests.filter(collected=True).count(),
             'rejected_requests': requests.filter(status=StateChoices.REJECTED).count(),
@@ -750,7 +779,6 @@ class WorkOrder(models.Model):
     def close_order(self):
         self.is_active = False
         self.closed_at = timezone.now()
-        print('in work_order')
         self.collection_request.filter(status__in=(StateChoices.PENDING, StateChoices.FORWARDED, StateChoices.APPROVED)).update(status=StateChoices.REJECTED)
         self.save(update_fields=['is_active', 'closed_at'])
         

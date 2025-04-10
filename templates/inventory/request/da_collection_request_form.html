@@ -1,121 +1,68 @@
-{% extends 'base.html' %}
 {% load form_filters %}
-
-{% block content %}
-<div class="container py-5">
+<div class="containr">
   <div class="card border-0 shadow-sm">
-    <div class="card-header bg-white border-bottom py-3">
-      <div class="d-flex justify-content-between align-items-center">
-        <h3 class="fw-bold text-primary mb-0">Store Requisition Form</h3>
-        <a href="{% url 'index' %}" class="btn btn-outline-secondary btn-sm">
-          <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
-        </a>
-      </div>
-    </div>
-
     <div class="card-body p-4">
       <!-- Display messages -->
-      {% if messages %}
-        <div class="mb-4">
-          {% for message in messages %}
-            <div class="alert alert-dismissible fade show {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %}" role="alert">
-              <div class="d-flex">
-                <div class="me-2">
-                  {% if message.tags == 'error' %}
-                    <i class="bi bi-exclamation-triangle-fill"></i>
-                  {% else %}
-                    <i class="bi bi-check-circle-fill"></i>
-                  {% endif %}
-                </div>
-                <div>{{ message }}</div>
-              </div>
-              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-          {% endfor %}
-        </div>
-      {% endif %}
 
       <!-- Form starts here -->
-      <form method="POST">
-        {% csrf_token %}
+      <form method="POST" action="{% url 'da_request_collection' %}">
+        {% csrf_token %} {{ form.work_order.as_hidden }}
 
         <!-- Request Information Section -->
         <div class="mb-4">
           <h5 class="card-title mb-3 fw-bold">Request Information</h5>
-          <div class="bg-light p-3 rounded">
-            <div class="form-group">
-              <label for="id_reason" class="form-label">Reason for Collection <span class="text-danger">*</span></label>
-              {{ form.reason|add_class:"form-control" }}
-              {% if form.reason.errors %}
-                <div class="invalid-feedback d-block mt-1">
-                  {% for error in form.reason.errors %}
-                    <small><i class="bi bi-exclamation-circle me-1"></i>{{ error }}</small>
-                  {% endfor %}
-                </div>
-              {% endif %}
-              <small class="form-text text-muted mt-1">Please provide a detailed explanation for this requisition.</small>
-            </div>
-          </div>
         </div>
 
         <!-- Requested Items Section -->
         <div class="mb-4">
           <div class="d-flex justify-content-between align-items-center mb-3">
-            <h5 class="card-title fw-bold mb-0">Requested Items</h5>
-            <button type="button" id="add-item" class="btn btn-sm btn-outline-primary">
-              <i class="bi bi-plus-lg me-1"></i>Add Item
-            </button>
+            <button type="button" id="add-item" class="btn btn-sm btn-outline-primary"><i class="bi bi-plus-lg me-1"></i>Add Item</button>
           </div>
 
           <div class="bg-light p-3 rounded">
             <div id="formset-container">
-              {{ formset.management_form }}
-              {% for subform in formset %}
-                {{ subform.forwarded_quantity.as_hidden }}
-                {{ subform.returned_quantity.as_hidden }}
-                {{ subform.approved_quantity.as_hidden }}
-                {{ subform.id.as_hidden }}
+              {{ formset.management_form }} {% for subform in formset %} {{ subform.forwarded_quantity.as_hidden }}
+              {{subform.returned_quantity.as_hidden }} {{ subform.approved_quantity.as_hidden }} {{ subform.id.as_hidden }}
 
-                <div class="row g-3 mb-3 formset-item {% if not forloop.last %}border-bottom pb-3{% endif %}">
-                  <div class="col-md-3">
-                    <label for="{{ subform.item.id_for_label }}" class="form-label">Part Number <span class="text-danger">*</span></label>
-                    {{ subform.item|add_class:"form-control item-select" }}
-                    {% if subform.item.errors %}
-                      <div class="invalid-feedback d-block mt-1">
-                        {% for error in subform.item.errors %}
-                          <small><i class="bi bi-exclamation-circle me-1"></i>{{ error }}</small>
-                        {% endfor %}
-                      </div>
-                    {% endif %}
+              <div class="row g-3 mb-3 formset-item {% if not forloop.last %}border-bottom pb-3{% endif %}">
+                <div class="col-md-3">
+                  <label for="{{ subform.item.id_for_label }}" class="form-label">Part Number <span class="text-danger">*</span></label>
+                  {{ subform.item|add_class:"form-control item-select" }} {% if subform.item.errors %}
+                  <div class="invalid-feedback d-block mt-1">
+                    {% for error in subform.item.errors %}
+                    <small><i class="bi bi-exclamation-circle me-1"></i>{{ error }}</small>
+                    {% endfor %}
                   </div>
-
-                  <div class="col-md-3">
-                    <label class="form-label">Designation</label>
-                    <input type="text" class="form-control item-name bg-white" placeholder="Item name will appear here" readonly />
-                  </div>
-
-                  <div class="col-md-3">
-                    <label for="{{ subform.requested_quantity.id_for_label }}" class="form-label">Quantity <span class="text-danger">*</span></label>
-                    {{ subform.requested_quantity|add_class:"form-control quantity-input" }}
-                    <small class="text-muted quantity-help-text"></small>
-                    {% if subform.quantity.errors %}
-                      <div class="invalid-feedback d-block mt-1">
-                        {% for error in subform.requested_quantity.errors %}
-                          <small><i class="bi bi-exclamation-circle me-1"></i>{{ error }}</small>
-                        {% endfor %}
-                      </div>
-                    {% endif %}
-                  </div>
-
-                  <div class="col-md-3 d-flex align-items-end">
-                    {% if subform.DELETE %}
-                      <div class="form-check d-flex align-items-center mb-2">
-                        <label for="{{ subform.DELETE.id_for_label }}" class="form-check-label me-2">Remove</label>
-                        {{ subform.DELETE|add_class:"form-check-input" }}
-                      </div>
-                    {% endif %}
-                  </div>
+                  {% endif %}
                 </div>
+
+                <div class="col-md-3">
+                  <label class="form-label">Designation</label>
+                  <input type="text" class="form-control item-name bg-white" placeholder="Item name will appear here" readonly />
+                </div>
+
+                <div class="col-md-3">
+                  <label for="{{ subform.requested_quantity.id_for_label }}" class="form-label">Quantity <span class="text-danger">*</span></label>
+                  {{ subform.requested_quantity|add_class:"form-control quantity-input" }}
+                  <small class="text-muted quantity-help-text"></small>
+                  {% if subform.quantity.errors %}
+                  <div class="invalid-feedback d-block mt-1">
+                    {% for error in subform.requested_quantity.errors %}
+                    <small><i class="bi bi-exclamation-circle me-1"></i>{{ error }}</small>
+                    {% endfor %}
+                  </div>
+                  {% endif %}
+                </div>
+
+                <div class="col-md-3 d-flex align-items-end">
+                  {% if subform.DELETE %}
+                  <div class="form-check d-flex align-items-center mb-2">
+                    <label for="{{ subform.DELETE.id_for_label }}" class="form-check-label me-2">Remove</label>
+                    {{ subform.DELETE|add_class:"form-check-input" }}
+                  </div>
+                  {% endif %}
+                </div>
+              </div>
               {% endfor %}
             </div>
           </div>
@@ -124,9 +71,7 @@
         <!-- Submit Section -->
         <div class="d-flex justify-content-end mt-4">
           <button type="button" class="btn btn-outline-secondary me-2">Cancel</button>
-          <button type="submit" class="btn btn-primary">
-            <i class="bi bi-send me-1"></i>Submit Requisition
-          </button>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-send me-1"></i>Submit Requisition</button>
         </div>
       </form>
     </div>
@@ -147,7 +92,7 @@
       $(selectElement).select2({
         placeholder: "Select a part number",
         allowClear: true,
-        dropdownParent: $(selectElement).parent()
+        dropdownParent: $(selectElement).parent(),
       });
     }
 
@@ -263,4 +208,3 @@
     }
   });
 </script>
-{% endblock %}

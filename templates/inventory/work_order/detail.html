@@ -1,195 +1,361 @@
-{% extends 'base.html' %}
+{% extends 'base.html' %} {% block content %}
 
-{% block content %}
- {% if messages %}
-        <div class="row mt-3">
-            {% for message in messages %}
-                {% if message.tags == 'error' %}
-                    <div class="col-md-10 col-12 mx-auto alert alert-danger">
-                        {{ message }}
-                    </div>
-                {% else %}
-                    <div class="col-md-10 col-12 mx-auto alert alert-success">
-                        {{ message }}
-                    </div>
-                {% endif %}
-            {% endfor %}
-        </div>
-    {% endif %}
+<!-- Alert Messages -->
+{% if messages %}
 <div class="container mt-4">
-    <h2 class="d-flex justify-content-between mb-5">
-        Designation:
-        <span class="text-primary"> {{ work_order.designation }}</span>
+  <div class="row">
+    {% for message in messages %}
+    <div class="col-lg-10 mx-auto">
+      <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %} shadow-sm">{{ message }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+<div class="container-fluid px-5 mx-4 py-3">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
+    <!-- Page title with subtle underline -->
+    <div class="mb-3 mb-md-0">
+      <h2 class="fw-bold mb-1">Work Orders</h2>
+      <div class="bg-dark" style="height: 3px; width: 60px"></div>
+    </div>
+  </div>
 
-        <button  class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#myModal">Close Work Order</button>
+  <nav aria-label="breadcrumb" class="mb-4">
+    {% if request.user.role == ECO %}
+    <ol class="breadcrumb small">
+      <li class="breadcrumb-item"><a href="{% url 'index' %}" class="text-decoration-none">Dashboard</a></li>
+      <li class="breadcrumb-item active" aria-current="page"><a href="{% url 'work_order' %}" class="text-decoration-none">Work Order</a></li>
+      <li class="breadcrumb-item active" aria-current="page">{{ work_order.designation }}</li>
+    </ol>
+    {% else %}
+    <ol class="breadcrumb small">
+      <li class="breadcrumb-item"><a href="{% url 'index' %}" class="text-decoration-none">Dashboard</a></li>
+      <li class="breadcrumb-item active" aria-current="page"><a href="{% url 'da_request_list' %}" class="text-decoration-none">Request</a></li>
+      <li class="breadcrumb-item active" aria-current="page">{{ work_order.designation }}</li>
+    </ol>
+    {% endif %}
+  </nav>
+</div>
 
+<div class="container mt-4">
+  <!-- Work Order Header -->
+  <div class="card shadow-sm mb-4">
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h5 class="text-muted mb-1">Work Order</h5>
+          <h2 class="mb-0 text-primary fw-bold">{{ work_order.designation }}</h2>
+        </div>
+        {% if work_order.is_active %} {% if request.user.role == ECO %}
+        <button class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#closeWorkOrderModal">
+          <i class="bi bi-x-circle me-2"></i>Close Work Order
+        </button>
+        {% endif %} {% else %}
+        <div class="btn btn-danger btn-lg rounded-pill"></i>Closed</div>
+        {% endif %}
+      </div>
 
-    </h2>
-        <!-- The Bootstrap Modal -->
-        <div class="modal fade" id="myModal" tabindex="-1" aria-hidden="true">
-          <div class="modal-dialog">
-            <div class="modal-content">
-              <!-- Modal Header -->
-              <div class="modal-header">
-                <h5 class="modal-title">Confirm Action</h5>
-                <button
-                  type="button"
-                  class="btn-close"
-                  data-bs-dismiss="modal"
-                  aria-label="Close"
-                ></button>
-              </div>
-
-              <!-- Modal Body -->
-              <div class="modal-body fs-6">
-                <p>Closing this work order would prevent additional requests to be added, Are you sure you want to process?</p>
-              </div>
-
-              <!-- Modal Footer -->
-              <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                  Cancel
-                </button>
-                    <a href="{% url 'work_order_form' work_order.id %}" type="submit" class="btn btn-danger">Confirm</a>
-              </div>
+      <div class="row mt-3">
+        <div class="col-md-3 col-6 mb-3">
+          <div class="d-flex align-items-center">
+            <div class="p-2 rounded-circle bg-light me-3 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px">
+              <i class="bi bi-list-ul text-primary"></i>
+            </div>
+            <div>
+              <small class="text-muted">Total Requests</small>
+              <h4 class="mb-0">{{ total_requests }}</h4>
             </div>
           </div>
-</div>
-
-    <div class="row">
-        <div class="col-md-6">
-            <p><strong>Total Requests:</strong> {{ total_requests }}</p>
-            <p><strong>Completed Requests:</strong> {{ completed_requests }}</p>
-            <p><strong>Issued Requests:</strong> {{ issued_requests }}</p>
-            <p><strong>Created At:</strong> {{ created_at }}</p>
-
         </div>
-    </div>
-
-    <hr>
-    <ul class="nav nav-tabs" id="requestTabs" role="tablist">
-        <li class="nav-item" >
-            <a class="nav-link {% if tab == 'all-requests' %}active{% endif %}" href="?tab=all-requests">All Request</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link {% if tab == 'new-requests' %}active{% endif %}" href="?tab=new-requests">New Requests</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link {% if tab == 'approved-requests' %}active{% endif %}" href="?tab=completed_request">Completed Request</a>
-        </li>
-    </ul>
-
-    <div class="tab-content mt-4">
-        <div class="tab-pane fade show active">
-            {% if tab == 'new-requests' %}
-                <h3>New Requests</h3>
-            {% elif tab == 'completed_request' %}
-                <h3>Approved Requests</h3>
-            {% elif tab == 'all-requests'%}
-                <h3>All Requests</h3>
-            {% endif %}
-            <!-- Search Bar -->
-
-            {% for requests in collection_requests %}
-                <div class="card mb-5 shadow">
-                <div class="card-header d-flex justify-content-between align-items-center" style="background-color: #f8f9fa;">
-                    <h3 class="mb-0"># {{ requests.id }} </h3>
-                    <a href="{% url 'view_request' requests.id %}" class="btn btn-outline-secondary">Detail</a>
-                </div>
-                <div class="card-body">
-                    <p class="text-muted fs-6">Request ID {{ requests.rid }} </p>
-                    <div class="d-flex justify-">
-                        <div class="col-md-3" >
-                            <p class=""><strong class="d-block">Requested By:</strong> {{ requests.user }}</p>
-                        </div>
-                        <div class="col-md-3" >
-                            <p><strong class="d-block">Approved By:</strong> {{ requests.commander }}</p>
-`                        </div>
-                        <div class="col-md-3" >
-                            <p><strong class="d-block">Issued By:</strong> {{ requests.supervisor }}</p>
-                        </div>
-                        <div class="col-md-3" >
-                            <p><strong>Status:</strong> <span class="badge rounded-pill {% if requests.status == APPROVED %}bg-success{% elif requests.status == COLLECTED %}bg-primary{% elif requests.status == PENDING %}bg-warning{% else %}bg-danger{% endif %}">{{ requests.get_status_display }}</span></p>
-                        </div>
-                    </div>
-                    <div class="d-flex">
-                        <div class="w-25">
-                            <strong>Created: </strong>
-                            <p class="text-primary">{{ requests.created_at|date:"F d, Y H:i A"}}</p>
-                        </div>
-                        <div class="w-75">
-
-                            <label><strong>Reason:</strong> </label>
-                                {{ requests.reason }}
-
-
-                        </div>
-                    </div>
-                    <hr>
-
-                </div>
+        <div class="col-md-3 col-6 mb-3">
+          <div class="d-flex align-items-center">
+            <div class="p-2 rounded-circle bg-light me-3 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px">
+              <i class="bi bi-check-circle text-success"></i>
             </div>
-            {% endfor %}
-
-        {{ page_obj.has_other_pages }}
-            <!-- Pagination Controls -->
-            {% if page_obj.has_other_pages %}
-            <nav aria-label="Page navigation">
-    <ul class="pagination justify-content-center">
-        <!-- First & Previous -->
-        {% if page_obj.has_previous %}
-            <li class="page-item">
-                <a class="page-link" href="?page=1{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}" aria-label="First">
-                    <span aria-hidden="true">&laquo;&laquo;</span>
-                </a>
-            </li>
-            <li class="page-item">
-                <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}" aria-label="Previous">
-                    <span aria-hidden="true">&laquo;</span>
-                </a>
-            </li>
-        {% else %}
-
-        {% endif %}
-
-        <!-- Page Numbers -->
-        {% for num in page_obj.paginator.page_range %}
-            {% if num == page_obj.number %}
-                <li class="page-item active">
-                    <span class="page-link">{{ num }}</span>
-                </li>
-            {% elif num > page_obj.number|add:-3 and num < page_obj.number|add:3 %}
-                <li class="page-item">
-                    <a class="page-link" href="?page={{ num }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}">{{ num }}</a>
-                </li>
-            {% endif %}
-        {% endfor %}
-
-        <!-- Next & Last -->
-        {% if page_obj.has_next %}
-            <li class="page-item">
-                <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}" aria-label="Next">
-                    <span aria-hidden="true">&raquo;</span>
-                </a>
-            </li>
-            <li class="page-item">
-                <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}" aria-label="Last">
-                    <span aria-hidden="true">&raquo;&raquo;</span>
-                </a>
-            </li>
-        {% else %}
-
-        {% endif %}
-    </ul>
-</nav>
-
-            {% endif %}
+            <div>
+              <small class="text-muted">Completed</small>
+              <h4 class="mb-0">{{ completed_requests }}</h4>
+            </div>
+          </div>
         </div>
+        <div class="col-md-3 col-6 mb-3">
+          <div class="d-flex align-items-center">
+            <div class="p-2 rounded-circle bg-light me-3 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px">
+              <i class="bi bi-arrow-right-circle text-info"></i>
+            </div>
+            <div>
+              <small class="text-muted">Issued</small>
+              <h4 class="mb-0">{{ issued_requests }}</h4>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+          <div class="d-flex align-items-center">
+            <div class="p-2 rounded-circle bg-light me-3 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px">
+              <i class="bi bi-calendar3 text-secondary"></i>
+            </div>
+            <div>
+              <small class="text-muted">Created</small>
+              <h4 class="mb-0">{{ created_at|date:"M d, Y" }}</h4>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% if not work_order.is_active %}
+      <div class="">
+          <span class="badge bg-light text-dark border me-2">ID: {{ work_order.id }}</span>
+          <a href="{% url 'work_order_form' work_order.id %}" class="btn btn-lg btn-outline-danger">
+              <i class="bi bi-file-earmark-text me-1"></i>View Requisition Form
+            </a>
+            
+        </div>
+        {% endif %}
     </div>
-    {% if page_obj.has_other_pages %}
-    {% include 'pagination.html' %}
-{% endif %}
+  </div>
 
+  <!-- Tabs Navigation -->
+  <div class="d-flex justify-content-between">
+    <ul class="nav nav-pills mb-4" id="requestTabs" role="tablist">
+      <li class="nav-item me-2">
+        <a class="nav-link px-4 {% if tab == 'all-requests' %}active{% endif %}" href="?tab=all-requests"> All Requests </a>
+      </li>
+      <li class="nav-item me-2">
+        <a class="nav-link px-4 {% if tab == 'new-requests' %}active{% endif %}" href="?tab=new-requests"> Pending Requests </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link px-4 {% if tab == 'completed-request' %}active{% endif %}" href="?tab=completed-request"> Completed Requests </a>
+      </li>
+    </ul>
+    {% if request.user.role != ECO and work_order.is_active %}
 
+    <div class="">
+      <a href="?tab=add-request" class="btn {% if tab == 'add-request' %}btn-secondary{% else %} btn-outline-secondary {% endif %}">
+        <i class="bi bi-plus-lg me-1"></i>Add Request
+      </a>
+    </div>
+    {%endif%}
+  </div>
+
+  <!-- Tab Title -->
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="text-secondary mb-0">
+      {% if tab == 'new-requests' %} Pending Requests {% elif tab == 'completed_request' %} Completed Requests {% elif tab == 'all-requests'%} All
+      Requests {% endif %}
+    </h5>
+    <!-- Optional: Add filter or sort options here -->
+  </div>
+
+  {% if tab == 'add-request' %} {% include 'inventory/request/da_collection_request_form.html' %} {% else %}
+  <!-- Request Cards -->
+  <div class="card shadow border-0 rounded-3 mb-4">
+    <div class="card-body p-0">
+      {% if stock_request %}
+      <div class="table-responsive">
+        <table class="table table-borderless mb-0">
+          <thead class="bg-light border-bottom">
+            <tr>
+              <th class="px-4 py-3">Request ID</th>
+              <th class="py-3">Total Items</th>
+              <th class="py-3">Status</th>
+              <th class="py-3">Created Date</th>
+              <th class="py-3 text-end pe-4">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for req in stock_request %}
+            <tr class="border-bottom">
+              <td class="px-4 py-3 fw-medium"># {{ req.rid }}</td>
+              <td class="py-3">{{ req.da_request.count }} items</td>
+              <td class="py-3">
+                {% if req.status == 'pending' %}
+                <span class="badge bg-warning text-dark">{{ req.get_status_display }}</span>
+                {% elif req.status == 'approved' %}
+                <span class="badge bg-success">{{ req.get_status_display }}</span>
+                {% elif req.status == 'rejected' %}
+                <span class="badge bg-danger">{{ req.get_status_display }}</span>
+                {% else %}
+                <span class="badge bg-secondary">{{ req.get_status_display }}</span>
+                {% endif %}
+              </td>
+              <td class="py-3 text-muted">{{ req.created_at|date:"M d, Y" }}</td>
+              <td class="py-3 text-end pe-4">
+                <button
+                  class="btn btn-sm btn-outline-primary"
+                  type="button"
+                  data-bs-toggle="collapse"
+                  data-bs-target="#details-{{ req.id }}"
+                  aria-expanded="false"
+                  aria-controls="details-{{ req.id }}"
+                >
+                  <i class="bi bi-chevron-down me-1"></i>Details
+                </button>
+                {% comment %}
+                <a href="{% url 'view_request' req.id %}" class="btn btn-sm btn-outline-secondary ms-2"> <i class="bi bi-eye me-1"></i>View </a>
+                {% endcomment %}
+              </td>
+            </tr>
+            <tr class="border-bottom">
+              <td colspan="5" class="p-0">
+                <div class="collapse" id="details-{{ req.id }}">
+                  <div class="p-4 bg-light">
+                    <div class="d-flex flex-wrap mb-3">
+                      <div class="me-4 mb-2">
+                        <span class="text-muted small">Request ID</span>
+                        <div class="fw-medium">{{ req.rid }}</div>
+                      </div>
+                      <div class="me-4 mb-2">
+                        <span class="text-muted small">Total Items</span>
+                        <div class="fw-medium">{{ req.da_request.count }}</div>
+                      </div>
+                      <div class="me-4 mb-2">
+                        <span class="text-muted small">Status</span>
+                        <div class="fw-medium">{{ req.get_status_display }}</div>
+                      </div>
+                      <div class="mb-2">
+                        <span class="text-muted small">Created</span>
+                        <div class="fw-medium">{{ req.created_at|date:"F d, Y H:i A" }}</div>
+                      </div>
+                    </div>
+
+                    <div class="table-responsive">
+                      <table class="table table-sm table-striped align-middle mb-0 border">
+                        <thead class="table-light">
+                          <tr>
+                            <th class="ps-3">Item</th>
+                            <th class="text-center">Requested Qty</th>
+                            <th class="text-center">Forwarded Qty</th>
+                            <th class="text-center pe-3">Approved Qty</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {% for da_req in req.da_request.all %}
+                          <tr>
+                            <td class="ps-3 py-2">{{ da_req.item }}</td>
+                            <td class="text-center py-2">{{ da_req.requested_quantity }}</td>
+                            <td class="text-center py-2">{{ da_req.forwarded_quantity }}</td>
+                            <td class="text-center pe-3 py-2">{{ da_req.approved_quantity }}</td>
+                          </tr>
+                          {% endfor %}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="p-4 text-center">
+        <div class="py-5">
+          <i class="bi bi-inbox text-secondary" style="font-size: 3rem"></i>
+          {% if tab == 'completed-request' %}
+          <h5 class="mt-3">No Request Have Been Issued</h5>
+          {% else %}
+          <h5 class="mt-3">No Collection Requests</h5>
+          <p class="text-muted mb-4">There are no collection requests available at the moment.</p>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Pagination -->
+  {% if page_obj.has_other_pages %}
+  <nav aria-label="Page navigation" class="mt-4">
+    <ul class="pagination justify-content-center">
+      <!-- First & Previous -->
+      {% if page_obj.has_previous %}
+      <li class="page-item">
+        <a
+          class="page-link"
+          href="?page=1{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.tab %}&tab={{ request.GET.tab }}{% endif %}"
+          aria-label="First"
+        >
+          <span aria-hidden="true">&laquo;&laquo;</span>
+        </a>
+      </li>
+      <li class="page-item">
+        <a
+          class="page-link"
+          href="?page={{ page_obj.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.tab %}&tab={{ request.GET.tab }}{% endif %}"
+          aria-label="Previous"
+        >
+          <span aria-hidden="true">&laquo;</span>
+        </a>
+      </li>
+      {% endif %}
+
+      <!-- Page Numbers -->
+      {% for num in page_obj.paginator.page_range %} {% if num == page_obj.number %}
+      <li class="page-item active">
+        <span class="page-link">{{ num }}</span>
+      </li>
+      {% elif num > page_obj.number|add:-3 and num < page_obj.number|add:3 %}
+      <li class="page-item">
+        <a
+          class="page-link"
+          href="?page={{ num }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.tab %}&tab={{ request.GET.tab }}{% endif %}"
+          >{{ num }}</a
+        >
+      </li>
+      {% endif %} {% endfor %}
+
+      <!-- Next & Last -->
+      {% if page_obj.has_next %}
+      <li class="page-item">
+        <a
+          class="page-link"
+          href="?page={{ page_obj.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.tab %}&tab={{ request.GET.tab }}{% endif %}"
+          aria-label="Next"
+        >
+          <span aria-hidden="true">&raquo;</span>
+        </a>
+      </li>
+      <li class="page-item">
+        <a
+          class="page-link"
+          href="?page={{ page_obj.paginator.num_pages }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.tab %}&tab={{ request.GET.tab }}{% endif %}"
+          aria-label="Last"
+        >
+          <span aria-hidden="true">&raquo;&raquo;</span>
+        </a>
+      </li>
+      {% endif %}
+    </ul>
+  </nav>
+  {% endif %} {% endif %}
 </div>
+
+<!-- Close Work Order Modal -->
+<div class="modal fade" id="closeWorkOrderModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Confirm Action</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="d-flex">
+          <div class="me-3">
+            <i class="bi bi-exclamation-triangle-fill text-warning fs-1"></i>
+          </div>
+          <div>
+            <p class="mb-0">Closing this work order will prevent additional requests from being added.</p>
+            <p class="mb-0">Are you sure you want to proceed?</p>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+        <a href="{% url 'work_order_form' work_order.id %}" class="btn btn-danger">Close Work Order</a>
+      </div>
+    </div>
+  </div>
+</div>
+
 {% endblock %}

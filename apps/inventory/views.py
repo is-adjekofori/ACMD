@@ -1,3 +1,5 @@
+import uuid
+
 from django.db.models import Case, When, Value, CharField
 from itertools import groupby
 from operator import attrgetter
@@ -14,10 +16,10 @@ from config import settings
 from .forms import InventoryItemForm, InventoryStockForm, \
     StockCollectionRequestForm, \
     ProfileImageForm, WorkOrderForm, CollectorForm, DACollectionRequestForm, \
-    DACollectionRequestFormSet, NonStockableTransactionForm
+    DACollectionRequestFormSet, NonStockableTransactionForm, RequestCartForm
 from .models import InventoryItem, Category, InventoryStock, StockCollectionRequest, AuditLog, \
     ShelfLocation, WorkOrder, Collector, DACollectionRequest, NonStockableItemTransaction, ReturnOrder, \
-    ReturnConsumables
+    ReturnConsumables, RequestCart
 from config.settings import LOW_QUANTITY
 from utils.permission import SupervisorMixin, SupervisorPersonnelMixin, PersonnelMixin, StaffMixin, AdminMixin, DAECOMixin, \
     DAMixin, ECOMixin, ECOAdminMixin
@@ -26,7 +28,7 @@ from django.db.models import Q, Count, Sum, Value, CharField, Model
 from django.db import transaction
 from django.db.models.functions import TruncDate
 from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
-from django.forms.models import model_to_dict, inlineformset_factory
+from django.forms.models import model_to_dict, inlineformset_factory, modelformset_factory
 from django.core.files.uploadedfile import InMemoryUploadedFile  # For handling file uploads
 from django.utils.dateformat import DateFormat
 from django.core.serializers.json import DjangoJSONEncoder
@@ -78,9 +80,9 @@ class AdminDashBoard(StaffMixin, View):
         if request.user.role == RoleChoices.INVENTORY_MANAGER:
             pending_requests_count = StockCollectionRequest.objects.filter(status=StateChoices.ISSUED, collected=False).count()
         elif request.user.role == RoleChoices.COMMANDER:
-            pending_requests_count = StockCollectionRequest.objects.filter(status=StateChoices.FORWARDED).count()
+            pending_requests_count = RequestCart.objects.filter(status=StateChoices.FORWARDED).count()
         elif request.user.role == RoleChoices.CO:
-            pending_requests_count = StockCollectionRequest.objects.filter(status=StateChoices.APPROVED).count()
+            pending_requests_count = RequestCart.objects.filter(status=StateChoices.APPROVED).count()
             request_for_return_count = ReturnOrder.objects.filter(
                 status=StateChoices.PENDING
             ).count()
@@ -248,7 +250,7 @@ class Index(LoginRequiredMixin, View):
 
         # Pending Requests
         if request.user.role == RoleChoices.ECO:
-            pending_requests_count = StockCollectionRequest.objects.filter(status=StateChoices.PENDING, eco=user).count()
+            pending_requests_count = StockCollectionRequest.objects.filter(status=StateChoices.PENDING).count()
         elif request.user.role in (RoleChoices.AF, RoleChoices.AV, RoleChoices.EG):
             pending_requests_count = StockCollectionRequest.objects.filter(user=request.user).filter(Q(status=StateChoices.PENDING)
                                                                        | Q(status=StateChoices.APPROVED)
@@ -1019,33 +1021,42 @@ class PendingRequestListView(ECOAdminMixin, ListView):
     def get_queryset(self):
         tab = self.request.GET.get('tab', self._role_tab_map[self.request.user.role])
         if tab == 'commander':
-            return StockCollectionRequest.objects.filter(
-                status=StateChoices.FORWARDED, commander=None, supervisor=None
-            ).annotate(date=TruncDate('forwarded_at')).order_by('-date', '-forwarded_at')
+            return RequestCart.objects.filter(
+                status=StateChoices.FORWARDED
+            ).annotate(date=TruncDate('modified_at')).order_by('-date', '-modified_at')
         elif tab == 'supervisor':
-            return StockCollectionRequest.objects.filter(
-                status=StateChoices.APPROVED, supervisor=None
-            ).annotate(date=TruncDate('approval_date')).order_by('-date', '-approval_date')
+            return RequestCart.objects.filter(
+                status=StateChoices.APPROVED
+            ).annotate(date=TruncDate('modified_at')).order_by('-date', '-modified_at')
         elif tab == 'eco':
+            if  self.request.user.role == RoleChoices.ECO:
+                if self.request.GET.get('grouped') == 'true':
+                    return RequestCart.objects.filter(
+                        status=StateChoices.PENDING
+                    ).annotate(date=TruncDate('modified_at')).order_by('-date', '-modified_at')
+                return StockCollectionRequest.objects.filter(
+                    status=StateChoices.PENDING, cart__isnull=True
+                ).annotate(date=TruncDate('created_at')).order_by('-date', '-created_at')
+            
             return StockCollectionRequest.objects.filter(
-                status=StateChoices.PENDING, eco=None
+                status=StateChoices.PENDING
             ).annotate(date=TruncDate('created_at')).order_by('-date', '-created_at')
         elif tab == 'fulfilled':
-            return StockCollectionRequest.objects.filter(
-                status__in=(StateChoices.ISSUED, StateChoices.COLLECTED)
-            ).annotate(date=TruncDate('issue_date')).order_by('-date', '-issue_date')
+            return RequestCart.objects.filter(
+                status__in=(StateChoices.ISSUED, )
+            ).annotate(date=TruncDate('modified_at')).order_by('-date', '-modified_at')
         
         
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['tab'] = self.request.GET.get('tab', self._role_tab_map[self.request.user.role])
+        context['grouped'] = self.request.GET.get('grouped', 'false')
         
         # Group the queryset by date
         grouped_requests = {}
         for date, items in groupby(context['pending_requests'], key=attrgetter('date')):
             grouped_requests[date] = list(items)
             
-        print([date.date for date in context['pending_requests']])
         context['pending_requests'] = grouped_requests
         return context
 
@@ -1453,11 +1464,9 @@ class DACollectionRequestCreateView(DAMixin, CreateView):
         context = super().get_context_data(**kwargs)
         
         if self.request.POST:
-            context['formset'] = DACollectionRequestFormSet(self.request.POST, form_kwargs={'user_type': self.request.user.role})
+            context['formset'] = DACollectionRequestFormSet(self.request.POST)
         else:
-            context['formset'] = DACollectionRequestFormSet(
-                form_kwargs={'user_type': self.request.user.role}
-            )
+            context['formset'] = DACollectionRequestFormSet()
         
         # Add available inventory items for selection
         context['inventory_items'] = InventoryItem.objects.all()
@@ -1511,370 +1520,475 @@ class DACollectionRequestCreateView(DAMixin, CreateView):
 
 
 class DARequestListView(DAMixin, ListView):
-    model = DACollectionRequest
+    model = WorkOrder  # Specify the model to use
+    context_object_name = 'work_orders'
+    ordering = ['-created_at']  # Optional: Order the work orders (e.g., by creation date)
     template_name = "inventory/request/da_request_list.html"
-    context_object_name = "stock_request"
-    paginate_by = 10  # Paginate results (optional)
+    paginate_by = 1
     grouped_rec = None
-
+    
     def get_queryset(self):
-        """Allow search filtering."""
-        queryset = StockCollectionRequest.objects.prefetch_related('da_request').all().order_by('-created_at')
-        search_query = self.request.GET.get("q", "")
-        if search_query:
-            _filter = Q(reason__icontains=search_query) | Q(rid=search_query)
-            queryset = queryset.filter(_filter)
-        
-        queryset = queryset.filter(user=self.request.user)
-        return queryset
+        tab = self.request.GET.get('tab', 'active-work-orders')
+        print(tab)
+        if tab == 'active-work-orders':
+            return self.model.objects.prefetch_related('collection_request').filter(is_active=True)
+        elif tab == 'closed-work-orders':
+            return self.model.objects.prefetch_related('collection_request').filter(is_active=False)
+        else:
+            return self.model.objects.prefetch_related('collection_request').all()
+    
     
     def get_context_data(self, **kwargs):
-        context = super().get_context_data( **kwargs)
-        context['progress_map'] = {
-            StateChoices.PENDING: 20,
-            StateChoices.FORWARDED: 40,
-            StateChoices.APPROVED: 60,
-            StateChoices.ISSUED: 80,
-            StateChoices.COLLECTED: 100
-        }
+        context = super().get_context_data(**kwargs)
+        context['tab'] = self.request.GET.get('tab', 'active-work-orders')
+        context['work_orders'] = [
+            {**req.get_info(), 'id': req.pk, 'is_active': req.is_active}
+            for req in self.get_queryset()
+        ]
         return context
 
-    
-class DAApproveRequestView(ECOMixin, View):
-    form_class = StockCollectionRequestForm
-    template_name = 'inventory/request/approve_da_request.html'
-    pagination_data = None
-    
-    def get_queryset_list(self):
-        if self.request.GET.get('tab') == 'declined':
-            queryset = DACollectionRequest.objects.select_related('item').filter(
-                approved_request__isnull=True,
-                status=StateChoices.REJECTED
-            )
-        else:
-            queryset = DACollectionRequest.objects.select_related('item').filter(
-                approved_request__isnull=True,
-                status=StateChoices.PENDING
-            )
-        queryset.order_by('created_at')
-        search_query = self.request.GET.get("q", "")
-        
-        if search_query:
-            _filter = (
-                    Q(reason__icontains=search_query) |
-                    Q(requested_by__first_name__icontains=search_query) |
-                    Q(requested_by__last_name__icontains=search_query) |
-                    Q(requested_by__rank__icontains=search_query)
-            )
-            queryset = queryset.filter(_filter)
-        
-        # Implement pagination
-        page_size = 10
-        page = int(self.request.GET.get('page', 1))
-        
-        # Get the distinct rid values with counts - this is efficient
-        rid_counts = queryset.values('rid').annotate(count=Count('id')).order_by('rid')
-        
-        # Apply pagination to the groups
-        paginator = Paginator(rid_counts, page_size)
-        current_page = paginator.get_page(page)
-        
-        # For the current page only, fetch the related records
-        current_rids = [item['rid'] for item in current_page]
-        filtered_queryset = queryset.filter(rid__in=current_rids)
-        
-        # Create a dictionary to store records by rid
-        records_by_rid = {}
-        for record in filtered_queryset:
-            if record.rid not in records_by_rid:
-                records_by_rid[record.rid] = {
-                    'rid': record.rid,
-                    'lst': [],
-                    'form': self.form_class(
-                        initial={'requested_quantity': record.quantity}
-                    )
-                }
-            form = StockCollectionRequestForm(
-                        initial={'requested_quantity': record.quantity}
-                    )
-            
-            form.fields['requested_quantity'].widget.attrs.update({
-                'class': 'form-control form-control-sm h-100 border border-0 w-50 bg-light',
-                'min': '1',
-                'id': f'quantity_{record.id}'
-            })
-            
-            form.fields['work_order'].widget.attrs.update({
-                'class': 'form-control select2-dropdown d-block',
-                'id': f'work_order_{record.id}',
-                'data-placeholder': 'Select work order',
-                'data-allow-clear': 'true'
-            })
-            records_by_rid[record.rid]['lst'].append({'record': record, 'form': form})
-        
-        # Add pagination info to context if needed
-        self.pagination_data = current_page
-        return list(records_by_rid.values())
-    
-    def get_context_data(self):
-        return  {
-            'page_obj': self.pagination_data,
-            'da_requests': self.get_queryset_list(),
-            'form': self.form_class(),
-            'tab': self.request.GET.get('tab', 'pending')
-        }
-    
-    def get(self, request, *args, **kwargs):
-        
-        return render(request, self.template_name, self.get_context_data())
-    
-    def post(self, request, *args, **kwargs):
-        pk = kwargs.get('pk')
-        if pk:
-            form = StockCollectionRequestForm(request.POST)
-            if form.is_valid():
-                stock_req = form.save(commit=False)
-                
-                try:
-                    with transaction.atomic():
-                        da_request = DACollectionRequest.objects.get(pk=pk)
 
-                        # Get available stocks
-                        stocks = InventoryStock.objects.filter(
-                            item=da_request.item,
-                            reserved=False,
-                            status=InventoryStock.GOOD
-                        ).filter(
-                            Q(expiry_date__gte=timezone.now().date()) | Q(expiry_date__isnull=True)
-                        ).order_by(
-                            'expiry_date',
-                            'warranty'
-                        )[:form.cleaned_data['requested_quantity']]
-                        
-                        # Check if we have enough stocks
-                        if stocks.count() < form.cleaned_data['requested_quantity']:
-                            messages.error(request, "Not enough available stock items")
-                            return render(request, self.template_name, self.get_context_data())
-                        
-                        stock_req.da_request = da_request
-                        stock_req.eco = request.user
-                        stock_req.item = da_request.item
-                        da_request.approve()
-                        
-                        # Save the request first
-                        stock_req.save()
-                        stock_req.notify_create(request)
-                        
-                        # Then add the stocks
-                        stock_req.stocks.add(*stocks)
-                        
-                        # Update the reserved status
-                        stock_ids = list(stocks.values_list('id', flat=True))
-                        amt_mod = InventoryStock.objects.filter(id__in=stock_ids).update(reserved=True)
-                        da_request.item.update_quantity(-amt_mod)
-                    
-                    messages.success(request, "Stock collection request created successfully")
-                except DACollectionRequest.DoesNotExist:
-                    messages.error(request, "DA Collection Request not found")
-            else:
-                # Handle invalid form
-                return render(request, self.template_name, self.get_context_data())
-        else:
-            # Handle case where pk is not provided
-            messages.error(request, "No DA Collection Request specified")
-        
-        return render(request, self.template_name, self.get_context_data())
-        
-    #     AuditLog.objects.create(
-    #         user=request.user,
-    #         action='CREATE',
-    #         item=f"Collection request #{collection_request.id}",
-    #         details=f"Collection request for items {[(item.item.name, item.requested_quantity) for item in collection_request.requested_items.all()]} created by {request.user}"
-    #     )
-    #
-    #     messages.success(request, "Your collection request has been submitted.")
-    #     subject = "Collection Request Made"
-    #
-    #     # Generate message content using __str__ method of RequestedItem
-    #     requested_items_str = "\n".join(str(item) for item in latest_requested_items)
-    #
-    #     message = (
-    #         f"A request was made by {request.user} to collect the following items:\n\n"
-    #         f"{requested_items_str}\n\n"
-    #         "Please review the request."
-    #     )
-    #
-    #     # Send email
-    #     send_mail(
-    #         subject,
-    #         message,
-    #         settings.DEFAULT_FROM_EMAIL,
-    #         [user.email for user in CustomUser.objects.filter(
-    #             Q(role__iexact=RoleChoices.INVENTORY_MANAGER) | Q(role__iexact=RoleChoices.COMMANDER))] + [
-    #             request.user]  # Use 'iexact' instead of 'iequal'
-    #     )
-    #     return redirect('pending_requests')
-    # else:
-    #     messages.error(request, f"{form.errors} \n {formset.errors}")
-    #     return render(request, self.template_name,
-    #                   {'form': form, 'formset': formset, 'item_quantities': item_quantities, 'names': names})
-
-    
-class ActiveRequestEditView(ECOAdminMixin, View):
-    
-    """
-    This view is used for request approval by the ECO and Admin
-    """
-    form_class = StockCollectionRequestForm
-    formset = inlineformset_factory(
-        StockCollectionRequest,
-        DACollectionRequest,
-        form=DACollectionRequestForm,
-        extra=0,
-        can_delete=True
-    )
-
-    model = StockCollectionRequest
-    success_url = reverse_lazy('pending_requests')
-    
-    def get(self, request, **kwargs):
-        try:
-            obj = self.model.objects.prefetch_related('da_request').get(pk=kwargs.get('pk'))
-            context = {}  # Ensure context has a default value
-            if self.request.user.role ==  RoleChoices.COMMANDER:
-                context.update({
-                    'form': self.form_class(instance=obj),
-                    'formset': self.formset(instance=obj),
-                })
-            elif self.request.user.role ==  RoleChoices.ECO:
-                # This if block avoids making unnecessary db calls
-                context.update({
-                    'form': self.form_class(instance=obj, work_order_choices=WorkOrder.get_active_order()),
-                    'formset': self.formset(instance=obj),
-                })
-            else:
-                context = {'collection_request': obj, 'da_requests': obj.da_request.all()}
-            
-            return render(request, self.get_template_names(), context)
-        
-        except self.model.DoesNotExist:
-            messages.error(request, "The requested object does not exist.")
-            return redirect(reverse_lazy('pending_requests'))  # Change this to the appropriate fallback route
-    
-    
-    def post(self, request, **kwargs):
-        
-        try:
-            if request.user.signature is None:
-                messages.error(request, f"{request.user.get_role_display()} must upload signature before making an approval.")
-            else:
-                obj = self.model.objects.get(pk=kwargs.get('pk'))
-                form = self.form_class(request.POST, instance=obj)
-                formset = self.formset(request.POST, instance=obj)
-                
-                
-                
-                if request.user.role == RoleChoices.CO and request.POST.get('issue_request') == 'true':
-                    obj.issue_request(request.user)
-                    messages.success(request, "Request has been issued.")
-                    return redirect(reverse_lazy('pending_requests'))
-                
-                else:
-                    if form.is_valid() and formset.is_valid():
-                        da_req_lst = formset.save()
-                        obj = form.save()
-                        if request.user.role == RoleChoices.COMMANDER:
-                            obj.approve_request(request.user, da_req_lst)  # Saves the instance
-                        else:
-                            obj.forward_request(request.user, da_req_lst)  # Saves the instance
-                        messages.success(request, "Request successfully processed.")
-                        return redirect(reverse_lazy('pending_requests'))  # Redirect to a success page
-                    
-                    else:
-                        error_messages = []
-                        if form.errors:
-                            error_messages.append(f"Form errors: {form.errors.as_text()}")
-                        if formset.errors:
-                            error_messages.append(f"Formset errors: {formset.errors}")
-                        
-                        messages.error(request, "There were errors in the form submission: " + " ".join(error_messages))
-                        
-        except self.model.DoesNotExist:
-            messages.error(request, "The requested object does not exist.")
-            return redirect(reverse_lazy('pending_requests'))  # Redirect to the fallback page
-        
-        # If validation fails or for initial form rendering
-        return render(request, self.get_template_names(), {
-            'form': form,
-            'formset': formset,
-            'request': obj,
-            
-        })
-    
-    def get_template_names(self):
-        if self.request.user.role == RoleChoices.COMMANDER:
-            return 'inventory/approve_request/commander.html'
-        elif self.request.user.role == RoleChoices.ECO:
-            return 'inventory/approve_request/eco.html'
-        elif self.request.user.role == RoleChoices.CO:
-            return 'inventory/approve_request/supervisor.html'
-        else:
-            # assumed to be inventory manager
-            return 'inventory/approve_request/personnel.html'
-            
-
-    # def test_func(self):
-    #     return self.request.user.role == RoleChoices.INVENTORY_MANAGER or super().test_func()
+# class DAApproveRequestView(ECOMixin, ListView):
+#     form_class = StockCollectionRequestForm
+#     template_name = 'inventory/request/approve_da_request.html'
+#     pagination = 10
+#
+#     def get_queryset_list(self):
+#         if self.request.GET.get('tab') == 'declined':
+#             queryset = DACollectionRequest.objects.select_related('item').filter(
+#                 approved_request__isnull=True,
+#                 status=StateChoices.REJECTED
+#             )
+#         else:
+#             queryset = DACollectionRequest.objects.select_related('item').filter(
+#                 approved_request__isnull=True,
+#                 status=StateChoices.PENDING
+#             )
+#         queryset.order_by('created_at')
+#         search_query = self.request.GET.get("q", "")
+#
+#         if search_query:
+#             _filter = (
+#                     Q(reason__icontains=search_query) |
+#                     Q(requested_by__first_name__icontains=search_query) |
+#                     Q(requested_by__last_name__icontains=search_query) |
+#                     Q(requested_by__rank__icontains=search_query)
+#             )
+#             queryset = queryset.filter(_filter)
+#
+#         # Get the distinct rid values with counts - this is efficient
+#         rid_counts = queryset.values('rid').annotate(count=Count('id')).order_by('rid')
+#
+#         # Create a dictionary to store records by rid
+#         records_by_rid = {}
+#         for record in filtered_queryset:
+#             if record.rid not in records_by_rid:
+#                 records_by_rid[record.rid] = {
+#                     'rid': record.rid,
+#                     'lst': [],
+#                     'form': self.form_class(
+#                         initial={'requested_quantity': record.quantity}
+#                     )
+#                 }
+#             form = StockCollectionRequestForm(
+#                         initial={'requested_quantity': record.quantity}
+#                     )
+#
+#             form.fields['requested_quantity'].widget.attrs.update({
+#                 'class': 'form-control form-control-sm h-100 border border-0 w-50 bg-light',
+#                 'min': '1',
+#                 'id': f'quantity_{record.id}'
+#             })
+#
+#             form.fields['work_order'].widget.attrs.update({
+#                 'class': 'form-control select2-dropdown d-block',
+#                 'id': f'work_order_{record.id}',
+#                 'data-placeholder': 'Select work order',
+#                 'data-allow-clear': 'true'
+#             })
+#             records_by_rid[record.rid]['lst'].append({'record': record, 'form': form})
+#
+#         # Add pagination info to context if needed
+#         self.pagination_data = current_page
+#         return list(records_by_rid.values())
+#
+#     def get_context_data(self):
+#         return  {
+#             'page_obj': self.pagination_data,
+#             'da_requests': self.get_queryset_list(),
+#             'form': self.form_class(),
+#             'tab': self.request.GET.get('tab', 'pending')
+#         }
+#
+#     def get(self, request, *args, **kwargs):
+#
+#         return render(request, self.template_name, self.get_context_data())
+#
+#     def post(self, request, *args, **kwargs):
+#         pk = kwargs.get('pk')
+#         if pk:
+#             form = StockCollectionRequestForm(request.POST)
+#             if form.is_valid():
+#                 stock_req = form.save(commit=False)
+#
+#                 try:
+#                     with transaction.atomic():
+#                         da_request = DACollectionRequest.objects.get(pk=pk)
+#
+#                         # Get available stocks
+#                         stocks = InventoryStock.objects.filter(
+#                             item=da_request.item,
+#                             reserved=False,
+#                             status=InventoryStock.GOOD
+#                         ).filter(
+#                             Q(expiry_date__gte=timezone.now().date()) | Q(expiry_date__isnull=True)
+#                         ).order_by(
+#                             'expiry_date',
+#                             'warranty'
+#                         )[:form.cleaned_data['requested_quantity']]
+#
+#                         # Check if we have enough stocks
+#                         if stocks.count() < form.cleaned_data['requested_quantity']:
+#                             messages.error(request, "Not enough available stock items")
+#                             return render(request, self.template_name, self.get_context_data())
+#
+#                         stock_req.da_request = da_request
+#                         stock_req.eco = request.user
+#                         stock_req.item = da_request.item
+#                         da_request.approve()
+#
+#                         # Save the request first
+#                         stock_req.save()
+#                         stock_req.notify_create(request)
+#
+#                         # Then add the stocks
+#                         stock_req.stocks.add(*stocks)
+#
+#                         # Update the reserved status
+#                         stock_ids = list(stocks.values_list('id', flat=True))
+#                         amt_mod = InventoryStock.objects.filter(id__in=stock_ids).update(reserved=True)
+#                         da_request.item.update_quantity(-amt_mod)
+#
+#                     messages.success(request, "Stock collection request created successfully")
+#                 except DACollectionRequest.DoesNotExist:
+#                     messages.error(request, "DA Collection Request not found")
+#             else:
+#                 # Handle invalid form
+#                 return render(request, self.template_name, self.get_context_data())
+#         else:
+#             # Handle case where pk is not provided
+#             messages.error(request, "No DA Collection Request specified")
+#
+#         return render(request, self.template_name, self.get_context_data())
+#
+#     #     AuditLog.objects.create(
+#     #         user=request.user,
+#     #         action='CREATE',
+#     #         item=f"Collection request #{collection_request.id}",
+#     #         details=f"Collection request for items {[(item.item.name, item.requested_quantity) for item in collection_request.requested_items.all()]} created by {request.user}"
+#     #     )
+#     #
+#     #     messages.success(request, "Your collection request has been submitted.")
+#     #     subject = "Collection Request Made"
+#     #
+#     #     # Generate message content using __str__ method of RequestedItem
+#     #     requested_items_str = "\n".join(str(item) for item in latest_requested_items)
+#     #
+#     #     message = (
+#     #         f"A request was made by {request.user} to collect the following items:\n\n"
+#     #         f"{requested_items_str}\n\n"
+#     #         "Please review the request."
+#     #     )
+#     #
+#     #     # Send email
+#     #     send_mail(
+#     #         subject,
+#     #         message,
+#     #         settings.DEFAULT_FROM_EMAIL,
+#     #         [user.email for user in CustomUser.objects.filter(
+#     #             Q(role__iexact=RoleChoices.INVENTORY_MANAGER) | Q(role__iexact=RoleChoices.COMMANDER))] + [
+#     #             request.user]  # Use 'iexact' instead of 'iequal'
+#     #     )
+#     #     return redirect('pending_requests')
+#     # else:
+#     #     messages.error(request, f"{form.errors} \n {formset.errors}")
+#     #     return render(request, self.template_name,
+#     #                   {'form': form, 'formset': formset, 'item_quantities': item_quantities, 'names': names})
 
 
 class BatchRequestEditView(ECOAdminMixin, View):
+    """
+    This view allows editing multiple StockCollectionRequests with their related DACollectionRequests
+    """
+    form_class = StockCollectionRequestForm
+    model = StockCollectionRequest
+    success_url = reverse_lazy('pending_requests')
+    
+    def get_da_formset_class(self):
+        return inlineformset_factory(
+            StockCollectionRequest,
+            DACollectionRequest,
+            form=DACollectionRequestForm,
+            extra=0,
+            can_delete=True
+        )
+    
+    def get_parent_formset_class(self):
+        return modelformset_factory(
+            StockCollectionRequest,
+            form=self.form_class,
+            extra=0,
+            can_delete=False
+        )
+    
+    def get(self, request, **kwargs):
+        
+        cart = get_object_or_404(
+            RequestCart.objects.prefetch_related(
+                'collection_request', 'collection_request__da_request', 'collection_request__da_request__item'
+            ), pk=kwargs.get('pk')
+        )
+        queryset = cart.collection_request.all()
+        if not queryset.exists():
+            messages.error(request, "No matching requests found.")
+            return redirect(reverse_lazy('pending_requests'))
+        
+        # Only proceed with batch editing for appropriate roles
+        if request.user.role not in [RoleChoices.COMMANDER, RoleChoices.ECO]:
+            messages.error(request, "You don't have permission to batch edit requests.")
+            return redirect(reverse_lazy('pending_requests'))
+        
+        # Create the parent formset for multiple StockCollectionRequests
+        ParentFormSet = self.get_parent_formset_class()
+        parent_formset = ParentFormSet(queryset=queryset, prefix='parents')
+        
+        
+        # Create a dictionary of DA formsets for each parent
+        da_formsets = {}
+        DAFormSet = self.get_da_formset_class()
+        
+        
+        cart_form = RequestCartForm(instance=cart)
+        for i, form in enumerate(parent_formset):
+            parent_instance = form.instance
+            da_formsets[i] = DAFormSet(instance=parent_instance, prefix=f'da_{i}')
+        
+        context = {
+            'parent_formset': parent_formset,
+            'da_formsets': da_formsets,
+            'cart_form': cart_form
+        }
+        
+        return render(request, self.get_template_name(), context)
     
     def post(self, request, **kwargs):
-        print(request.POST)
-
-
-class RejectRequestView(ECOMixin, View):
+        if request.user.signature is None:
+            messages.error(request,
+                           f"{request.user.get_role_display()} must upload signature before making an approval.")
+            return redirect(self.success_url)
+        
+        cart = get_object_or_404(
+            RequestCart, pk=kwargs.get('pk')
+        )
+        
+        # Create the parent formset with POST data
+        ParentFormSet = self.get_parent_formset_class()
+        parent_formset = ParentFormSet(request.POST, prefix='parents')
+        
+        # Create DA formsets dictionary
+        da_formsets = {}
+        DAFormSet = self.get_da_formset_class()
+        all_valid = True
+        
+        
+        cart_form = RequestCartForm(request.POST, instance=cart)
+        
+        if not cart_form.is_valid():
+            all_valid = False
+            messages.error(request, f"Form errors: {cart_form.errors}")
+        
+        # Validate parent formset
+        if not parent_formset.is_valid():
+            all_valid = False
+            messages.error(request, f"Form errors: {parent_formset.errors}")
+        
+        # Create and validate DA formsets for each parent
+        for i, form in enumerate(parent_formset.forms):
+            parent_instance = form.instance
+            da_formset = DAFormSet(request.POST, instance=parent_instance, prefix=f'da_{i}')
+            da_formsets[i] = da_formset
+            
+            if not da_formset.is_valid():
+                all_valid = False
+                messages.error(request, f"Errors in request #{parent_instance.pk}: {da_formset.errors}")
+        
+        # If all forms are valid, process them
+        if all_valid:
+            # Process all forms and their formsets
+            processed_count = 0
+            
+            for i, form in enumerate(parent_formset.forms):
+                parent = form.save(commit=False)
+                da_requests = da_formsets[i].save(commit=False)
+                # Process based on user role
+                if request.user.role == RoleChoices.COMMANDER:
+                    parent.approve_request(request.user, da_requests)
+                else:  # ECO
+                    parent.forward_request(request.user, da_requests)
+                
+                processed_count += 1
+            cart = cart_form.save(commit=False)
+            if request.user.role == RoleChoices.COMMANDER:
+                cart.status = StateChoices.APPROVED
+            else:  # ECO
+                cart.status = StateChoices.FORWARDED
+            cart.save(update_fields=['status', 'modified_at', 'reason'])
+            
+            messages.success(request, f"Successfully processed {processed_count} requests.")
+            return redirect(self.success_url)
+        
+        # If validation fails, re-render the form
+        context = {
+            'parent_formset': parent_formset,
+            'da_formsets': da_formsets,
+        }
+        
+        return render(request, self.get_template_name(), context)
     
-    def post(self, request):
-        ids = request.POST.getlist('request_id')
-        if ids:
-            req = StockCollectionRequest.objects.filter(id__in=ids)
-            req.update(status=StateChoices.REJECTED, eco=request.user)
-            email_list = req.values_list('user__email', flat=True)
-            # send_mail(
-            #     subject=f"NOTIFICATION: Request {req.first().rid} - REJECTED",
-            #     message=(
-            #         f"OFFICIAL COMMUNICATION\n\n"
-            #         f"RE: Stock Collection Request {req.first().rid} - REJECTED\n\n"
-            #         f"1. Your request for item '{}' has been REJECTED.\n"
-            #         f"2. Request processed by: {self.eco}\n"
-            #         f"3. Date/Time: {datetime.now().strftime('%d %b %Y %H%M hrs')}\n"
-            #         f"4. Status: CLOSED\n\n"
-            #         f"5. For further information, contact your unit supply officer.\n\n"
-            #         f"//SIGNED//\n"
-            #         f"{settings.ORGANIZATION_NAME}\n"
-            #         f"Supply Management Division"
-            #     ),
-            #     from_email=settings.DEFAULT_FROM_EMAIL,
-            #     recipient_list=email_list
-            # )
-            messages.success(request, f"Request {[item.rid for item in req]} successfully rejected")
-        else:
-            messages.error(request, f"No id(s) provided")
+    def get_template_name(self):
+        if self.request.user.role == RoleChoices.COMMANDER:
+            return 'inventory/approve_request/batch_commander.html'
+        elif self.request.user.role == RoleChoices.ECO:
+            return 'inventory/approve_request/eco.html'
+
+
+class BatchIssueRequestView(SupervisorMixin, View):
+    
+    def get(self, request, **kwargs):
+        cart = get_object_or_404(
+            RequestCart.objects.prefetch_related(
+                'collection_request', 'collection_request__da_request', 'collection_request__da_request__item'
+            ), pk=kwargs.get('pk')
+        )
+        return render(request, 'inventory/approve_request/batch_supervisor.html', context={'cart': cart})
+    
+    def post(self, request, **kwargs):
+        cart = get_object_or_404(
+            RequestCart.objects.prefetch_related(
+                'collection_request', 'collection_request__da_request', 'collection_request__da_request__item'
+            ), pk=kwargs.get('pk')
+        )
+        
+        collection_requests = cart.collection_request.all()
+        with transaction.atomic():
+            count = collection_requests.update(status=StateChoices.ISSUED, supervisor=request.user, issue_date=timezone.now())
+            
+            for collection_request in collection_requests:
+                collection_request.da_request.all().update(status=StateChoices.ISSUED)
+            cart.status = StateChoices.ISSUED
+            cart.save(update_fields=['status'])
+            messages.success(request, f'Successfully issued {count} request from cart #{cart.pk}')
+        return redirect(reverse('pending_requests'))
+
+
+class BatchActionView(ECOAdminMixin, View):
+    def post(self, request, **kwargs):
+        if request.POST.get('action_type') == 'forward' :
+            ids = request.POST.getlist('selected_requests')
+            cart = RequestCart.objects.create()
+            StockCollectionRequest.objects.filter(id__in=ids).update(cart=cart)
+            return redirect(reverse_lazy('approve_request', kwargs={'pk':cart.pk}))
+        
+
+class BatchRejectRequestView(ECOAdminMixin, View):
+    
+    def post(self, request, **kwargs):
+        cart = get_object_or_404(RequestCart.objects.prefetch_related('collection_request'), pk=kwargs.get('pk'))
+        req = cart.collection_request.all()
+        if request.user.role == RoleChoices.ECO:
+            req.update(status=StateChoices.REJECTED, eco=request.user, cart=None)
+        elif request.user.role == RoleChoices.CO:
+            req.update(status=StateChoices.REJECTED, supervisor=request.user, cart=None)
+        elif request.user.role == RoleChoices.COMMANDER:
+            req.update(status=StateChoices.REJECTED, commander=request.user, cart=None)
+        elif request.user.role == RoleChoices.INVENTORY_MANAGER:
+            req.update(status=StateChoices.REJECTED, personnel=request.user, cart=None)
+
+        cart.delete()
+        email_list = req.values_list('user__email', flat=True)
+        # send_mail(
+        #     subject=f"NOTIFICATION: Request {req.first().rid} - REJECTED",
+        #     message=(
+        #         f"OFFICIAL COMMUNICATION\n\n"
+        #         f"RE: Stock Collection Request {req.first().rid} - REJECTED\n\n"
+        #         f"1. Your request for item '{}' has been REJECTED.\n"
+        #         f"2. Request processed by: {self.eco}\n"
+        #         f"3. Date/Time: {datetime.now().strftime('%d %b %Y %H%M hrs')}\n"
+        #         f"4. Status: CLOSED\n\n"
+        #         f"5. For further information, contact your unit supply officer.\n\n"
+        #         f"//SIGNED//\n"
+        #         f"{settings.ORGANIZATION_NAME}\n"
+        #         f"Supply Management Division"
+        #     ),
+        #     from_email=settings.DEFAULT_FROM_EMAIL,
+        #     recipient_list=email_list
+        # )
+        messages.success(request, f"Request {[item.rid for item in req]} successfully rejected")
+        
         return redirect(reverse_lazy('pending_requests'))
+    
+    
+class RejectRequestView(ECOAdminMixin, View):
+    
+    def post(self, request, **kwargs):
+        req = get_object_or_404(StockCollectionRequest.objects.select_related('cart'), pk=kwargs.get('pk'))
+        cart = req.cart
+        req.approve_reject(request.user)
+        # send_mail(
+        #     subject=f"NOTIFICATION: Request {req.first().rid} - REJECTED",
+        #     message=(
+        #         f"OFFICIAL COMMUNICATION\n\n"
+        #         f"RE: Stock Collection Request {req.first().rid} - REJECTED\n\n"
+        #         f"1. Your request for item '{}' has been REJECTED.\n"
+        #         f"2. Request processed by: {self.eco}\n"
+        #         f"3. Date/Time: {datetime.now().strftime('%d %b %Y %H%M hrs')}\n"
+        #         f"4. Status: CLOSED\n\n"
+        #         f"5. For further information, contact your unit supply officer.\n\n"
+        #         f"//SIGNED//\n"
+        #         f"{settings.ORGANIZATION_NAME}\n"
+        #         f"Supply Management Division"
+        #     ),
+        #     from_email=settings.DEFAULT_FROM_EMAIL,
+        #     recipient_list=[req.eco]
+        # )
+        if cart.collection_request.count() == 0:
+            cart.delete()
+            messages.info(request, f"Automatically deleted empty cart #{cart.pk}")
+            return redirect(reverse('pending_requests'))
+        messages.success(request, f"Request {[req.rid]} successfully rejected")
+        
+        return redirect(request.META.get('HTTP_REFERER', '/'))
         
 
 
-class RequestDetailView(StaffMixin, DetailView):
+class BatchInternalVoucherView(StaffMixin, DetailView):
+    model = RequestCart
+    template_name ='inventory/request/batch_detail.html'
+    context_object_name = 'cart'
+    
+  
+    def get_queryset(self):
+        return self.model.objects.prefetch_related('collection_request', 'collection_request__da_request', 'collection_request__da_request__item').all()
+
+
+class RequisitionFormView(StaffMixin, DetailView):
     model = StockCollectionRequest
     template_name ='inventory/request/requisition_form.html'
     context_object_name = 'collection_request'
     
-    def test_func(self):
-        return self.get_object().user == self.request.user or super().test_func()
-    
+  
     def get_queryset(self):
-        return self.model.objects.prefetch_related('da_request').all()
+        return self.model.objects.prefetch_related('da_request', 'da_request__item').all()
     
         
 class DADeclineRequestView(ECOMixin, View):
@@ -1962,12 +2076,19 @@ class WorkOrderListView(ECOMixin, ListView):
     paginate_by = 10
     
     def get_queryset(self):
-        return self.model.objects.prefetch_related('collection_request').filter(is_active=True)
+        tab = self.request.GET.get('tab', 'active-work-orders')
+        if tab == 'active-work-orders':
+            return self.model.objects.prefetch_related('collection_request').filter(is_active=True)
+        elif tab == 'closed-work-orders':
+            return self.model.objects.prefetch_related('collection_request').filter(is_active=False)
+        else:
+            return self.model.objects.prefetch_related('collection_request').all()
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        context['tab'] = self.request.GET.get('tab', 'active-work-orders')
         context['work_orders'] = [
-            {**req.get_info(), 'id':req.pk}
+            {**req.get_info(), 'id':req.pk, 'is_active': req.is_active}
             for req in self.get_queryset()
         ]
         return context
@@ -1987,38 +2108,45 @@ class WorkOrderRequisitionView(ECOMixin, DetailView):
         return context
     
 
-class WorkOrderDetailView(LoginRequiredMixin, DetailView):
+class WorkOrderRequestView(LoginRequiredMixin, ListView):
     model = WorkOrder
     template_name = 'inventory/work_order/detail.html'
-    context_object_name = 'work_order'
+    context_object_name = 'stock_request'
+    work_order = None
+    paginate_by = 10
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        
         tab = self.request.GET.get('tab', 'all-requests')  # Get the tab from the query string, default to 'available'
         context['tab'] = tab
         
-        # Base queryset filtered by tab
-        if tab == 'all-requests':
-            base_queryset = self.object.collection_request.all().order_by('created_at')
-        elif tab == 'new-requests':
-            base_queryset = self.object.collection_request.filter(status=StateChoices.PENDING).order_by('-created_at')
-        elif tab == 'completed_request':
-            base_queryset = self.object.collection_request.filter(status__in=(StateChoices.APPROVED, StateChoices.COLLECTED, StateChoices.ISSUED)).order_by('created_at')
-        # elif tab == 'approved-requests':
-        #     base_queryset = self.object.stocks.filter(collected=True).order_by('created_at')
-        else:
-            base_queryset = self.object.collection_request.none()
+        if tab == 'add-request':
+            if self.work_order.is_active:
+                context['form'] = StockCollectionRequestForm(initial={'work_order': self.work_order})
+                context['formset'] = DACollectionRequestFormSet()
+            else:
+                context['tab'] = 'all-requests'
         
-        paginator = Paginator(base_queryset, 10)  # Show 10 items per page
-        page = self.request.GET.get('page', 1)
-        
-        context['page_obj'] = paginator
-        
-        context['collection_requests'] = paginator.get_page(page)
-        context.update(self.object.get_info())
-        
+        context.update(self.work_order.get_info())
+        context['work_order'] = self.work_order
         return context
     
+    def get_queryset(self):
+        obj = get_object_or_404(WorkOrder.objects.prefetch_related('collection_request', 'collection_request__da_request'), pk=self.kwargs.get('pk'))
+        self.work_order = obj
+        tab = self.request.GET.get('tab', 'all-requests')  # Get the tab from the query string, default to 'available'
+        # Base queryset filtered by tab
+        if tab == 'all-requests':
+            return obj.collection_request.all().order_by('-created_at')
+        elif tab == 'new-requests':
+            return obj.collection_request.filter(status=StateChoices.PENDING).order_by('-created_at')
+        elif tab == 'completed_request':
+            return obj.collection_request.filter(
+                status__in=(StateChoices.APPROVED, StateChoices.COLLECTED, StateChoices.ISSUED)).order_by('-created_at')
+        else:
+            return obj.collection_request.none()
+            
     def get(self, request, *args, **kwargs):
         if request.GET.get('cl') == 'true':
             obj =  self.get_object()

@@ -1,41 +1,98 @@
+```html
 {% extends "base.html" %}
 
 {% block content %}
-    <div class="container mt-4">
-        <h2 class="mb-4 text-center">Create Work Order</h2>
-
-        <div class="card shadow-lg border-0">
-            <div class="card-body p-4">
-                <form method="post" class="needs-validation" novalidate>
-                    {% csrf_token %}
-
-                    {% for field in form %}
-                        <div class="mb-3">
-                            <label for="{{ field.id_for_label }}" class="form-label fw-bold">{{ field.label }}</label>
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-lg border-0 rounded-lg">
+                <div class="card-header">
+                    <h3 class="mb-0 text-center"><i class="bi bi-clipboard-check me-2"></i>Create Work Order</h3>
+                </div>
+                <div class="card-body p-4">
+                    <form method="post" class="needs-validation" novalidate>
+                        {% csrf_token %}
+                        
+                        <!-- Designation Field -->
+                        <div class="mb-4">
+                            <label for="{{ form.designation.id_for_label }}" class="form-label fw-bold">
+                                <i class="bi bi-tag me-1"></i> {{ form.designation.label }}
+                            </label>
                             <div class="input-group">
-                                {% if field.name == "purpose" %}
-                                    <span class="input-group-text"><i class="bi bi-pencil"></i></span>
-                                {% elif field.name == "description" %}
-                                    <span class="input-group-text"><i class="bi bi-file-text"></i></span>
-                                {% endif %}
-                                {{ field }}
+                                <span class="input-group-text bg-light"><i class="bi bi-pencil-fill"></i></span>
+                                {{ form.designation }}
                             </div>
-                            {% if field.help_text %}
-                                <div class="form-text text-muted">{{ field.help_text }}</div>
+                            {% if form.designation.help_text %}
+                                <div class="form-text text-muted small">{{ form.designation.help_text }}</div>
                             {% endif %}
-                            {% for error in field.errors %}
+                            {% for error in form.designation.errors %}
                                 <div class="text-danger small">{{ error }}</div>
                             {% endfor %}
                         </div>
-                    {% endfor %}
-
-                    <div class="text-center">
-                        <button type="submit" class="btn btn-success px-4 py-2">
-                            <i class="bi bi-check-circle"></i> Submit
-                        </button>
-                    </div>
-                </form>
+                        
+                        <!-- Department Field - Enhanced Select -->
+                        <div class="mb-4">
+                            <label for="{{ form.department.id_for_label }}" class="form-label fw-bold">
+                                <i class="bi bi-building me-1"></i> {{ form.department.label }}
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-diagram-3-fill"></i></span>
+                                {{ form.department }}
+                            </div>
+                            {% if form.department.help_text %}
+                                <div class="form-text text-muted small">{{ form.department.help_text }}</div>
+                            {% endif %}
+                            {% for error in form.department.errors %}
+                                <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        
+                        <!-- Description Field -->
+                        <div class="mb-4">
+                            <label for="{{ form.description.id_for_label }}" class="form-label fw-bold">
+                                <i class="bi bi-card-text me-1"></i> {{ form.description.label }}
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-file-text-fill"></i></span>
+                                {{ form.description }}
+                            </div>
+                            {% if form.description.help_text %}
+                                <div class="form-text text-muted small">{{ form.description.help_text }}</div>
+                            {% endif %}
+                            {% for error in form.description.errors %}
+                                <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                            <a href="{% url 'work_order' %}" class="btn btn-outline-secondary me-md-2">
+                                <i class="bi bi-x-circle me-1"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary px-4">
+                                <i class="bi bi-check-circle me-1"></i> Create Work Order
+                            </button>
+                        </div>
+                    </form>
+                </div>
             </div>
         </div>
     </div>
+</div>
 {% endblock %}
+
+{% block extra_js %}
+<script>
+    // Initialize custom select styling when the page loads
+    document.addEventListener('DOMContentLoaded', function() {
+        // If you're using a library like Select2, you would initialize it here
+        // For example:
+        // $(document).ready(function() {
+        //     $('#id_department').select2({
+        //         theme: 'bootstrap-5',
+        //         dropdownParent: $('#id_department').parent()
+        //     });
+        // });
+    });
+</script>
+{% endblock %}
+```

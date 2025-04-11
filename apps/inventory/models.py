@@ -751,12 +751,17 @@ class RequestCart(models.Model):
 
 
 class WorkOrder(models.Model):
+    class DepartmentChoice(models.TextChoices):
+        AV = RoleChoices.AV
+        AF = RoleChoices.AF
+        EG = RoleChoices.EG
     designation = models.CharField(max_length=100)
     description = models.TextField(null=True, blank=True)
     created_by = models.ForeignKey(CustomUser, on_delete=models.SET(del_user), related_name='created_work_order')
     created_at = models.DateTimeField(auto_now_add=True)
     closed_at = models.DateTimeField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
+    department = models.CharField(max_length=10, choices=DepartmentChoice)
     
     def get_info(self):
         requests = getattr(self, 'collection_request')
@@ -771,6 +776,7 @@ class WorkOrder(models.Model):
             'created_at': self.created_at,
             'closed_at': self.closed_at,
             'created_by': self.created_by,
+            'department': self.get_department_display(),
         }
         
         return data

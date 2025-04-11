@@ -260,20 +260,50 @@ class ECOForwardStock(forms.ModelForm):
 #         for field_name in self.fields:
 #             if field_name != 'approved_quantity':
 #                 self.fields[field_name].disabled = True
-                
 
 class WorkOrderForm(forms.ModelForm):
     class Meta:
         model = WorkOrder
-        fields = ['designation', 'description']
-
-        widgets = {
-            'designation': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter purpose'}),
-            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Enter description'}),
+        fields = ['designation', 'description', 'department']
+        labels = {
+            'designation': 'Work Order Title',
+            'description': 'Detailed Description',
+            'department': 'Assigned Department'
         }
+        help_texts = {
+            'designation': 'Enter a clear, concise title for this work order',
+            'description': 'Provide all relevant details about the work to be performed',
+            'department': 'Select the department responsible for this work order'
+        }
+        widgets = {
+            'designation': forms.TextInput(attrs={
+                'class': 'form-control form-control-lg',
+                'placeholder': 'Enter work order title',
+                'autofocus': True
+            }),
+            'description': forms.Textarea(attrs={
+                'class': 'form-control',
+                'rows': 4,
+                'placeholder': 'Describe the work needed in detail'
+            }),
+            'department': forms.Select(attrs={
+                'class': 'form-select form-select-lg',
+                'id': 'department-select'
+            })
+        }
+    
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
         
-
- 
+        # Convert department choices to show full names from RoleChoices
+        department_choices = []
+        for code, _ in WorkOrder.DepartmentChoice.choices:
+            # Get the display name from RoleChoices
+            display_name = dict(RoleChoices.choices)[code]
+            department_choices.append((code, f"{code} - {display_name}"))
+        
+        self.fields['department'].choices = department_choices
+        
         
 class CollectorForm(forms.ModelForm):
     class Meta:

@@ -15,6 +15,28 @@
     </div>
   </div>
 </div>
+<!-- Add this modal to your HTML -->
+<div class="modal fade" id="quantityModal" tabindex="-1" aria-labelledby="quantityModalLabel" aria-hidden="true" style="background: rgba(0, 0, 0, 0.3); backdrop-filter: blur(15px)">
+  <div class="modal-dialog modal-sm modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="quantityModalLabel">Set Quantity</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label for="quantityInput" class="form-label">Enter quantity:</label>
+          <input type="number" class="form-control" id="quantityInput" min="0" />
+          <small class="text-muted" id="maxQuantityInfo">Available: <span id="availableQuantity">0</span></small>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="setQuantityBtn">Set Quantity</button>
+      </div>
+    </div>
+  </div>
+</div>
 <div class="container py-5">
   <div class="container-fluid">
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
@@ -96,13 +118,12 @@
           <h4 class="mb-3 border-bottom pb-2">Requested Items</h4>
           {% with da_formset=da_formsets|get_item:forloop.counter0 %} {{ da_formset.management_form }} {% for subform in da_formset %} {{subform.item.as_hidden }} {{ subform.id.as_hidden }} {{ subform.requested_quantity.as_hidden }}
           {{subform.approved_quantity.as_hidden }} {{ subform.stocks.as_hidden }} {% with unit=subform.instance.item.unit_of_measurement %} {% endwith %} {% endfor %}
-
-          <table class="table table-striped">
+          <button id="toggleDeleteColumn" class="btn btn-outline-secondary mb-3"><i class="bi bi-trash"></i> Select</button>
+          <table class="table table-striped table-sm">
             <thead>
               <tr>
-                {%comment%}
-                <th class="text-center">Remove</th>
-                {%endcomment%}
+                <th class="text-center delete-column d-none">Reject</th>
+
                 <th class="text-center">Part Number</th>
                 <th class="text-center">Designation</th>
                 <th class="text-center">Quantity In Stock</th>
@@ -114,31 +135,29 @@
             <tbody>
               {% for subform in da_formset %} {% with unit=subform.instance.item.unit_of_measurement %}
               <tr class="inventory-row" data-part-number="{{ subform.instance.item.part_number }}">
-                {%comment%}
-                <td class="text-center">{{ subform.DELETE|with_attrs:"class:form-check-input class:row-checkbox " }}</td>
-                {%endcomment%}
+                <td class="text-center delete-column d-none">{{ subform.rejected|with_attrs:"class:form-check-input" }}</td>
                 <td class="text-center">{{ subform.instance.item.part_number }}</td>
                 <td class="text-center">{{ subform.instance.item.name }}</td>
                 <td class="text-center">{{ subform.instance.item.quantity }} {{ unit }}</td>
-                <td class="text-center d-flex justify-content-center">
-                  <div class="d-flex justify-content-center text-primary align-items-center gap-1" style="width: 80px; height: 40px">
+                <td class="text-center">
+                  <div class="d-flex justify-content-center text-primary align-items-center gap-1 w-100">
                     <p class="quantity-display fw-bold fs-4 stock-balance" data-part-number="{{ subform.instance.item.part_number }}">{{ subform.instance.item.stock_bal }}</p>
                     {{ unit }}
                   </div>
                 </td>
                 <td class="text-center fw-bold">
-                  <div class="d-flex justify-content-center align-items-center gap-1" style="width: 80px; height: 40px">
+                  <div class="d-flex justify-content-center align-items-center gap-1 w-100">
                     <p class="fw-bold text-muted fs-4">{{ subform.instance.requested_quantity }}</p>
                     {{ unit }}
                   </div>
                 </td>
                 <td class="text-center">
-                  <div class="input-group">
+                  <div class="input-group d-flex justify-content-center">
                     <button type="button" class="btn btn-outline-secondary rounded-3 decrease-qty" data-part-number="{{ subform.instance.item.part_number }}" style="width: 40px; height: 40px">-</button>
 
                     {{ subform.forwarded_quantity|add_class:"form-control quantity-input d-none"|with_attrs:"readonly:readonly" }}
-                    <div class="d-flex justify-content-center align-items-center gap-1" style="width: 80px; height: 40px">
-                      <p class="quantity-display fw-bold text-muted fs-4">0</p>
+                    <div class="d-flex justify-content-center align-items-center gap-1 mx-4">
+                      <p class="quantity-display fw-bold text-muted fs-4 p-0">0</p>
                       {{ unit }}
                     </div>
                     <button type="button" class="btn btn-outline-secondary rounded-3 increase-qty" data-part-number="{{ subform.instance.item.part_number }}" style="width: 40px; height: 40px">+</button>
@@ -189,6 +208,20 @@
       modal.hide();
     };
   }
+
+  // Wait for document to be fully loaded
+  document.addEventListener("DOMContentLoaded", function () {
+    const toggleDeleteColumnBtn = document.getElementById("toggleDeleteColumn");
+    const deleteColumns = document.querySelectorAll(".delete-column");
+
+    // Toggle delete columns visibility
+    toggleDeleteColumnBtn.addEventListener("click", function () {
+      deleteColumns.forEach((col) => {
+        col.classList.toggle("d-none");
+      });
+    });
+  });
+
   document.addEventListener("DOMContentLoaded", function () {
     // Select all functionality
     const selectAllCheckbox = document.getElementById("select-all");
@@ -229,52 +262,116 @@
       }
     });
 
-    // Handle increase quantity button clicks
+    // Update the increase-qty button click handler
     document.querySelectorAll(".increase-qty").forEach(function (button) {
       button.addEventListener("click", function () {
         const partNumber = this.dataset.partNumber;
+        const itemType = this.dataset.itemType;
         const inputField = this.parentNode.querySelector(".quantity-input");
         const quantityDisplay = this.parentNode.querySelector(".quantity-display");
-
-        const currentValue = parseFloat(inputField.value) || 0;
+        const currentValue = parseFloat(inputField.value) || "";
 
         // Check if we have stock balance available
         if (stockBalances[partNumber] > 0) {
-          // Increment the input value
-          inputField.value = currentValue + 1;
-          quantityDisplay.textContent = currentValue + 1;
-
-          // Decrease the stock balance
-          stockBalances[partNumber] -= 1;
-
-          // Update all stock balance displays for this part number
-          updateStockBalanceDisplays(partNumber);
+          // If stock balance is greater than 10, show modal
+          if (stockBalances[partNumber] > 10) {
+            showQuantityModal(partNumber, itemType, currentValue, inputField, quantityDisplay);
+          } else {
+            // Standard increment for smaller quantities
+            incrementQuantity(partNumber, currentValue, inputField, quantityDisplay);
+          }
         }
       });
     });
 
-    // Handle decrease quantity button clicks
+    // Modify decrease-qty handler to also open modal for large quantities
     document.querySelectorAll(".decrease-qty").forEach(function (button) {
       button.addEventListener("click", function () {
         const partNumber = this.dataset.partNumber;
+        const itemType = this.dataset.itemType;
         const inputField = this.parentNode.querySelector(".quantity-input");
         const quantityDisplay = this.parentNode.querySelector(".quantity-display");
         const currentValue = parseFloat(inputField.value) || 0;
 
         // Only decrease if the current value is greater than 0
         if (currentValue > 0) {
-          // Decrement the input value
-          inputField.value = currentValue - 1;
-          quantityDisplay.textContent = currentValue - 1;
-
-          // Increase the stock balance (returning the item to stock)
-          stockBalances[partNumber] += 1;
-
-          // Update all stock balance displays for this part number
-          updateStockBalanceDisplays(partNumber);
+          // If current value is greater than 10, show modal
+          if (currentValue > 10) {
+            showQuantityModal(partNumber, itemType, currentValue, inputField, quantityDisplay);
+          } else {
+            // Standard decrement for smaller quantities
+            decrementQuantity(partNumber, currentValue, inputField, quantityDisplay);
+          }
         }
       });
     });
+
+    // Function to show the quantity modal
+    function showQuantityModal(partNumber, itemType, currentValue, inputField, quantityDisplay) {
+      // Set up modal
+      const modal = new bootstrap.Modal(document.getElementById("quantityModal"));
+      const quantityInput = document.getElementById("quantityInput");
+      const availableQuantitySpan = document.getElementById("availableQuantity");
+      const maxAvailable = stockBalances[partNumber] + currentValue;
+
+      // Set initial values
+      quantityInput.value = currentValue;
+      quantityInput.max = maxAvailable;
+      availableQuantitySpan.textContent = maxAvailable;
+
+      // Set the action for the "Set Quantity" button
+      document.getElementById("setQuantityBtn").onclick = function () {
+        const newValue = parseInt(quantityInput.value) || 0;
+
+        // Validate the input
+        if (newValue >= 0 && newValue <= maxAvailable) {
+          // Update the input field and display
+          inputField.value = newValue;
+          quantityDisplay.textContent = newValue;
+
+          // Update stock balance
+          const difference = newValue - currentValue;
+          stockBalances[partNumber] -= difference;
+
+          // Update all stock balance displays for this part number
+          updateStockBalanceDisplays(partNumber);
+
+          // Close the modal
+          modal.hide();
+        } else {
+          alert("Please enter a valid quantity (0-" + maxAvailable + ")");
+        }
+      };
+
+      // Show the modal
+      modal.show();
+    }
+
+    // Helper function to increment quantity
+    function incrementQuantity(partNumber, currentValue, inputField, quantityDisplay) {
+      // Increment the input value
+      inputField.value = currentValue + 1;
+      quantityDisplay.textContent = currentValue + 1;
+
+      // Decrease the stock balance
+      stockBalances[partNumber] -= 1;
+
+      // Update all stock balance displays for this part number
+      updateStockBalanceDisplays(partNumber);
+    }
+
+    // Helper function to decrement quantity
+    function decrementQuantity(partNumber, currentValue, inputField, quantityDisplay) {
+      // Decrement the input value
+      inputField.value = currentValue - 1;
+      quantityDisplay.textContent = currentValue - 1;
+
+      // Increase the stock balance (returning the item to stock)
+      stockBalances[partNumber] += 1;
+
+      // Update all stock balance displays for this part number
+      updateStockBalanceDisplays(partNumber);
+    }
 
     // Function to update all stock balance displays for a given part number
     function updateStockBalanceDisplays(partNumber) {

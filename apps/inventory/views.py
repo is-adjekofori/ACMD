@@ -1529,11 +1529,10 @@ class DARequestListView(DAMixin, ListView):
     
     def get_queryset(self):
         tab = self.request.GET.get('tab', 'active-work-orders')
-        print(tab)
         if tab == 'active-work-orders':
-            return self.model.objects.prefetch_related('collection_request').filter(is_active=True)
+            return self.model.objects.prefetch_related('collection_request').filter(is_active=True, department=self.request.user.role)
         elif tab == 'closed-work-orders':
-            return self.model.objects.prefetch_related('collection_request').filter(is_active=False)
+            return self.model.objects.prefetch_related('collection_request').filter(is_active=False, department=self.request.user.role)
         else:
             return self.model.objects.prefetch_related('collection_request').all()
     

@@ -2098,6 +2098,14 @@ class WorkOrderRequisitionView(ECOMixin, DetailView):
     context_object_name = 'work_order'
     template_name = 'inventory/work_order/requisition_form.html'
     
+    def get(self, request, **kwargs):
+        obj = self.get_object()
+        if not obj.collection_request.filter(status=StateChoices.ISSUED).exists():
+            messages.error(request, f'No request were made under work order -- {obj.designation}')
+            return  redirect(request.META.get('HTTP_REFERER', '/'))
+        else:
+            return super().get(request, **kwargs)
+    
     def get_queryset(self):
         return self.model.objects.prefetch_related('collection_request', 'collection_request__eco', 'collection_request__commander').all()
     
@@ -2147,8 +2155,9 @@ class WorkOrderRequestView(LoginRequiredMixin, ListView):
             return obj.collection_request.none()
             
     def get(self, request, *args, **kwargs):
+        obj = get_object_or_404(WorkOrder, pk=self.kwargs.get('pk'))
         if request.GET.get('cl') == 'true':
-            obj =  self.get_object()
+            print('hermvkh kbkh e')
             obj.close_order()
             return redirect(reverse_lazy('work_order_form', kwargs={'pk': kwargs.get('pk')}))
         

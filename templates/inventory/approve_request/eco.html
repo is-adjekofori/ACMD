@@ -101,10 +101,18 @@
 
         <!-- Work Order Information -->
         <div class="mb-4 p-3 border-bottom d-flex justify-content-between align-items-center">
-          <div class="row align-items-center">
-            <div class="col">
+          <div class="row align-items-center w-75">
+            <div class="col-12">
               <h5 class="text-muted mb-1">Work Order</h5>
               <h4 class="mb-0">{{parent_form.instance.work_order}}</h4>
+            </div>
+            <div class="col-md-6 mt-2">
+              <span class="text-muted small">Department</span>
+              <div class="fw-medium">{{parent_form.instance.work_order.department}}</div>
+            </div>
+            <div class="col-md-6 mt-2">
+              <span class="text-muted small">Description</span>
+              <div class="fw-medium">{{parent_form.instance.work_order.description}}</div>
             </div>
           </div>
           <a href="#" class="btn btn-outline-danger rounded-pill" onclick="confirmReject('{% url 'reject_request' parent_form.instance.pk %}')">
@@ -117,8 +125,9 @@
         <div class="requested-items-formset mt-5">
           <h4 class="mb-3 border-bottom pb-2">Requested Items</h4>
           {% with da_formset=da_formsets|get_item:forloop.counter0 %} {{ da_formset.management_form }} {% for subform in da_formset %} {{subform.item.as_hidden }} {{ subform.id.as_hidden }} {{ subform.requested_quantity.as_hidden }}
-          {{subform.approved_quantity.as_hidden }} {{ subform.stocks.as_hidden }} {% with unit=subform.instance.item.unit_of_measurement %} {% endwith %} {% endfor %}
+          {{subform.approved_quantity.as_hidden }} {{ subform.stocks.as_hidden }} {% with unit=subform.instance.item.unit_of_measurement %} {% endwith %} {% endfor %} {%comment%}
           <button id="toggleDeleteColumn" class="btn btn-outline-secondary mb-3"><i class="bi bi-trash"></i> Select</button>
+          {%endcomment%}
           <table class="table table-striped table-sm">
             <thead>
               <tr>

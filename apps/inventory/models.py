@@ -777,6 +777,7 @@ class WorkOrder(models.Model):
             'closed_at': self.closed_at,
             'created_by': self.created_by,
             'department': self.get_department_display(),
+            'description': self.description,
         }
         
         return data

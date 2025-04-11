@@ -4,8 +4,6 @@
     background: rgba(0, 0, 0, 0.3);
     backdrop-filter: blur(15px);
   }
-
-
 </style>
 <div class="modal fade modal-back-drop" id="batchActionModal" tabindex="-1" aria-labelledby="batchActionModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
@@ -99,24 +97,13 @@
       </ul>
     </div>
     <div class="d-flex gap-3" style="height: 40px">
-      <select
-        id="actionSelect"
-        class="form-select form-select-sm shadow-sm border-light rounded-3 ps-3"
-        aria-label="Select action"
-        style="width: 200px"
-        disabled
-      >
+      <select id="actionSelect" class="form-select form-select-sm shadow-sm border-light rounded-3 ps-3" aria-label="Select action" style="width: 200px" disabled>
         <option selected value="">Select Action</option>
         <option value="forward">Forward</option>
-        <option value="reject">Reject</option>
       </select>
       <div class="gap-2 d-flex">
-        <button type="button" id="editToggleBtn" class="btn btn-outline-primary btn-md rounded-3 shadow-sm" style="width: 100px">
-          <i class="bi bi-pencil-square me-1"></i>Edit
-        </button>
-        <button type="button" id="goBtn" class="btn btn-success btn-md rounded-3 shadow-sm" disabled style="width: 100px">
-          <i class="bi bi-arrow-right-circle me-1"></i>Go
-        </button>
+        <button type="button" id="editToggleBtn" class="btn btn-outline-primary btn-md rounded-3 shadow-sm" style="width: 100px">Group</button>
+        <button type="button" id="goBtn" class="btn btn-success btn-md rounded-3 shadow-sm" disabled style="width: 100px"><i class="bi bi-arrow-right-circle me-1"></i>Go</button>
       </div>
     </div>
   </div>
@@ -163,26 +150,11 @@
               <td class="text-center">{{ req.created_at|date:"d M, Y" }} <span class="text-primary"> @ {{ req.created_at|time:"H:i" }}</span></td>
               <td class="text-center">
                 {% if req.status == COLLECTED %}
-                <svg
-                  width="16px"
-                  height="16px"
-                  viewBox="-4.76 -4.76 37.52 37.52"
-                  version="1.1"
-                  xmlns="http://www.w3.org/2000/svg"
-                  xmlns:xlink="http://www.w3.org/1999/xlink"
-                  fill="#000000"
-                  transform="rotate(0)"
-                >
+                <svg width="16px" height="16px" viewBox="-4.76 -4.76 37.52 37.52" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" fill="#000000" transform="rotate(0)">
                   <g id="SVGRepo_bgCarrier" stroke-width="0" transform="translate(0,0), scale(1)">
                     <rect x="-4.76" y="-4.76" width="37.52" height="37.52" rx="18.76" fill="#02de06" strokewidth="0"></rect>
                   </g>
-                  <g
-                    id="SVGRepo_tracerCarrier"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke="#CCCCCC"
-                    stroke-width="0.11200000000000002"
-                  ></g>
+                  <g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round" stroke="#CCCCCC" stroke-width="0.11200000000000002"></g>
                   <g id="SVGRepo_iconCarrier">
                     <!-- Uploaded to: SVG Repo, www.svgrepo.com, Generator: SVG Repo Mixer Tools -->
                     <title>ic_fluent_checkmark_28_filled</title>
@@ -198,15 +170,7 @@
                   </g>
                 </svg>
                 {% else %}
-                <svg
-                  fill="#f5f5f5"
-                  width="16px"
-                  height="16px"
-                  viewBox="-3.2 -3.2 38.40 38.40"
-                  version="1.1"
-                  xmlns="http://www.w3.org/2000/svg"
-                  stroke="#f5f5f5"
-                >
+                <svg fill="#f5f5f5" width="16px" height="16px" viewBox="-3.2 -3.2 38.40 38.40" version="1.1" xmlns="http://www.w3.org/2000/svg" stroke="#f5f5f5">
                   <g id="SVGRepo_bgCarrier" stroke-width="0">
                     <rect x="-3.2" y="-3.2" width="38.40" height="38.40" rx="19.2" fill="#dedede" strokewidth="0"></rect>
                   </g>
@@ -225,9 +189,7 @@
               <td class="d-flex justify-content-center">
                 <div class="d-flex gap-2">
                   {%comment%}
-                  <a href="{% url 'approve_request' req.id %}" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm">
-                    <i class="bi bi-eye me-1"></i>Detail
-                  </a>
+                  <a href="{% url 'approve_request' req.id %}" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm"> <i class="bi bi-eye me-1"></i>Detail </a>
                   {%endcomment%}
                   <button
                     type="button"
@@ -244,9 +206,7 @@
               </td>
               {% else %}
               <td class="text-center">
-                <a href="{% url 'view_request' req.id %}" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm">
-                  <i class="bi bi-eye me-1"></i>Detail
-                </a>
+                <a href="{% url 'view_request' req.id %}" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm"> <i class="bi bi-eye me-1"></i>Detail </a>
               </td>
               {% endif %}
             </tr>
@@ -277,9 +237,7 @@
               {% if tab == 'eco' %}
               <td class="d-flex justify-content-center">
                 <div class="d-flex gap-2">
-                  <a href="{% url 'approve_request' req.id %}" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm">
-                    <i class="bi bi-eye me-1"></i>Detail
-                  </a>
+                  <a href="{% url 'approve_request' req.id %}" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm"> <i class="bi bi-eye me-1"></i>Detail </a>
                   <button
                     type="button"
                     class="btn btn-outline-danger btn-sm rounded-pill px-3 shadow-sm reject-btn"
@@ -295,9 +253,7 @@
               </td>
               {% else %}
               <td class="text-center">
-                <a href="{% url 'view_request' req.id %}" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm">
-                  <i class="bi bi-eye me-1"></i>Detail
-                </a>
+                <a href="{% url 'view_request' req.id %}" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm"> <i class="bi bi-eye me-1"></i>Detail </a>
               </td>
               {% endif %}
             </tr>
@@ -350,7 +306,7 @@
         editMode = !editMode;
 
         // Toggle button text
-        editToggleBtn.textContent = editMode ? "Done" : "Edit";
+        editToggleBtn.textContent = editMode ? "Done" : "Group";
 
         // Show/hide checkboxes
         checkboxColumns.forEach((col) => {

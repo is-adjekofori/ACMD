@@ -117,6 +117,7 @@
             </thead>
             <tbody>
                 {% for request in work_order.collection_request.all %}
+                {% if request.status == ISSUED %}
                     {% for item in request.da_request.all %}
 
                         <tr>
@@ -129,6 +130,7 @@
                             <td class="text-center text-danger">{{item.get_status_display}}</td>
                         </tr>
                     {% endfor %}
+                {% endif %}
                 {% endfor %}
             </tbody>
         </table>

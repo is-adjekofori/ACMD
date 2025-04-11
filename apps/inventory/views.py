@@ -1524,7 +1524,7 @@ class DARequestListView(DAMixin, ListView):
     context_object_name = 'work_orders'
     ordering = ['-created_at']  # Optional: Order the work orders (e.g., by creation date)
     template_name = "inventory/request/da_request_list.html"
-    paginate_by = 1
+    paginate_by = 100
     grouped_rec = None
     
     def get_queryset(self):
@@ -2072,7 +2072,7 @@ class WorkOrderListView(ECOMixin, ListView):
     context_object_name = 'work_orders'
     ordering = ['-created_at']  # Optional: Order the work orders (e.g., by creation date)
     template_name = 'inventory/work_order/work_order.html'
-    paginate_by = 10
+    paginate_by = 100
     
     def get_queryset(self):
         tab = self.request.GET.get('tab', 'active-work-orders')

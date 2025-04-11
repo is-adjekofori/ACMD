@@ -1,5 +1,47 @@
 {% extends 'base.html' %} {% load form_filters %} {% load tool_filters %} {% block content %}
 
+<div class="modal fade" id="quantityModal" tabindex="-1" aria-labelledby="quantityModalLabel" aria-hidden="true" style="background: rgba(0, 0, 0, 0.3); backdrop-filter: blur(15px)">
+  <div class="modal-dialog modal-sm modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="quantityModalLabel">Set Quantity</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label for="quantityInput" class="form-label">Enter quantity:</label>
+          <input type="number" class="form-control" id="quantityInput" min="0" />
+          <small class="text-muted" id="maxQuantityInfo">Available: <span id="availableQuantity">0</span></small>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="setQuantityBtn">Set Quantity</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal fade" id="quantityModal" tabindex="-1" aria-labelledby="quantityModalLabel" aria-hidden="true" style="background: rgba(0, 0, 0, 0.3); backdrop-filter: blur(15px)">
+  <div class="modal-dialog modal-sm modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="quantityModalLabel">Set Quantity</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label for="quantityInput" class="form-label">Enter quantity:</label>
+          <input type="number" class="form-control" id="quantityInput" min="0" />
+          <small class="text-muted" id="maxQuantityInfo">Available: <span id="availableQuantity">0</span></small>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="setQuantityBtn">Set Quantity</button>
+      </div>
+    </div>
+  </div>
+</div>
 <!-- Confirmation Modal -->
 <div class="modal fade" id="rejectConfirmModal" tabindex="-1" aria-labelledby="rejectConfirmModalLabel" aria-hidden="true" style="background: rgba(0, 0, 0, 0.3); backdrop-filter: blur(15px)">
   <div class="modal-dialog modal-dialog-centered">
@@ -108,10 +150,10 @@
               <tr>
                 {%comment%}
                 <th class="text-center">{{ subform.DELETE|with_attrs:"class:form-check-input class:row-checkbox " }}</th>
+                <th class="text-center">Quantity In Stock</th>
                 {%endcomment%}
                 <th class="text-center">Part Number</th>
                 <th class="text-center">Designation</th>
-                <th class="text-center">Quantity In Stock</th>
                 <th class="text-center">Stock Balance</th>
                 <th class="text-center">Requested Quantity</th>
                 <th class="text-center">Forwarded Quantity</th>
@@ -122,11 +164,11 @@
               {% for subform in da_formset %} {% with unit=subform.instance.item.unit_of_measurement %}
               <tr class="inventory-row" data-part-number="{{ subform.instance.item.part_number }}">
                 {%comment%}
+                <td class="text-center">{{ subform.instance.item.quantity }} {{ unit }}</td>
                 <td class="text-center">{{ subform.DELETE|with_attrs:"class:form-check-input class:row-checkbox " }}</td>
                 {%endcomment%}
                 <td class="text-center">{{ subform.instance.item.part_number }}</td>
                 <td class="text-center">{{ subform.instance.item.name }}</td>
-                <td class="text-center">{{ subform.instance.item.quantity }} {{ unit }}</td>
                 <td class="text-center">
                   <div class="d-flex justify-content-center text-primary text-center align-items-center gap-1" style="width: 80px; height: 40px">
                     <p class="fw-bold fs-4 stock-balance" data-part-number="{{ subform.instance.item.part_number }}">{{ subform.instance.item.stock_bal }}</p>
@@ -148,14 +190,15 @@
                 <td class="text-center">
                   <div class="input-group">
                     <button type="button" class="btn btn-outline-secondary rounded-3 decrease-qty" data-part-number="{{ subform.instance.item.part_number }}" style="width: 40px; height: 40px">-</button>
+
                     {{ subform.approved_quantity|add_class:"form-control quantity-input d-none"|with_attrs:"readonly:readonly" }}
-                    <div class="d-flex justify-content-center align-items-center gap-1" style="width: 80px; height: 40px">
-                      <p class="quantity-display fw-bold text-muted fs-4">0</p>
+                    <div class="d-flex justify-content-center align-items-center gap-1 mx-4">
+                      <p class="quantity-display fw-bold text-muted fs-4 p-0">0</p>
                       {{ unit }}
                     </div>
                     <button type="button" class="btn btn-outline-secondary rounded-3 increase-qty" data-part-number="{{ subform.instance.item.part_number }}" style="width: 40px; height: 40px">+</button>
                   </div>
-                  {% if subform.forwarded_quantity.errors %} {{ subform.forwarded_quantity.errors }} {% endif %}
+                  {% if subform.approved_quantity.errors %} {{ subform.approved_quantity.errors }} {% endif %}
                 </td>
               </tr>
               {% endwith %} {% endfor %}

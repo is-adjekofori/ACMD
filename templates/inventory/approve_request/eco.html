@@ -135,7 +135,6 @@
 
                 <th class="text-center">Part Number</th>
                 <th class="text-center">Designation</th>
-                <th class="text-center">Quantity In Stock</th>
                 <th class="text-center">Stock Balance</th>
                 <th class="text-center">Requested Quantity</th>
                 <th class="text-center">Forwarded Quantity</th>
@@ -147,7 +146,6 @@
                 <td class="text-center delete-column d-none">{{ subform.rejected|with_attrs:"class:form-check-input" }}</td>
                 <td class="text-center">{{ subform.instance.item.part_number }}</td>
                 <td class="text-center">{{ subform.instance.item.name }}</td>
-                <td class="text-center">{{ subform.instance.item.quantity }} {{ unit }}</td>
                 <td class="text-center">
                   <div class="d-flex justify-content-center text-primary align-items-center gap-1 w-100">
                     <p class="quantity-display fw-bold fs-4 stock-balance" data-part-number="{{ subform.instance.item.part_number }}">{{ subform.instance.item.stock_bal }}</p>

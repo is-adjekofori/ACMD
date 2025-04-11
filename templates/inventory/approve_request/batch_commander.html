@@ -1,4 +1,41 @@
 {% extends 'base.html' %} {% load form_filters %} {% load tool_filters %} {% block content %}
+<style>
+  .border-uniform {
+    border: 1px solid rgba(0, 0, 0, 0.5); /* Uniform semi-transparent black */
+    opacity: 1;
+  }
+  .table-bordered th,
+  .table-bordered td {
+    border: 1px solid rgba(0, 0, 0, 0.5); /* Matches other border styles */
+  }
+
+  /* Print-specific styling */
+  @media print {
+    /* Hide unwanted elements during print */
+    .navbar, /* Assuming the navbar has a class 'navbar' */
+        .sidebar, /* Sidebar */
+        .print-button {
+      display: none;
+    }
+
+    /* Expand content to full width */
+    .container {
+      width: 100%;
+      max-width: 100%;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Ensure proper page breaks */
+    table {
+      page-break-inside: auto;
+    }
+    tr {
+      page-break-inside: avoid;
+      page-break-after: auto;
+    }
+  }
+</style>
 
 <div class="modal fade" id="quantityModal" tabindex="-1" aria-labelledby="quantityModalLabel" aria-hidden="true" style="background: rgba(0, 0, 0, 0.3); backdrop-filter: blur(15px)">
   <div class="modal-dialog modal-sm modal-dialog-centered">
@@ -95,102 +132,88 @@
   <form method="POST">
     {% csrf_token %}
 
-    <div class="card mb-4 border-light shadow-lg py-4 mt-4">
-      <div class="card-body p-3">
-        <h4 class="text-muted">Reason*</h4>
-        <div class="form-floating">
-          {{ cart_form.reason.as_hidden }}
-          <textarea name="" class="form-control rounded-3 border-light-subtle" style="height: 120px" id="reasonArea" disabled>{{cart_form.instance.reason}}</textarea>
-
-          <label for="{{ cart_form.reason.id_for_label }}">Add a reason for this request</label>
-        </div>
-      </div>
-    </div>
-    {{ parent_formset.management_form }} {% for parent_form in parent_formset %} {{parent_form.work_order.as_hidden}} {{parent_form.id.as_hidden}}
-    <div class="card shadow-lg border-0 my-5 pb-5">
-      <div class="card-body p-4">
-        <!-- Display messages -->
-        {% if messages %} {% for message in messages %}
-        <div class="alert alert-dismissible fade show {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %} mb-4">
-          {{ message }}
-          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-        {% endfor %} {% endif %}
-
-        <!-- Work Order Information -->
-        <div class="mb-4 p-3 border-bottom d-flex justify-content-between align-items-center">
-          <div class="row align-items-center w-75">
-            <div class="col-12">
-              <h5 class="text-muted mb-1">Work Order</h5>
-              <h4 class="mb-0">{{parent_form.instance.work_order}}</h4>
+    <div class="card shadow-lg rounded-3">
+      <div class="card-body">
+        <div class="container border border-secondary border-uniform">
+          <div class="row">
+            <div class="col-4">
+              <div class="row">
+                <div class="col-12 mb-0">
+                  <div class="rounded h-100">
+                    <label class="form-label fw-bold text-nowrap pe-2">Requisition No & Date:</label>
+                    <hr class="bg-dark w-100 border-uniform" />
+                  </div>
+                </div>
+                <div class="col-12 mb-0">
+                  <div class="rounded h-100">
+                    <label class="form-label fw-bold text-nowrap pe-2">Class of Stores:</label>
+                    <hr class="bg-dark w-100 border-uniform" />
+                  </div>
+                </div>
+                <div class="col-12 mb-0">
+                  <div class="rounded h-100">
+                    <label class="form-label fw-bold text-nowrap pe-2">Vocabulary:</label>
+                    <hr class="bg-dark w-100 border-uniform" />
+                  </div>
+                </div>
+              </div>
             </div>
-            <div class="col-md-6 mt-2">
-              <span class="text-muted small">Department</span>
-              <div class="fw-medium">{{parent_form.instance.work_order.department}}</div>
+            <div class="col-4 border border-top-0 border-bottom-0 border-secondary border-uniform">
+              <div class="p-3 rounded h-100">
+                <label class="form-label fw-bold d-block mb-1">To be Issued to:</label>
+                <div class="d-flex flex-column justify-content-center">
+                  <p><strong>ECO</strong></p>
+                  <p><strong>631 ACMD NAF IKEJA LAGOS.</strong></p>
+                </div>
+              </div>
             </div>
-            <div class="col-md-6 mt-2">
-              <span class="text-muted small">Description</span>
-              <div class="fw-medium">{{parent_form.instance.work_order.description}}</div>
+            <div class="col-4">
+              <div class="p-3 rounded h-100">
+                <label class="form-label fw-bold d-block mb-1">To be Issued by:</label>
+                <div class="d-flex flex-column justify-content-center">
+                  <p><strong>27 MSW</strong></p>
+                  <p><strong>631 ACMD NAF IKEJA LAGOS.</strong></p>
+                </div>
+              </div>
             </div>
           </div>
-          <a href="#" class="btn btn-outline-danger rounded-pill" onclick="confirmReject('{% url 'reject_request' parent_form.instance.pk %}')">
-            <i class="bi bi-x-circle me-1"></i>
-            Reject
-          </a>
         </div>
 
-        <!-- Requested Items Formset -->
-        <div class="requested-items-formset mt-5">
-          <h4 class="mb-3 border-bottom pb-2">Requested Items</h4>
-          {% with da_formset=da_formsets|get_item:forloop.counter0 %} {{ da_formset.management_form }} {% for subform in da_formset %} {{subform.item.as_hidden }} {{ subform.id.as_hidden }} {{ subform.requested_quantity.as_hidden }}
-          {{subform.forwarded_quantity.as_hidden }} {{ subform.stocks.as_hidden }} {% with unit=subform.instance.item.unit_of_measurement %} {% endwith %} {% endfor %}
-
-          <table class="table table-striped">
+        <div class="requested-items-display">
+          <table class="table table-bordered table-striped align-middle border-uniform mb-0 table-sm">
             <thead>
               <tr>
-                {%comment%}
-                <th class="text-center">{{ subform.DELETE|with_attrs:"class:form-check-input class:row-checkbox " }}</th>
-                <th class="text-center">Quantity In Stock</th>
-                {%endcomment%}
+                <th class="text-center">SN</th>
                 <th class="text-center">Part Number</th>
                 <th class="text-center">Designation</th>
                 <th class="text-center">Stock Balance</th>
                 <th class="text-center">Requested Quantity</th>
-                <th class="text-center">Forwarded Quantity</th>
                 <th class="text-center">Approve Quantity</th>
               </tr>
             </thead>
+            {{ parent_formset.management_form }} {% for parent_form in parent_formset %} {{ parent_form.work_order.as_hidden }} {{ parent_form.id.as_hidden }} {% with da_formset=da_formsets|get_item:forloop.counter0 %} {{ da_formset.management_form}}
+            {% for subform in da_formset %} {{ subform.item.as_hidden }} {{ subform.id.as_hidden }} {{ subform.requested_quantity.as_hidden }} {{ subform.forwarded_quantity.as_hidden }} {{ subform.stocks.as_hidden }} {% endfor %}
             <tbody>
               {% for subform in da_formset %} {% with unit=subform.instance.item.unit_of_measurement %}
               <tr class="inventory-row" data-part-number="{{ subform.instance.item.part_number }}">
-                {%comment%}
-                <td class="text-center">{{ subform.instance.item.quantity }} {{ unit }}</td>
-                <td class="text-center">{{ subform.DELETE|with_attrs:"class:form-check-input class:row-checkbox " }}</td>
-                {%endcomment%}
+                <td class="text-center">{{ forloop.parentloop.counter }}</td>
                 <td class="text-center">{{ subform.instance.item.part_number }}</td>
                 <td class="text-center">{{ subform.instance.item.name }}</td>
                 <td class="text-center">
-                  <div class="d-flex justify-content-center text-primary text-center align-items-center gap-1" style="width: 80px; height: 40px">
+                  <div class="d-flex justify-content-center text-primary align-items-center gap-1">
                     <p class="fw-bold fs-4 stock-balance" data-part-number="{{ subform.instance.item.part_number }}">{{ subform.instance.item.stock_bal }}</p>
                     {{ unit }}
                   </div>
                 </td>
                 <td class="text-center fw-bold">
-                  <div class="d-flex justify-content-center align-items-center gap-1" style="width: 80px; height: 40px">
-                    <p class="fw-bold text-muted fs-4">{{ subform.instance.requested_quantity }}</p>
-                    {{ unit }}
-                  </div>
-                </td>
-                <td class="text-center fw-bold">
-                  <div class="d-flex justify-content-center align-items-center gap-1" style="width: 80px; height: 40px">
+                  <div class="d-flex justify-content-center align-items-center gap-1">
                     <p class="fw-bold text-muted fs-4 forwarded-qty">{{ subform.instance.forwarded_quantity }}</p>
                     {{ unit }}
                   </div>
                 </td>
                 <td class="text-center">
-                  <div class="input-group">
+                  <div class="input-group d-flex justify-content-center">
                     <button type="button" class="btn btn-outline-secondary rounded-3 decrease-qty" data-part-number="{{ subform.instance.item.part_number }}" style="width: 40px; height: 40px">-</button>
-
                     {{ subform.approved_quantity|add_class:"form-control quantity-input d-none"|with_attrs:"readonly:readonly" }}
                     <div class="d-flex justify-content-center align-items-center gap-1 mx-4">
                       <p class="quantity-display fw-bold text-muted fs-4 p-0">0</p>
@@ -203,14 +226,60 @@
               </tr>
               {% endwith %} {% endfor %}
             </tbody>
+            {% endwith %} {% endfor %}
           </table>
-          {%endwith%}
         </div>
 
-        <!-- Submit Button -->
+        <div class="container border border-top-0 border-secondary border-uniform">
+          <div class="row d-flex w-100">
+            <div class="col-md-6 col-6">
+              <div class="rounded h-100">
+                <label class="form-label fw-bold">Reason(s) for request:</label>
+                <div class="form-floating">
+                  {{ cart_form.reason.as_hidden }}
+                  <div name="" class="rounded-3 border-light-subtle" style="height: 120px">{{cart_form.instance.reason}}</div>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-6 col-6 border border-end-0 border-top-0 border-bottom-0 border-secondary">
+              <div class="rounded h-100">
+                <label class="form-label fw-bold d-block mb-1">Demanded By:</label>
+                <div class="d-flex justify-content-center pb-1">
+                  <img class="object-fit-cover w-100" style="max-height: 5rem; max-width: 350px" src="{{ eco.signature.url }}" alt="User Signature" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row w-100 p-3">
+          <div class="col-md-6 col-6">
+            <div class="p-3 rounded h-100 w-100 d-flex align-items-end justify-content-end">
+              <div class="w-100 h-100" style="">
+                <label class="form-label fw-bold text-nowrap pe-2">Depot Remarks:</label>
+                <div class="form-floating mb-3">
+                  {{ cart_form.depot_remark|add_class:"form-control rounded-3 border-light-subtle"}}
+
+                  <label for="{{ cart_form.depot_remark.id_for_label }}"></label>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6 col-6">
+            <div class="p-3 rounded h-100">
+              <label class="form-label fw-bold d-block mb-1 pe-2 text-nowrap">Authorized By:</label>
+              <div class="w-100 d-flex flex-column align-items-end">
+                {% if collection_request.commander%}
+                <img class="object-fit-cover w-100" style="max-height: 5rem; max-width: 350px" src="{{ collection_request.commander.signature.url }}" alt="Commander Signature" />
+                {% endif %}
+                <p class="border-2 w-100 fs-4 mb-0">{{ collection_request.approval_date|date:"Y-m-d" }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
-    {% endfor %}
+
     <div class="d-grid gap-2 col-md-6 mx-auto mt-5">
       <button type="submit" class="btn btn-success btn-lg py-3"><i class="bi bi-check-circle me-2"></i>Approve Collection Request</button>
     </div>

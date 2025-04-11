@@ -44,20 +44,6 @@
         <h2 class="fw-bold mb-1">Store Requisition Form</h2>
         <div class="bg-dark" style="height: 3px; width: 60px"></div>
       </div>
-
-      <div class="d-flex align-items-center">
-        {%comment%}
-        <form method="GET" class="d-flex me-3">
-          <div class="input-group">
-            <input type="text" name="q" class="form-control border-end-0" placeholder="Search requests..." value="{{ request.GET.q }}" />
-            <span class="input-group-text bg-white border-start-0">
-              <i class="bi bi-search text-muted"></i>
-            </span>
-            <button type="submit" class="btn btn-primary">Search</button>
-          </div>
-        </form>
-        {%endcomment%}
-      </div>
     </div>
 
     <!-- Optional breadcrumb navigation -->
@@ -70,56 +56,10 @@
     </nav>
   </div>
 
-  <!-- Form starts here -->
   <div>
-    <div class="card mb-4 border-light shadow-lg py-4 mt-4">
-      <div class="card-body p-3">
-        <h4 class="text-muted">Reason*</h4>
-        <div class="form-floating">
-          <textarea name="" class="form-control rounded-3 border-light-subtle" style="height: 120px" id="reasonArea" disabled>{{cart.reason}}</textarea>
-          <label for="reasonArea">Add a reason for this request</label>
-        </div>
-      </div>
-    </div>
-    {% for collection_request in cart.collection_request.all %}
-    <div class="card shadow-lg border-0 my-5 pb-5">
-      <div class="card-body p-4">
-        <!-- Display messages -->
-        {% if messages %} {% for message in messages %}
-        <div class="alert alert-dismissible fade show {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %} mb-4">
-          {{ message }}
-          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-        {% endfor %} {% endif %}
-
-        <!-- Work Order Information -->
-        <div class="mb-4 p-3 border-bottom d-flex justify-content-between align-items-center">
-          <div class="row align-items-center w-75">
-            <div class="col-12">
-              <h5 class="text-muted mb-1">Work Order</h5>
-              <h4 class="mb-0">{{collection_request.work_order}}</h4>
-            </div>
-            <div class="col-md-6 mt-2">
-              <span class="text-muted small">Department</span>
-              <div class="fw-medium">{{collection_request.work_order.department}}</div>
-            </div>
-            <div class="col-md-6 mt-2">
-              <span class="text-muted small">Description</span>
-              <div class="fw-medium">{{collection_request.work_order.description}}</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="container py-4">
-          <!-- Display messages -->
-          {% if messages %}
-          <div class="mt-3">
-            {% for message in messages %}
-            <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %}">{{ message }}</div>
-            {% endfor %}
-          </div>
-          {% endif %}
-
+    <div>
+      <div class="card shadow-lg rounded-3">
+        <div class="card-body">
           <div class="container border border-secondary border-uniform">
             <div class="row">
               <div class="col-4">
@@ -165,42 +105,41 @@
             </div>
           </div>
 
-          <!-- Requested Items Table -->
           <div class="requested-items-display">
             <table class="table table-bordered table-striped align-middle border-uniform mb-0">
               <thead>
                 <tr>
+                  <th class="text-center">Part Number</th>
                   <th class="text-center">Designation</th>
-                  <th class="text-center">Cat or Part No</th>
-                  <th class="text-center">Quantity Requested</th>
                   <th class="text-center">Stock Balance</th>
-                  <th class="text-center">Approved Quantity</th>
-                  <th class="text-center">DOQ</th>
+                  <th class="text-center">Requested Quantity</th>
+                  <th class="text-center">Approve Quantity</th>
                 </tr>
               </thead>
               <tbody>
-                {% for item in collection_request.da_request.all %}
-                <tr>
-                  <td class="text-center">{{ item.item.name }}</td>
-                  <td class="text-center">{{ item.item.part_number }}</td>
-                  <td class="text-center">{{ item.requested_quantity }}</td>
-                  <td class="text-center">{{ item.item.stock_bal }}</td>
-                  <td class="text-center">{% if collection_request.commander %} {{ item.approved_quantity }} {% else %} NaN {% endif %}</td>
-                  <td class="text-center">{{ item.item.unit_of_measurement }}</td>
+                {% for collection_request in cart.collection_request.all %} {% for da_request in collection_request.da_request.all %} {% if not da_request.status == REJECTED %} {% with unit=da_request.item.unit_of_measurement %}
+                <tr class="inventory-row" data-part-number="{{ collection_request.item.part_number }}">
+                  <td class="text-center">{{ da_request.item.part_number }}</td>
+                  <td class="text-center">{{ da_request.item.name }}</td>
+                  <td class="text-center">{{ da_request.item.stock_bal }} {{ unit }}</td>
+                  <td class="text-center">{{ da_request.forwarded_quantity }} {{ unit }}</td>
+                  <td class="text-center">{% if collection_request.commander %} {{ da_request.approved_quantity }} {{ unit }}</td>
+                  {% else %} NaN {% endif %}
                 </tr>
-                {% endfor %}
+                {% endwith %} {% endif %} {% endfor %} {% endfor %}
               </tbody>
+
+              <!-- Submit Button -->
             </table>
           </div>
 
-          <!-- Reason and Demanded By Section -->forwarded_quantity
           <div class="container border border-top-0 border-secondary border-uniform">
             <div class="row d-flex w-100">
               <div class="col-md-6 col-6">
                 <div class="rounded h-100">
                   <label class="form-label fw-bold">Reason(s) for request:</label>
-                  <div class="w-100 d-flex align-items-center">
-                    <p class="mb-0">{{ collection_request.reason }}</p>
+                  <div class="form-floating">
+                    <div name="" class="rounded-3 border-light-subtle" style="height: 120px">{{cart.reason}}</div>
                   </div>
                 </div>
               </div>
@@ -208,7 +147,7 @@
                 <div class="rounded h-100">
                   <label class="form-label fw-bold d-block mb-1">Demanded By:</label>
                   <div class="d-flex justify-content-center pb-1">
-                    <img class="object-fit-cover w-100" style="max-height: 5rem; max-width: 350px" src="{{ collection_request.eco.signature.url }}" alt="User Signature" />
+                    <img class="object-fit-cover w-100" style="max-height: 5rem; max-width: 350px" src="{{ eco.signature.url }}" alt="User Signature" />
                   </div>
                 </div>
               </div>
@@ -218,10 +157,9 @@
           <div class="row w-100 p-3">
             <div class="col-md-6 col-6">
               <div class="p-3 rounded h-100 w-100 d-flex align-items-end justify-content-end">
-                <div class="w-100 d-flex flex-col h-100" style="">
+                <div class="w-100 h-100" style="">
                   <label class="form-label fw-bold text-nowrap pe-2">Depot Remarks:</label>
-                  <div class="border-bottom border-dark w-100 h-100">{{collection_request.depot_remark}}</div>
-                  <!--                    <hr class="bg-dark w-75 border-uniform">-->
+                  <div class="form-floating mb-3">{{cart.depot_remark}}</div>
                 </div>
               </div>
             </div>
@@ -233,23 +171,13 @@
                   <img class="object-fit-cover w-100" style="max-height: 5rem; max-width: 350px" src="{{ collection_request.commander.signature.url }}" alt="Commander Signature" />
                   {% endif %}
                   <p class="border-2 border-bottom w-100 border-dark fs-4 mb-0">{{ collection_request.approval_date|date:"Y-m-d" }}</p>
-                  {% comment %}
-                  <hr class="bg-dark w-75 border-uniform" />
-                  {% endcomment %}
                 </div>
               </div>
             </div>
           </div>
-          <!-- Print Button (Visible only if Approved) -->
-          {% if collection_request.status == APPROVED %}
-          <div class="text-end mb-3 mt-2 print-button w-100">
-            <a href="{% url 'requisition_form' collection_request.pk %}" class="btn btn-outline-success py-2">View</a>
-          </div>
-          {% endif %}
         </div>
       </div>
     </div>
-    {% endfor %}
   </div>
 </div>
 

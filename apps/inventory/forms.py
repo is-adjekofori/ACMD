@@ -104,7 +104,7 @@ class NonStockableTransactionForm(forms.ModelForm):
 class RequestCartForm(forms.ModelForm):
     class Meta:
         model = RequestCart
-        fields = ['reason']
+        fields = ['reason', 'depot_remark']
         widgets = {
             'reason': forms.Textarea(attrs={'class': 'form-control rounded-3 border-light-subtle'
                 , 'placeholder': 'Reason for request', 'rows': 3, "style":"height: 120px", "required":"required"}),
@@ -270,11 +270,7 @@ class WorkOrderForm(forms.ModelForm):
             'description': 'Detailed Description',
             'department': 'Assigned Department'
         }
-        help_texts = {
-            'designation': 'Enter a clear, concise title for this work order',
-            'description': 'Provide all relevant details about the work to be performed',
-            'department': 'Select the department responsible for this work order'
-        }
+       
         widgets = {
             'designation': forms.TextInput(attrs={
                 'class': 'form-control form-control-lg',

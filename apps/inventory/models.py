@@ -18,7 +18,6 @@ from django.urls import reverse
 CustomUser = get_user_model()
 
 
-
 def del_user(instance):
     return f'{instance} - {instance.email} was deleted'
 
@@ -292,7 +291,6 @@ class StockCollectionRequest(models.Model):
     status = models.CharField(max_length=5, choices=StockCollectionStatusChoices, default=StockCollectionStatusChoices.PENDING)
     work_order = models.ForeignKey('WorkOrder', on_delete=models.PROTECT, related_name='collection_request', null=True, blank=True)
     cart = models.ForeignKey('RequestCart', on_delete=models.PROTECT, related_name='collection_request',  null=True, blank=True)
-    depot_remark = models.TextField(null=True, blank=True)
     init_return = models.BooleanField(default=False)
     # reason
     
@@ -573,44 +571,47 @@ class DACollectionRequest(models.Model):
     def collected_quantity(self):
         return self.stocks.count() if self.item.item_type == InventoryItem.STOCKABLE else self.consumables.quantity_changed
     
-    def decline(self, eco):
+    def reject(self, user):
+        size = max(self.forwarded_quantity, self.approved_quantity)
+        self.item.reserved_quantity -= size
+        self.item.save(update_fields=['reserved_quantity'])
         self.status = self.StatusChoices.REJECTED
         self.save(update_fields=['status'])
         
-        # Email for ECO
-        # TODO: Add link to invalidate session token and delete request
-        send_mail(
-            subject=f"Request Denied",
-            message=(
-                f"Dear {eco},\n\n"
-                f"Request for '{self.item.name}' by {self.requested_by} was declined with your signature.\n\n"
-                f"If you didn't approve this request follow the link below:\n"
-                # f"{ request.build_absolute_uri(reverse("request_detail", kwargs={"pk": self.pk}))}\n\n"
-                f"Best regards,\n\n"
-                f"Your Team"
-            ),
-            from_email=settings.DEFAULT_FROM_EMAIL,  # Change this to your actual sender email
-            recipient_list=[getattr(eco, 'email')]
-        )
-        
-        # To DA
-        send_mail(
-            subject=f"Request Denied",
-            message=(
-                f"Dear {self.requested_by},\n\n"
-                f"Your request for'{self.item.name}' was denied by {eco}.\n\n"
-                f"Best regards,\n"
-                f"Your Team"
-            ),
-            from_email=settings.DEFAULT_FROM_EMAIL,  # Change this to your actual sender email
-            recipient_list=[getattr(self.requested_by, 'email')]
-        )
-        
+        # # Email for ECO
+        # # TODO: Add link to invalidate session token and delete request
+        # send_mail(
+        #     subject=f"Request Denied",
+        #     message=(
+        #         f"Dear {eco},\n\n"
+        #         f"Request for '{self.item.name}' by {self.requested_by} was declined with your signature.\n\n"
+        #         f"If you didn't approve this request follow the link below:\n"
+        #         # f"{ request.build_absolute_uri(reverse("request_detail", kwargs={"pk": self.pk}))}\n\n"
+        #         f"Best regards,\n\n"
+        #         f"Your Team"
+        #     ),
+        #     from_email=settings.DEFAULT_FROM_EMAIL,  # Change this to your actual sender email
+        #     recipient_list=[getattr(eco, 'email')]
+        # )
+        #
+        # # To DA
+        # send_mail(
+        #     subject=f"Request Denied",
+        #     message=(
+        #         f"Dear {self.requested_by},\n\n"
+        #         f"Your request for'{self.item.name}' was denied by {eco}.\n\n"
+        #         f"Best regards,\n"
+        #         f"Your Team"
+        #     ),
+        #     from_email=settings.DEFAULT_FROM_EMAIL,  # Change this to your actual sender email
+        #     recipient_list=[getattr(self.requested_by, 'email')]
+        # )
+        #
         AuditLog(
-            user=eco,
+            user=user,
             action='DECLINE',
             item=f'DA Request Item #{self.pk}',
-            details=f"DA Request request for '{self.item.name}' has been declined by {eco}"
+            details=f"DA Request request for '{self.item.name}' has been declined by {user}"
         )
     
     def approve(self):
@@ -704,11 +705,6 @@ class DACollectionRequest(models.Model):
             qty = stock[0]
         
         return {'name': self.item.name, 'quantity': qty, 'unit': self.item.unit_of_measurement}
-    
-    def reject(self):
-        size = max(self.forwarded_quantity, self.approved_quantity)
-        self.item.reserved_quantity -= size
-        self.item.save(update_fields=['reserved_quantity'])
         
         
     # def finish_return(self):
@@ -741,8 +737,9 @@ class DACollectionRequest(models.Model):
 
 
 class RequestCart(models.Model):
-    id = models.UUIDField(primary_key=True, unique=True, default=uuid.uuid4())
+    id = models.UUIDField(primary_key=True, unique=True, default=uuid.uuid4)
     reason = models.TextField(null=True, blank=True)
+    depot_remark = models.TextField(null=True, blank=True)
     status = models.CharField(
         max_length=5, choices=StockCollectionRequest.StockCollectionStatusChoices,
         default=StockCollectionRequest.StockCollectionStatusChoices.PENDING

@@ -220,7 +220,6 @@
             <tr>
               <th class="text-center fw-semibold">Cart ID</th>
               <th class="text-center fw-semibold">Created At</th>
-              <th class="text-center fw-semibold">Requested Items</th>
               <th class="text-center fw-semibold">Status</th>
               <th class="text-center fw-semibold"></th>
             </tr>
@@ -232,7 +231,6 @@
                 <span title="{{ req.id }}" data-bs-toggle="tooltip" data-bs-placement="top"> {{ req.id.hex|truncatechars:15 }} </span>
               </td>
               <td class="text-center">{{ req.modified_at|date:"d M, Y" }} <span class="text-primary"> @ {{ req.modified_at|time:"H:i" }}</span></td>
-              <td class="text-center">{{ req.collection_request.count }}</td>
               <td class="text-center text-danger fw-bold">{{ req.get_status_display }}</td>
 
               {% if tab == 'eco' %}

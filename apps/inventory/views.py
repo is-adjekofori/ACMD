@@ -1056,6 +1056,7 @@ class PendingRequestListView(ECOAdminMixin, ListView):
         grouped_requests = {}
         for date, items in groupby(context['pending_requests'], key=attrgetter('date')):
             grouped_requests[date] = list(items)
+            print(list(items))
             
         context['pending_requests'] = grouped_requests
         return context
@@ -1775,7 +1776,8 @@ class BatchRequestEditView(ECOAdminMixin, View):
         context = {
             'parent_formset': parent_formset,
             'da_formsets': da_formsets,
-            'cart_form': cart_form
+            'cart_form': cart_form,
+            'eco': CustomUser.objects.filter(role=RoleChoices.ECO).first()
         }
         
         return render(request, self.get_template_name(), context)
@@ -1841,7 +1843,7 @@ class BatchRequestEditView(ECOAdminMixin, View):
                 cart.status = StateChoices.APPROVED
             else:  # ECO
                 cart.status = StateChoices.FORWARDED
-            cart.save(update_fields=['status', 'modified_at', 'reason'])
+            cart.save(update_fields=['status', 'modified_at', 'reason', 'depot_remark'])
             
             messages.success(request, f"Successfully processed {processed_count} requests.")
             return redirect(self.success_url)
@@ -1883,7 +1885,7 @@ class BatchIssueRequestView(SupervisorMixin, View):
             count = collection_requests.update(status=StateChoices.ISSUED, supervisor=request.user, issue_date=timezone.now())
             
             for collection_request in collection_requests:
-                collection_request.da_request.all().update(status=StateChoices.ISSUED)
+                collection_request.da_request.filter(status=StateChoices.APPROVED).update(status=StateChoices.ISSUED)
             cart.status = StateChoices.ISSUED
             cart.save(update_fields=['status'])
             messages.success(request, f'Successfully issued {count} request from cart #{cart.pk}')
@@ -1893,6 +1895,7 @@ class BatchIssueRequestView(SupervisorMixin, View):
 class BatchActionView(ECOAdminMixin, View):
     def post(self, request, **kwargs):
         if request.POST.get('action_type') == 'forward' :
+            print('forward')
             ids = request.POST.getlist('selected_requests')
             cart = RequestCart.objects.create()
             StockCollectionRequest.objects.filter(id__in=ids).update(cart=cart)
@@ -1940,32 +1943,39 @@ class BatchRejectRequestView(ECOAdminMixin, View):
 class RejectRequestView(ECOAdminMixin, View):
     
     def post(self, request, **kwargs):
-        req = get_object_or_404(StockCollectionRequest.objects.select_related('cart'), pk=kwargs.get('pk'))
-        cart = req.cart
-        req.approve_reject(request.user)
-        # send_mail(
-        #     subject=f"NOTIFICATION: Request {req.first().rid} - REJECTED",
-        #     message=(
-        #         f"OFFICIAL COMMUNICATION\n\n"
-        #         f"RE: Stock Collection Request {req.first().rid} - REJECTED\n\n"
-        #         f"1. Your request for item '{}' has been REJECTED.\n"
-        #         f"2. Request processed by: {self.eco}\n"
-        #         f"3. Date/Time: {datetime.now().strftime('%d %b %Y %H%M hrs')}\n"
-        #         f"4. Status: CLOSED\n\n"
-        #         f"5. For further information, contact your unit supply officer.\n\n"
-        #         f"//SIGNED//\n"
-        #         f"{settings.ORGANIZATION_NAME}\n"
-        #         f"Supply Management Division"
-        #     ),
-        #     from_email=settings.DEFAULT_FROM_EMAIL,
-        #     recipient_list=[req.eco]
-        # )
-        if cart.collection_request.count() == 0:
-            cart.delete()
-            messages.info(request, f"Automatically deleted empty cart #{cart.pk}")
-            return redirect(reverse('pending_requests'))
-        messages.success(request, f"Request {[req.rid]} successfully rejected")
+        da_requests = DACollectionRequest.objects.filter(id__in=request.POST.getlist("request_ids"))
+        with transaction.atomic():
+            for da_request in da_requests:
+                da_request.reject(request.user)
+                
+            
         
+        # req = get_object_or_404(StockCollectionRequest.objects.select_related('cart'), pk=kwargs.get('pk'))
+        # cart = req.cart
+        # req.approve_reject(request.user)
+        # # send_mail(
+        # #     subject=f"NOTIFICATION: Request {req.first().rid} - REJECTED",
+        # #     message=(
+        # #         f"OFFICIAL COMMUNICATION\n\n"
+        # #         f"RE: Stock Collection Request {req.first().rid} - REJECTED\n\n"
+        # #         f"1. Your request for item '{}' has been REJECTED.\n"
+        # #         f"2. Request processed by: {self.eco}\n"
+        # #         f"3. Date/Time: {datetime.now().strftime('%d %b %Y %H%M hrs')}\n"
+        # #         f"4. Status: CLOSED\n\n"
+        # #         f"5. For further information, contact your unit supply officer.\n\n"
+        # #         f"//SIGNED//\n"
+        # #         f"{settings.ORGANIZATION_NAME}\n"
+        # #         f"Supply Management Division"
+        # #     ),
+        # #     from_email=settings.DEFAULT_FROM_EMAIL,
+        # #     recipient_list=[req.eco]
+        # # )
+        # if cart.collection_request.count() == 0:
+        #     cart.delete()
+        #     messages.info(request, f"Automatically deleted empty cart #{cart.pk}")
+        #     return redirect(reverse('pending_requests'))
+        # messages.success(request, f"Request {[req.rid]} successfully rejected")
+        #
         return redirect(request.META.get('HTTP_REFERER', '/'))
         
 

@@ -75,7 +75,7 @@
       <div id="row g-3 mb-3">
       {% for stock in stocks.all %}
   <div class="col-3 my-4">
-    <div class="card shadow-sm">
+    <div class="custom-card shadow-sm">
       <div class="card-body">
         <div class="d-flex justify-content-start mb-2">
           <span class="badge bg-success">{{stock.get_collection_status_display}}</span>
@@ -99,7 +99,7 @@
 
 {% for stock in consumables.all %}
   <div class="col-3 my-4">
-    <div class="card shadow-sm">
+    <div class="custom-card shadow-sm">
       <div class="card-body">
         <div class="d-flex justify-content-start mb-2">
           <span class="badge bg-success">{{stock.consumable.status}}</span>

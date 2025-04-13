@@ -40,7 +40,7 @@
 {% endif %}
 <div class="container mt-4">
   <!-- Work Order Header -->
-  <div class="card shadow-sm mb-4">
+  <div class="custom-card shadow-sm mb-4">
     <div class="card-body">
       <div class="d-flex justify-content-between align-items-center mb-3">
         <div>
@@ -164,7 +164,7 @@
 
   {% if tab == 'add-request' %} {% include 'inventory/request/da_collection_request_form.html' %} {% else %}
   <!-- Request Cards -->
-  <div class="card shadow border-0 rounded-3 mb-4">
+  <div class="custom-card shadow border-0 rounded-3 mb-4">
     <div class="card-body p-0">
       {% if stock_request %}
       <div class="table-responsive">
@@ -194,7 +194,7 @@
                 <span class="badge bg-secondary">{{ req.get_status_display }}</span>
                 {% endif %}
               </td>
-              <td class="py-3 text-muted">{{ req.created_at|date:"M d, Y" }}</td>
+              <td class="py-3 text-muted">{{ req.create_info.at|date:"M d, Y" }}</td>
               <td class="py-3 text-end pe-4">
                 <button
                   class="btn btn-sm btn-outline-primary"
@@ -206,9 +206,7 @@
                 >
                   <i class="bi bi-chevron-down me-1"></i>Details
                 </button>
-                {% comment %}
-                <a href="{% url 'view_request' req.id %}" class="btn btn-sm btn-outline-secondary ms-2"> <i class="bi bi-eye me-1"></i>View </a>
-                {% endcomment %}
+
               </td>
             </tr>
             <tr class="border-bottom">
@@ -230,7 +228,7 @@
                       </div>
                       <div class="mb-2">
                         <span class="text-muted small">Created</span>
-                        <div class="fw-medium">{{ req.created_at|date:"F d, Y H:i A" }}</div>
+                        <div class="fw-medium">{{ req.create_info.at|date:"F d, Y H:i A" }}</div>
                       </div>
                     </div>
 
@@ -242,6 +240,7 @@
                             <th class="text-center">Requested Qty</th>
                             <th class="text-center">Forwarded Qty</th>
                             <th class="text-center pe-3">Approved Qty</th>
+                            <th class="text-center pe-3">Status</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -249,8 +248,17 @@
                           <tr>
                             <td class="ps-3 py-2">{{ da_req.item }}</td>
                             <td class="text-center py-2">{{ da_req.requested_quantity }}</td>
-                            <td class="text-center py-2">{{ da_req.forwarded_quantity }}</td>
+                            {% if da_req.forwarded_quantity %}
+                            <td class="text-center pe-3 py-2">{{ da_req.forwarded_quantity }}</td>
+                            {% else %}
+                            <td class="text-center fw-bold pe-3 py-2">NaN</td>
+                            {% endif %}
+                            {% if da_req.approved_quantity %}
                             <td class="text-center pe-3 py-2">{{ da_req.approved_quantity }}</td>
+                            {% else %}
+                            <td class="text-center fw-bold pe-3 py-2">NaN</td>
+                            {% endif %}
+                            <td class="text-center fw-bold text-primary pe-3 py-2">{{ da_req.get_status_display }}</td>
                           </tr>
                           {% endfor %}
                         </tbody>

@@ -71,16 +71,18 @@
     </nav>
   </div>
 
-  <!-- Form starts here -->
-
   <div>
     <div>
-      <div class="card shadow-lg rounded-3">
-        <div class="mt-3 d-flex">
-          <button id="selectButton" class="btn btn-primary me-2">Select</button>
-          <button id="rejectButton" class="btn btn-danger" style="display: none">Reject (0)</button>
-        </div>
+      <div class="custom-card py-4 shadow-lg rounded-3">
+        <div class="mt-4 d-flex align-items-center justify-content-end w-100 mt-5 pe-3">
+          <button type="button" id="selectButton" class="btn btn-outline-primary me-3 px-4 shadow-sm">Select Items</button>
 
+          <button type="button" id="rejectButton" class="btn btn-danger px-4 d-flex align-items-center shadow-sm" style="display: none">
+            <span>Reject</span>
+          </button>
+
+          <button type="button" id="cancelSelectionButton" class="btn btn-outline-secondary ms-2 px-3 shadow-sm" style="display: none"><i class="bi bi-x me-1"></i>Cancel</button>
+        </div>
         <div class="card-body">
           <div class="container border border-secondary border-uniform">
             <div class="row">
@@ -134,7 +136,7 @@
                   <th class="text-center">SN</th>
                   <th class="text-center">Part Number</th>
                   <th class="text-center">Designation</th>
-                  <th class="text-center">Stock Balance</th>
+                  <th class="text-center">Quantity In Stock</th>
                   <th class="text-center">Requested Quantity</th>
                   <th class="text-center">Approve Quantity</th>
                 </tr>
@@ -148,9 +150,9 @@
                   </td>
                   <td class="text-center">{{ da_request.item.part_number }}</td>
                   <td class="text-center">{{ da_request.item.name }}</td>
-                  <td class="text-center">{{ da_request.item.stock_bal }} {{ unit }}</td>
+                  <td class="text-center">{{ da_request.item.quantity }} {{ unit }}</td>
                   <td class="text-center">{{ da_request.forwarded_quantity }} {{ unit }}</td>
-                  <td class="text-center">{% if collection_request.commander %} {{ da_request.approved_quantity }} {{ unit }} {% else %} NaN {% endif %}</td>
+                  <td class="text-center">{% if collection_request.approve_info %} {{ da_request.approved_quantity }} {{ unit }} {% else %} NaN {% endif %}</td>
                 </tr>
                 {% endwith %} {% endif %} {% endfor %} {% endfor %}
               </tbody>
@@ -171,7 +173,7 @@
                 <div class="rounded h-100">
                   <label class="form-label fw-bold d-block mb-1">Demanded By:</label>
                   <div class="d-flex justify-content-center pb-1">
-                    <img class="object-fit-cover w-100" style="max-height: 5rem; max-width: 350px" src="{{ eco.signature.url }}" alt="User Signature" />
+                    <img class="object-fit-cover w-100" style="max-height: 5rem; max-width: 350px" src="{{ forward_info.by.signature.url }}" alt="User Signature" />
                   </div>
                 </div>
               </div>
@@ -191,10 +193,8 @@
               <div class="p-3 rounded h-100 d-flex">
                 <label class="form-label fw-bold d-block mb-1 pe-2 text-nowrap">Authorized By:</label>
                 <div class="w-100 d-flex flex-column align-items-end">
-                  {% if collection_request.commander%}
-                  <img class="object-fit-cover w-100" style="max-height: 5rem; max-width: 350px" src="{{ collection_request.commander.signature.url }}" alt="Commander Signature" />
-                  {% endif %}
-                  <p class="border-2 border-bottom w-100 border-dark fs-4 mb-0">{{ collection_request.approval_date|date:"Y-m-d" }}</p>
+                  <img class="object-fit-cover w-100" style="max-height: 5rem; max-width: 350px" src="{{ approve_info.by.signature.url }}" alt="Commander Signature" />
+                  <p class="border-2 border-bottom w-100 border-dark fs-4 mb-0">{{ approve_info.at|date:"Y-m-d" }}</p>
                 </div>
               </div>
             </div>
@@ -206,15 +206,17 @@
   <form id="collection-request-form" method="post" action="{{ request.path }}" class="d-inline">
     {% csrf_token %}
     <div class="d-grid gap-2 col-md-6 mx-auto mt-5">
-      <button type="button" class="btn btn-success btn-lg py-3" onclick="confirmAction()"><i class="bi bi-check-circle me-2"></i>Issue Collection Request</button>
+      <button type="button" class="btn btn-success btn-lg py-3" onclick="confirmAction('Issue Collection Request', 'Are you sure you want to issue this collection request?', 'collection-request-form')">
+        <i class="bi bi-check-circle me-2"></i>Issue Collection Request
+      </button>
     </div>
   </form>
 
   <script>
-    function confirmAction() {
+    function confirmAction(label, message, formId) {
       // Update modal content
-      document.getElementById("confirmActionModalLabel").textContent = "Issue Collection Request";
-      document.getElementById("confirmActionMessage").textContent = "Are you sure you want to issue this collection request?";
+      document.getElementById("confirmActionModalLabel").textContent = label;
+      document.getElementById("confirmActionMessage").textContent = message;
 
       // Configure button style based on action
       const confirmBtn = document.getElementById("confirmActionBtn");
@@ -225,7 +227,7 @@
 
       // Set up the confirm button action
       confirmBtn.onclick = function () {
-        document.getElementById("collection-request-form").submit();
+        document.getElementById(formId).submit();
 
         modal.hide();
       };
@@ -285,12 +287,14 @@
         });
 
         if (selectedRequestIds.length > 0) {
-          // Create and submit form with selected IDs
-          const form = document.createElement("form");
+          // Create and submit form with selected IDs - properly get or create form
+          const form = document.getElementById("jkewvonewljfojvnr") || document.createElement("form");
           form.method = "POST";
           form.action = "{% url 'reject_request' %}";
+          form.id = "jkewvonewljfojvnr";
 
           // Add CSRF token
+          form.innerHTML = "";
           const csrfToken = document.createElement("input");
           csrfToken.type = "hidden";
           csrfToken.name = "csrfmiddlewaretoken";
@@ -306,8 +310,13 @@
             form.appendChild(input);
           });
 
-          document.body.appendChild(form);
-          form.submit();
+          // Only append to body if it's not already there
+          if (!document.getElementById("jkewvonewljfojvnr")) {
+            document.body.appendChild(form);
+          }
+
+          // Show confirmation dialog before submitting
+          confirmAction("Confirm Reject", `Are you sure you want to reject ${selectedRequestIds.length} requests. Action can not be undone`, "jkewvonewljfojvnr");
         }
       });
     });

@@ -106,7 +106,7 @@
     <!-- Welcome & Header Section -->
     <div class="row mb-4">
         <div class="col-12">
-            <div class="card dashboard-card">
+            <div class="custom-card dashboard-card">
                 <div class="card-body d-flex justify-content-between align-items-center">
                     <div>
                         <h1 class="h3 mb-0">Welcome, {{ user.get_role_display }}</h1>
@@ -124,7 +124,7 @@
     <div class="row g-4 mb-4">
         <!-- Profile Card -->
         <div class="col-lg-4">
-            <div class="card dashboard-card profile-card">
+            <div class="custom-card dashboard-card profile-card">
                 <div class="card-body p-4">
                     <div class="text-center mb-4">
                         <img src="{{ request.user.get_profile_image_url }}" alt="Profile Image" class="rounded-circle profile-img mb-3" width="110" height="110">
@@ -154,7 +154,7 @@
         <div class="col-lg-8">
             <div class="row g-4 h-100">
                 <div class="col-md-6">
-                    <div class="card dashboard-card stat-card h-100">
+                    <div class="custom-card dashboard-card stat-card h-100">
                         <div class="card-body">
                             <div class="stat-icon text-warning">
                                 <i class="fas fa-clock"></i>
@@ -174,7 +174,7 @@
                     </div>
                 </div>
                 <div class="col-md-6">
-                    <div class="card dashboard-card stat-card h-100">
+                    <div class="custom-card dashboard-card stat-card h-100">
                         <div class="card-body">
                             <div class="stat-icon text-success">
                                 <i class="fas fa-check-circle"></i>
@@ -195,7 +195,7 @@
     <div class="row g-4 mb-4">
         <!-- Stock Requests Chart -->
         <div class="col-lg-6">
-            <div class="card dashboard-card">
+            <div class="custom-card dashboard-card">
                 <div class="card-header py-3">
                     <h5 class="mb-0 fw-semibold">Stock Requests Overview</h5>
                 </div>
@@ -209,7 +209,7 @@
 
         <!-- Monthly Activity Chart -->
         <div class="col-lg-6">
-            <div class="card dashboard-card">
+            <div class="custom-card dashboard-card">
                 <div class="card-header py-3">
                     <h5 class="mb-0 fw-semibold">Monthly Activity</h5>
                 </div>
@@ -225,7 +225,7 @@
     <!-- Items Activity Chart -->
     <div class="row mb-4">
         <div class="col-12">
-            <div class="card dashboard-card">
+            <div class="custom-card dashboard-card">
                 <div class="card-header py-3">
                     <h5 class="mb-0 fw-semibold">Items Activity This Month</h5>
                 </div>
@@ -241,7 +241,7 @@
     <!-- Recent Activity Section -->
     <div class="row mb-4">
         <div class="col-12">
-            <div class="card dashboard-card">
+            <div class="custom-card dashboard-card">
                 <div class="card-header py-3 d-flex justify-content-between align-items-center">
                     <h5 class="mb-0 fw-semibold">Recent Activity</h5>
                     <div class="dropdown">
@@ -318,7 +318,7 @@
     <!-- Quick Links Section (Optional) -->
     <div class="row g-4 mb-4">
         <div class="col-md-4">
-            <div class="card dashboard-card">
+            <div class="custom-card dashboard-card">
                 <div class="card-body text-center p-4">
                     <div class="mb-3">
                         <i class="fas fa-box-open fa-3x text-primary"></i>
@@ -332,7 +332,7 @@
             </div>
         </div>
         <div class="col-md-4">
-            <div class="card dashboard-card">
+            <div class="custom-card dashboard-card">
                 <div class="card-body text-center p-4">
                     <div class="mb-3">
                         <i class="fas fa-chart-line fa-3x text-success"></i>
@@ -346,7 +346,7 @@
             </div>
         </div>
         <div class="col-md-4">
-            <div class="card dashboard-card">
+            <div class="custom-card dashboard-card">
                 <div class="card-body text-center p-4">
                     <div class="mb-3">
                         <i class="fas fa-life-ring fa-3x text-info"></i>

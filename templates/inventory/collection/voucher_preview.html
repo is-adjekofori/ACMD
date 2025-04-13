@@ -9,7 +9,7 @@
         }
 
         /* Ensure the card takes full width for printing */
-        .card {
+        .custom-card {
             width: 100%;
             border: none;
             box-shadow: none;
@@ -104,7 +104,11 @@
                 </tr>
             </thead>
             <tbody>
+
+                {% for collection_request in cart.collection_request.all %}
+                {% if collection_request.status == COLLECTED %}
                 {% for item in collection_request.da_request.all %}
+                {% if item.status == COLLECTED %}
                     <tr>
                         <!-- General columns -->
                         <td class="text-center"></td> <!-- VOCAB SECT -->
@@ -127,6 +131,9 @@
                             </table>
                         </td>
                     </tr>
+                {% endif %}
+                {% endfor %}
+                {% endif %}
                 {% endfor %}
             </tbody>
         </table>
@@ -143,13 +150,12 @@
                 <ul class="h-100 list-unstyled d-flex flex-column gap-2 border-secondary justify-content-between">
                     <li class="d-flex align-items-center border-bottom border-dark ps-1 fw-bold">DEMANDED/RETURNED BY</li>
                     <li class="d-flex align-items-center border-bottom border-dark ps-1 gap-2"><strong>FLT/SECT/MQ:</strong>  ECO</li>
-                    <li class="d-flex align-items-center border-bottom border-dark ps-1 gap-2"><strong>INVENTORY/SVC NO:</strong> {{ collection_request.eco.service_no }}</li>
-                    <li class="d-flex flex-column border-bottom border-dark ps-1 gap-2"><strong>NAME:</strong> {{collection_request.eco.build_username.upper}}</li>
+                    <li class="d-flex align-items-center border-bottom border-dark ps-1 gap-2"><strong>INVENTORY/SVC NO:</strong> {{ cart.forward_info.by.service_no }}</li>
+                    <li class="d-flex flex-column border-bottom border-dark ps-1 gap-2"><strong>NAME:</strong> {{cart.forward_info.by.build_username.upper}}</li>
                     <li class="d-flex flex-column  ps-1 gap-2"><strong>SIGNATURE/DATE:</strong> 
                         <div class="w-100 d-flex flex-column align-items-end">
-                                <img class="object-fit-cover w-100" style="max-height: 5rem; max-width: 350px" src="{{ collection_request.eco.signature.url }}" alt="Commander Signature">
-                            {% if collection_request.status == APPROVED %}
-                            {% endif %}
+                                <img class="object-fit-cover w-100" style="max-height: 5rem; max-width: 350px" src="{{ cart.forward_info.by.signature.url }}" alt="Commander Signature">
+
                         </div>
                     </li>
                 </ul>
@@ -160,13 +166,12 @@
                     <div class="">   
                         <div>
                             <ul class="h-100 list-unstyled d-flex flex-column gap-2 border-secondary justify-content-between">
-                                <li class="d-flex flex-column border-bottom border-dark ps-1 gap-2"><strong>NAME:</strong> {{collection_request.supervisor.build_username.upper}}</li>
+                                <li class="d-flex flex-column border-bottom border-dark ps-1 gap-2"><strong>NAME:</strong> {{cart.issue_info.by.build_username.upper}}</li>
                                 <li class="d-flex flex-column  ps-1 gap-2"><strong>SIGNATURE/DATE:</strong> 
                                     <div class="w-100 d-flex flex-column align-items-end">
-                                            <img class="object-fit-cover w-100" style="max-height: 5rem; max-width: 350px" src="{{ collection_request.supervisor.signature.url }}" alt="Commander Signature">
-                                        {% if collection_request.status == APPROVED %}
-                                        {% endif %}
-                                        <p class="w-100 border-dark fs-5 mb-0 fst-italic">{{ collection_request.approval_date|date:"Y-m-d" }}</p>
+                                            <img class="object-fit-cover w-100" style="max-height: 5rem; max-width: 350px" src="{{ cart.issue_info.by.signature.url }}" alt="Commander Signature">
+
+                                        <p class="w-100 border-dark fs-5 mb-0 fst-italic">{{ cart.approve_info.at|date:"Y-m-d" }}</p>
                                     </div>
                                 </li>
                             </ul>

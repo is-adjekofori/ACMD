@@ -1,84 +1,205 @@
 {% extends 'base.html' %} {% load form_filters %} {% load tool_filters %} {% block content %}
+<style>
+  .action-buttons-container {
+    transition: all 0.3s ease;
+    position: absolute;
+    top: 24px;
+    right: 24px;
+    z-index: 1050;
+    display: flex;
+    gap: 12px;
+  }
 
-<div class="modal fade" id="rejectConfirmModal" tabindex="-1" aria-labelledby="rejectConfirmModalLabel" aria-hidden="true" style="background: rgba(0, 0, 0, 0.3); backdrop-filter: blur(15px)">
+  .action-buttons-container button {
+    border-radius: 8px;
+    min-width: 120px;
+    font-weight: 500;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 20px;
+  }
+
+  .quantity-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .quantity-btn {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    background-color: #f3f4f6;
+    border: 1px solid #e5e7eb;
+    font-size: 18px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .quantity-btn:hover {
+    background-color: #e5e7eb;
+  }
+
+  .quantity-display {
+    font-size: 16px !important;
+    margin: 0;
+    padding: 0 8px;
+    min-width: 40px;
+    text-align: center;
+    font-weight: 600 !important;
+  }
+
+  .work-order-card {
+    background-color: var(--light);
+    border-radius: 8px;
+    padding: 16px;
+  }
+
+  .status-badge {
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .submission-container {
+    background-color: white;
+    border-radius: 12px;
+    box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.05);
+    padding: 24px;
+    position: sticky;
+    bottom: 0;
+    z-index: 90;
+    margin-top: 40px;
+  }
+
+  /* Animation for selection mode */
+  @keyframes pulse {
+    0% {
+      box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4);
+    }
+    70% {
+      box-shadow: 0 0 0 8px rgba(37, 99, 235, 0);
+    }
+    100% {
+      box-shadow: 0 0 0 0 rgba(37, 99, 235, 0);
+    }
+  }
+
+  .selection-mode .inventory-row:hover {
+    background-color: rgba(37, 99, 235, 0.05);
+  }
+
+  .selection-mode .request-checkbox:checked ~ .row-number {
+    background-color: var(--primary);
+    color: white;
+    border-radius: 50%;
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: pulse 1.5s infinite;
+  }
+</style>
+
+<!-- Modal for Rejection Confirmation -->
+<div class="modal fade" id="rejectConfirmModal" tabindex="-1" aria-labelledby="rejectConfirmModalLabel" aria-hidden="true" style="background: rgba(0, 0, 0, 0.3); backdrop-filter: blur(8px)">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title" id="rejectConfirmModalLabel">Confirm Rejection</h5>
+      <div class="modal-header border-0">
+        <h5 class="modal-title fw-bold" id="rejectConfirmModalLabel">Confirm Rejection</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
-      <div class="modal-body">Are you sure you want to reject this request? This action cannot be undone.</div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+      <div class="modal-body py-4">
+        <div class="d-flex align-items-center">
+          <div class="text-danger me-3">
+            <i class="bi bi-exclamation-triangle-fill" style="font-size: 24px"></i>
+          </div>
+          <p class="mb-0">Are you sure you want to reject this request? This action cannot be undone.</p>
+        </div>
+      </div>
+      <div class="modal-footer border-0">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
         <button type="button" class="btn btn-danger" id="confirmRejectBtn">Reject Request</button>
       </div>
     </div>
   </div>
 </div>
-<!-- Add this modal to your HTML -->
-<div class="modal fade" id="quantityModal" tabindex="-1" aria-labelledby="quantityModalLabel" aria-hidden="true" style="background: rgba(0, 0, 0, 0.3); backdrop-filter: blur(15px)">
+
+<!-- Modal for Setting Quantity -->
+<div class="modal fade" id="quantityModal" tabindex="-1" aria-labelledby="quantityModalLabel" aria-hidden="true" style="background: rgba(0, 0, 0, 0.3); backdrop-filter: blur(8px)">
   <div class="modal-dialog modal-sm modal-dialog-centered">
     <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title" id="quantityModalLabel">Set Quantity</h5>
+      <div class="modal-header border-0">
+        <h5 class="modal-title fw-bold" id="quantityModalLabel">Set Quantity</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
-      <div class="modal-body">
+      <div class="modal-body py-4">
         <div class="mb-3">
-          <label for="quantityInput" class="form-label">Enter quantity:</label>
+          <label for="quantityInput" class="form-label small text-muted">Enter quantity:</label>
           <input type="number" class="form-control" id="quantityInput" min="0" />
-          <small class="text-muted" id="maxQuantityInfo">Available: <span id="availableQuantity">0</span></small>
+          <div class="d-flex align-items-center mt-2">
+            <i class="bi bi-info-circle text-primary me-2"></i>
+            <small class="text-muted" id="maxQuantityInfo">Available: <span id="availableQuantity" class="fw-bold">0</span></small>
+          </div>
         </div>
       </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+      <div class="modal-footer border-0">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
         <button type="button" class="btn btn-primary" id="setQuantityBtn">Set Quantity</button>
       </div>
     </div>
   </div>
 </div>
-<div class="container py-5">
-  <div class="container-fluid">
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
-      <div class="mb-3 mb-md-0">
-        <h2 class="fw-bold mb-1">Store Requisition Form</h2>
-        <div class="bg-dark" style="height: 3px; width: 60px"></div>
-      </div>
 
-      <div class="d-flex align-items-center">
-        {%comment%}
-        <form method="GET" class="d-flex me-3">
-          <div class="input-group">
-            <input type="text" name="q" class="form-control border-end-0" placeholder="Search requests..." value="{{ request.GET.q }}" />
-            <span class="input-group-text bg-white border-start-0">
-              <i class="bi bi-search text-muted"></i>
-            </span>
-            <button type="submit" class="btn btn-primary">Search</button>
-          </div>
-        </form>
-        {%endcomment%}
+<div class="page-header py-3 mb-4">
+  <div class="container">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center">
+      <div>
+        <h2 class="fw-bold mb-1">Store Requisition Form</h2>
+        <div class="bg-primary" style="height: 3px; width: 60px"></div>
+      </div>
+      <div class="action-buttons-container">
+        <button id="selectButton" class="btn btn-outline-secondary">
+          <i class="bi bi-check-square me-1"></i>
+          Select Items
+        </button>
+        <button id="rejectButton" class="btn btn-danger" style="display: none">
+          <i class="bi bi-x-circle me-1"></i>
+          Reject (<span id="selectedCount">0</span>)
+        </button>
       </div>
     </div>
 
-    <!-- Optional breadcrumb navigation -->
-    <nav aria-label="breadcrumb" class="mb-4">
+    <!-- Breadcrumb navigation -->
+    <nav aria-label="breadcrumb" class="mt-3">
       <ol class="breadcrumb small">
         <li class="breadcrumb-item"><a href="{% url 'index' %}" class="text-decoration-none">Dashboard</a></li>
-        <li class="breadcrumb-item active" aria-current="page"><a href="{% url 'pending_requests' %}" class="text-decoration-none">Requests</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'pending_requests' %}" class="text-decoration-none">Requests</a></li>
         <li class="breadcrumb-item active" aria-current="page">{{cart_form.instance.id.hex}}</li>
       </ol>
     </nav>
   </div>
+</div>
 
+<div class="container py-3">
   <!-- Form starts here -->
   <form method="POST">
-    {% csrf_token %}
+    {% csrf_token %} {{cart_form.id.as_hidden}}
 
-    <div class="card mb-4 border-light shadow-lg py-4 mt-4">
-      <div class="card-body p-3">
-        <h4 class="text-muted">Reason*</h4>
+    <div class="custom-card mb-4">
+      <div class="card-body p-4">
+        <h5 class="text-muted mb-3">Request Reason</h5>
         <div class="form-floating">
-          {{ cart_form.reason|add_class:"form-control border-light-subtle" }}
+          {{ cart_form.reason|add_class:"form-control" }}
           <label for="{{ cart_form.reason.id_for_label }}">Add a reason for this request</label>
         </div>
         {% if cart_form.reason.errors %}
@@ -88,8 +209,10 @@
         {% endif %}
       </div>
     </div>
+
     {{ parent_formset.management_form }} {% for parent_form in parent_formset %} {{parent_form.work_order.as_hidden}} {{parent_form.id.as_hidden}}
-    <div class="card shadow-lg border-0 my-5 pb-5">
+
+    <div class="custom-card my-4">
       <div class="card-body p-4">
         <!-- Display messages -->
         {% if messages %} {% for message in messages %}
@@ -100,95 +223,135 @@
         {% endfor %} {% endif %}
 
         <!-- Work Order Information -->
-        <div class="mb-4 p-3 border-bottom d-flex justify-content-between align-items-center">
-          <div class="row align-items-center w-75">
-            <div class="col-12">
+        <div class="work-order-card mb-4">
+          <div class="row align-items-center">
+            <div class="col-md-6">
               <h5 class="text-muted mb-1">Work Order</h5>
-              <h4 class="mb-0">{{parent_form.instance.work_order}}</h4>
+              <h4 class="mb-2">{{parent_form.instance.work_order}}</h4>
+              <div class="d-flex align-items-center gap-3">
+                <div>
+                  <span class="text-muted small d-block">Department</span>
+                  <span class="fw-medium">{{parent_form.instance.work_order.department}}</span>
+                </div>
+                <div class="vr" style="height: 30px"></div>
+                <div>
+                  <span class="text-muted small d-block">Status</span>
+                  <span class="status-badge bg-warning text-dark">Pending</span>
+                </div>
+              </div>
             </div>
-            <div class="col-md-6 mt-2">
-              <span class="text-muted small">Department</span>
-              <div class="fw-medium">{{parent_form.instance.work_order.department}}</div>
-            </div>
-            <div class="col-md-6 mt-2">
-              <span class="text-muted small">Description</span>
-              <div class="fw-medium">{{parent_form.instance.work_order.description}}</div>
+            <div class="col-md-6 mt-3 mt-md-0">
+              <h6 class="text-muted mb-1">Description</h6>
+              <p class="mb-0">{{parent_form.instance.work_order.description}}</p>
             </div>
           </div>
-          <a href="#" class="btn btn-outline-danger rounded-pill" onclick="confirmReject('{% url 'reject_request' parent_form.instance.pk %}')">
-            <i class="bi bi-x-circle me-1"></i>
-            Reject
-          </a>
+          <div class="d-flex justify-content-end mt-3">
+            {%comment%}
+            <button type="button" class="btn btn-outline-danger btn-sm" onclick="confirmReject('{% url 'reject_request' parent_form.instance.pk %}')">
+              <i class="bi bi-x-circle me-1"></i>
+              Reject Work Order
+            </button>
+            {%endcomment%}
+          </div>
         </div>
 
         <!-- Requested Items Formset -->
         <div class="requested-items-formset mt-5">
-          <h4 class="mb-3 border-bottom pb-2">Requested Items</h4>
+          <h4 class="mb-3 d-flex align-items-center">
+            <i class="bi bi-box-seam me-2 text-primary"></i>
+            Requested Items
+          </h4>
+
           {% with da_formset=da_formsets|get_item:forloop.counter0 %} {{ da_formset.management_form }} {% for subform in da_formset %} {{subform.item.as_hidden }} {{ subform.id.as_hidden }} {{ subform.requested_quantity.as_hidden }}
-          {{subform.approved_quantity.as_hidden }} {{ subform.stocks.as_hidden }} {% with unit=subform.instance.item.unit_of_measurement %} {% endwith %} {% endfor %} {%comment%}
-          <button id="toggleDeleteColumn" class="btn btn-outline-secondary mb-3"><i class="bi bi-trash"></i> Select</button>
-          {%endcomment%}
-          <table class="table table-striped table-sm">
-            <thead>
-              <tr>
-                <th class="text-center delete-column d-none">Reject</th>
+          {{subform.approved_quantity.as_hidden }} {{ subform.stocks.as_hidden }} {% endfor %}
 
-                <th class="text-center">Part Number</th>
-                <th class="text-center">Designation</th>
-                <th class="text-center">Stock Balance</th>
-                <th class="text-center">Requested Quantity</th>
-                <th class="text-center">Forwarded Quantity</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for subform in da_formset %} {% with unit=subform.instance.item.unit_of_measurement %}
-              <tr class="inventory-row" data-part-number="{{ subform.instance.item.part_number }}">
-                <td class="text-center delete-column d-none">{{ subform.rejected|with_attrs:"class:form-check-input" }}</td>
-                <td class="text-center">{{ subform.instance.item.part_number }}</td>
-                <td class="text-center">{{ subform.instance.item.name }}</td>
-                <td class="text-center">
-                  <div class="d-flex justify-content-center text-primary align-items-center gap-1 w-100">
-                    <p class="quantity-display fw-bold fs-4 stock-balance" data-part-number="{{ subform.instance.item.part_number }}">{{ subform.instance.item.stock_bal }}</p>
-                    {{ unit }}
-                  </div>
-                </td>
-                <td class="text-center fw-bold">
-                  <div class="d-flex justify-content-center align-items-center gap-1 w-100">
-                    <p class="fw-bold text-muted fs-4">{{ subform.instance.requested_quantity }}</p>
-                    {{ unit }}
-                  </div>
-                </td>
-                <td class="text-center">
-                  <div class="input-group d-flex justify-content-center">
-                    <button type="button" class="btn btn-outline-secondary rounded-3 decrease-qty" data-part-number="{{ subform.instance.item.part_number }}" style="width: 40px; height: 40px">-</button>
-
-                    {{ subform.forwarded_quantity|add_class:"form-control quantity-input d-none"|with_attrs:"readonly:readonly" }}
-                    <div class="d-flex justify-content-center align-items-center gap-1 mx-4">
-                      <p class="quantity-display fw-bold text-muted fs-4 p-0">0</p>
-                      {{ unit }}
+          <div class="table-responsive">
+            <table class="table table-hover">
+              <thead>
+                <tr>
+                  <th class="text-center" style="width: 60px">#</th>
+                  <th>Part Number</th>
+                  <th>Designation</th>
+                  <th class="text-center">Stock Balance</th>
+                  <th class="text-center">Requested</th>
+                  <th class="text-center">Forwarded</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for subform in da_formset %} {% with unit=subform.instance.item.unit_of_measurement %}
+                <tr class="inventory-row" data-part-number="{{ subform.instance.item.part_number }}">
+                  <td class="text-center sn-cell">
+                    <div class="d-flex justify-content-center align-items-center">
+                      <span class="row-number">{{ forloop.counter }}</span>
+                      <input type="checkbox" class="request-checkbox ms-2" data-request-id="{{ subform.instance.pk }}" style="display: none" />
                     </div>
-                    <button type="button" class="btn btn-outline-secondary rounded-3 increase-qty" data-part-number="{{ subform.instance.item.part_number }}" style="width: 40px; height: 40px">+</button>
-                  </div>
-                  {% if subform.forwarded_quantity.errors %} {{ subform.forwarded_quantity.errors }} {% endif %}
-                </td>
-              </tr>
-              {% endwith %} {% endfor %}
-            </tbody>
-          </table>
+                  </td>
+                  <td>
+                    <span class="fw-medium">{{ subform.instance.item.part_number }}</span>
+                  </td>
+                  <td>{{ subform.instance.item.name }}</td>
+                  <td class="text-center">
+                    <div class="d-flex justify-content-center align-items-center">
+                      <span class="stock-balance fw-bold" data-part-number="{{ subform.instance.item.part_number }}">{{ subform.instance.item.stock_bal }}</span>
+                      <span class="ms-1 text-muted">{{ unit }}</span>
+                    </div>
+                  </td>
+                  <td class="text-center">
+                    <div class="d-flex justify-content-center align-items-center">
+                      <span class="fw-medium">{{ subform.instance.requested_quantity }}</span>
+                      <span class="ms-1 text-muted">{{ unit }}</span>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="quantity-controls">
+                      <button type="button" class="quantity-btn decrease-qty" data-part-number="{{ subform.instance.item.part_number }}">-</button>
+
+                      {{ subform.forwarded_quantity|add_class:"form-control quantity-input d-none"|with_attrs:"readonly:readonly" }}
+                      <div class="d-flex align-items-center">
+                        <span class="quantity-display">0</span>
+                        <span class="text-muted">{{ unit }}</span>
+                      </div>
+
+                      <button type="button" class="quantity-btn increase-qty" data-part-number="{{ subform.instance.item.part_number }}">+</button>
+                    </div>
+                    {% if subform.forwarded_quantity.errors %}
+                    <div class="text-danger small mt-1">{{ subform.forwarded_quantity.errors }}</div>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endwith %} {% endfor %}
+              </tbody>
+            </table>
+          </div>
           {%endwith%}
         </div>
-
-        <!-- Submit Button -->
       </div>
     </div>
+
     {% endfor %}
-    <div class="d-grid gap-2 col-md-6 mx-auto mt-5">
-      <button type="submit" class="btn btn-success btn-lg py-3"><i class="bi bi-check-circle me-2"></i>Forward Collection Request</button>
+
+    <div class="submission-container">
+      <div class="row align-items-center">
+        <div class="col-md-6">
+          <p class="mb-0 text-muted">Review all items before submitting your request.</p>
+        </div>
+        <div class="col-md-6 text-end">
+          <button type="submit" class="btn btn-success btn-lg"><i class="bi bi-check-circle me-2"></i>Forward Collection Request</button>
+        </div>
+      </div>
     </div>
   </form>
 </div>
 
 <script>
+  // Add your existing JavaScript here or link to external script
+  document.addEventListener("DOMContentLoaded", function () {
+    // Initialize tooltips
+    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    tooltipTriggerList.map(function (tooltipTriggerEl) {
+      return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+  });
   function confirmReject(rejectURL) {
     // Show the modal
     const modal = new bootstrap.Modal(document.getElementById("rejectConfirmModal"));
@@ -216,39 +379,86 @@
     };
   }
 
-  // Wait for document to be fully loaded
   document.addEventListener("DOMContentLoaded", function () {
-    const toggleDeleteColumnBtn = document.getElementById("toggleDeleteColumn");
-    const deleteColumns = document.querySelectorAll(".delete-column");
+    const selectButton = document.getElementById("selectButton");
+    const rejectButton = document.getElementById("rejectButton");
+    const rowNumbers = document.querySelectorAll(".row-number");
+    const checkboxes = document.querySelectorAll(".request-checkbox");
+    let selectionMode = false;
 
-    // Toggle delete columns visibility
-    toggleDeleteColumnBtn.addEventListener("click", function () {
-      deleteColumns.forEach((col) => {
-        col.classList.toggle("d-none");
-      });
+    // Function to toggle between number display and checkbox display
+    function toggleSelectionMode() {
+      selectionMode = !selectionMode;
+
+      if (selectionMode) {
+        // Switch to selection mode
+        rowNumbers.forEach((num) => (num.style.display = "none"));
+        checkboxes.forEach((checkbox) => (checkbox.style.display = "inline-block"));
+        selectButton.textContent = "Cancel";
+        rejectButton.style.display = "block";
+      } else {
+        // Switch back to number display mode
+        rowNumbers.forEach((num) => (num.style.display = "inline-block"));
+        checkboxes.forEach((checkbox) => {
+          checkbox.checked = false;
+          checkbox.style.display = "none";
+        });
+        selectButton.textContent = "Select";
+        rejectButton.style.display = "none";
+        updateRejectButton();
+      }
+    }
+
+    // Update button text and state based on selected checkboxes
+    function updateRejectButton() {
+      const selectedCount = document.querySelectorAll(".request-checkbox:checked").length;
+      rejectButton.textContent = `Reject (${selectedCount})`;
+      rejectButton.disabled = selectedCount === 0;
+    }
+
+    // Add event listener to select button
+    selectButton.addEventListener("click", toggleSelectionMode);
+
+    // Add event listeners to checkboxes
+    checkboxes.forEach((checkbox) => {
+      checkbox.addEventListener("change", updateRejectButton);
     });
-  });
 
-  document.addEventListener("DOMContentLoaded", function () {
-    // Select all functionality
-    const selectAllCheckbox = document.getElementById("select-all");
-    const rowCheckboxes = document.querySelectorAll(".row-checkbox");
+    // Handle reject button click
+    rejectButton.addEventListener("click", function () {
+      const selectedRequestIds = [];
 
-    selectAllCheckbox.addEventListener("change", function () {
-      rowCheckboxes.forEach((checkbox) => {
-        checkbox.checked = selectAllCheckbox.checked;
+      // Gather all selected request IDs
+      document.querySelectorAll(".request-checkbox:checked").forEach((checkbox) => {
+        selectedRequestIds.push(checkbox.getAttribute("data-request-id"));
       });
-    });
 
-    // Update select all checkbox state when individual checkboxes change
-    rowCheckboxes.forEach((checkbox) => {
-      checkbox.addEventListener("change", () => {
-        const allChecked = Array.from(rowCheckboxes).every((cb) => cb.checked);
-        const someChecked = Array.from(rowCheckboxes).some((cb) => cb.checked);
+      if (selectedRequestIds.length > 0) {
+        // Create and submit form with selected IDs
+        const form = document.createElement("form");
+        form.method = "POST";
+        form.action = "{% url 'reject_request' %}";
 
-        selectAllCheckbox.checked = allChecked;
-        selectAllCheckbox.indeterminate = someChecked && !allChecked;
-      });
+        // Add CSRF token
+        const csrfToken = document.createElement("input");
+        csrfToken.type = "hidden";
+        csrfToken.name = "csrfmiddlewaretoken";
+        csrfToken.value = "{{ csrf_token }}";
+        form.appendChild(csrfToken);
+
+        // Add request IDs
+        console.log(selectedRequestIds);
+        selectedRequestIds.forEach((id) => {
+          const input = document.createElement("input");
+          input.type = "hidden";
+          input.name = "request_ids";
+          input.value = id;
+          form.appendChild(input);
+        });
+
+        document.body.appendChild(form);
+        form.submit();
+      }
     });
   });
 

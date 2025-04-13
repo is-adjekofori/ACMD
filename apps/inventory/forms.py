@@ -104,7 +104,7 @@ class NonStockableTransactionForm(forms.ModelForm):
 class RequestCartForm(forms.ModelForm):
     class Meta:
         model = RequestCart
-        fields = ['reason', 'depot_remark']
+        fields = ['id', 'reason', 'depot_remark']
         widgets = {
             'reason': forms.Textarea(attrs={'class': 'form-control rounded-3 border-light-subtle'
                 , 'placeholder': 'Reason for request', 'rows': 3, "style":"height: 120px", "required":"required"}),

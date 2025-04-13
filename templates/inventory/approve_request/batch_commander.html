@@ -35,6 +35,30 @@
       page-break-after: auto;
     }
   }
+  .quantity-btn {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    background-color: #f3f4f6;
+    border: 1px solid #e5e7eb;
+    font-size: 18px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .quantity-btn:hover {
+    background-color: #e5e7eb;
+  }
+
+  .quantity-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
 </style>
 
 <div class="modal fade" id="quantityModal" tabindex="-1" aria-labelledby="quantityModalLabel" aria-hidden="true" style="background: rgba(0, 0, 0, 0.3); backdrop-filter: blur(15px)">
@@ -58,43 +82,7 @@
     </div>
   </div>
 </div>
-<div class="modal fade" id="quantityModal" tabindex="-1" aria-labelledby="quantityModalLabel" aria-hidden="true" style="background: rgba(0, 0, 0, 0.3); backdrop-filter: blur(15px)">
-  <div class="modal-dialog modal-sm modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title" id="quantityModalLabel">Set Quantity</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body">
-        <div class="mb-3">
-          <label for="quantityInput" class="form-label">Enter quantity:</label>
-          <input type="number" class="form-control" id="quantityInput" min="0" />
-          <small class="text-muted" id="maxQuantityInfo">Available: <span id="availableQuantity">0</span></small>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" class="btn btn-primary" id="setQuantityBtn">Set Quantity</button>
-      </div>
-    </div>
-  </div>
-</div>
-<!-- Confirmation Modal -->
-<div class="modal fade" id="rejectConfirmModal" tabindex="-1" aria-labelledby="rejectConfirmModalLabel" aria-hidden="true" style="background: rgba(0, 0, 0, 0.3); backdrop-filter: blur(15px)">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title" id="rejectConfirmModalLabel">Confirm Rejection</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body">Are you sure you want to reject this request? This action cannot be undone.</div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" class="btn btn-danger" id="confirmRejectBtn">Reject Request</button>
-      </div>
-    </div>
-  </div>
-</div>
+
 <div class="container py-5">
   <div class="container-fluid">
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
@@ -127,12 +115,27 @@
       </ol>
     </nav>
   </div>
+  {% if messages %} {% for message in messages %}
+  <div class="alert alert-dismissible fade show {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %} mb-4">
+    {{ message }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+  </div>
+  {% endfor %} {% endif %}
 
   <!-- Form starts here -->
   <form method="POST">
-    {% csrf_token %}
+    {% csrf_token %} {{ cart_form.id.as_hidden }}
 
-    <div class="card shadow-lg rounded-3">
+    <div class="custom-card shadow-lg py-4">
+      <div class="mt-4 d-flex align-items-center justify-content-end w-100 mt-5 pe-3">
+        <button type="button" id="selectButton" class="btn btn-outline-primary me-3 px-4 shadow-sm">Select Items</button>
+
+        <button type="button" id="rejectButton" class="btn btn-danger px-4 d-flex align-items-center shadow-sm" style="display: none">
+          <span>Reject</span>
+        </button>
+
+        <button type="button" id="cancelSelectionButton" class="btn btn-outline-secondary ms-2 px-3 shadow-sm" style="display: none"><i class="bi bi-x me-1"></i>Cancel</button>
+      </div>
       <div class="card-body">
         <div class="container border border-secondary border-uniform">
           <div class="row">
@@ -196,30 +199,40 @@
             <tbody>
               {% for subform in da_formset %} {% with unit=subform.instance.item.unit_of_measurement %}
               <tr class="inventory-row" data-part-number="{{ subform.instance.item.part_number }}">
-                <td class="text-center">{{ forloop.parentloop.counter }}</td>
-                <td class="text-center">{{ subform.instance.item.part_number }}</td>
+                <td class="text-center sn-cell">
+                  <div class="d-flex justify-content-center align-items-center">
+                    <span class="row-number">{{ forloop.parentloop.counter }}</span>
+                    <input type="checkbox" class="request-checkbox ms-2" data-request-id="{{ subform.instance.pk }}" style="display: none" />
+                  </div>
+                </td>
+                <td class="text-center">
+                  <span class="fw-medium">{{ subform.instance.item.part_number }}</span>
+                </td>
                 <td class="text-center">{{ subform.instance.item.name }}</td>
                 <td class="text-center">
-                  <div class="d-flex justify-content-center text-primary align-items-center gap-1">
-                    <p class="fw-bold fs-4 stock-balance" data-part-number="{{ subform.instance.item.part_number }}">{{ subform.instance.item.stock_bal }}</p>
-                    {{ unit }}
-                  </div>
-                </td>
-                <td class="text-center fw-bold">
-                  <div class="d-flex justify-content-center align-items-center gap-1">
-                    <p class="fw-bold text-muted fs-4 forwarded-qty">{{ subform.instance.forwarded_quantity }}</p>
-                    {{ unit }}
+                  <div class="d-flex justify-content-center align-items-center">
+                    <span class="stock-balance fw-bold fs-4" data-part-number="{{ subform.instance.item.part_number }}">{{ subform.instance.item.stock_bal }}</span>
+                    <span class="ms-1 text-muted">{{ unit }}</span>
                   </div>
                 </td>
                 <td class="text-center">
-                  <div class="input-group d-flex justify-content-center">
-                    <button type="button" class="btn btn-outline-secondary rounded-3 decrease-qty" data-part-number="{{ subform.instance.item.part_number }}" style="width: 40px; height: 40px">-</button>
+                  <div class="d-flex justify-content-center align-items-center">
+                    <span class="fw-medium forwarded-qty">{{ subform.instance.forwarded_quantity }}</span>
+                    <span class="ms-1 text-muted">{{ unit }}</span>
+                  </div>
+                </td>
+
+                <td>
+                  <div class="quantity-controls">
+                    <button type="button" class="quantity-btn decrease-qty" data-part-number="{{ subform.instance.item.part_number }}">-</button>
                     {{ subform.approved_quantity|add_class:"form-control quantity-input d-none"|with_attrs:"readonly:readonly" }}
-                    <div class="d-flex justify-content-center align-items-center gap-1 mx-4">
-                      <p class="quantity-display fw-bold text-muted fs-4 p-0">0</p>
-                      {{ unit }}
+                    <div class="d-flex align-items-center">
+                      <div>
+                        <span class="quantity-display fs-4 fw-bold">0</span>
+                        <span class="text-muted">{{ unit }}</span>
+                      </div>
                     </div>
-                    <button type="button" class="btn btn-outline-secondary rounded-3 increase-qty" data-part-number="{{ subform.instance.item.part_number }}" style="width: 40px; height: 40px">+</button>
+                    <button type="button" class="quantity-btn increase-qty" data-part-number="{{ subform.instance.item.part_number }}">+</button>
                   </div>
                   {% if subform.approved_quantity.errors %} {{ subform.approved_quantity.errors }} {% endif %}
                 </td>
@@ -285,56 +298,129 @@
     </div>
   </form>
 </div>
+<div class="modal fade" id="confirmActionModal" tabindex="-1" aria-labelledby="confirmActionModalLabel" aria-hidden="true" style="background: rgba(0, 0, 0, 0.3); backdrop-filter: blur(15px)">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="confirmActionModalLabel">Confirm Action</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="confirmActionMessage">Are you sure you want to proceed?</div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="confirmActionBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <script>
-  function confirmReject(rejectURL) {
+  function confirmAction(label, message, formId) {
+    // Update modal content
+    document.getElementById("confirmActionModalLabel").textContent = label;
+    document.getElementById("confirmActionMessage").textContent = message;
+
+    // Configure button style based on action
+    const confirmBtn = document.getElementById("confirmActionBtn");
+
     // Show the modal
-    const modal = new bootstrap.Modal(document.getElementById("rejectConfirmModal"));
+    const modal = new bootstrap.Modal(document.getElementById("confirmActionModal"));
     modal.show();
 
-    // Set up the confirm button to make a POST request when clicked
-    document.getElementById("confirmRejectBtn").onclick = function () {
-      // Create a form dynamically
-      const form = document.createElement("form");
-      form.method = "POST";
-      form.action = rejectURL; // Update this URL to match your URL pattern
-
-      // Add CSRF token
-      const csrfToken = document.createElement("input");
-      csrfToken.type = "hidden";
-      csrfToken.name = "csrfmiddlewaretoken";
-      csrfToken.value = document.querySelector("[name=csrfmiddlewaretoken]").value;
-      form.appendChild(csrfToken);
-
-      // Append form to body and submit
-      document.body.appendChild(form);
-      form.submit();
+    // Set up the confirm button action
+    confirmBtn.onclick = function () {
+      document.getElementById(formId).submit();
 
       modal.hide();
     };
   }
-
   document.addEventListener("DOMContentLoaded", function () {
-    // Select all functionality
-    const selectAllCheckbox = document.getElementById("select-all");
-    const rowCheckboxes = document.querySelectorAll(".row-checkbox");
+    const selectButton = document.getElementById("selectButton");
+    const rejectButton = document.getElementById("rejectButton");
+    const rowNumbers = document.querySelectorAll(".row-number");
+    const checkboxes = document.querySelectorAll(".request-checkbox");
+    let selectionMode = false;
 
-    // selectAllCheckbox.addEventListener("change", function () {
-    //   rowCheckboxes.forEach((checkbox) => {
-    //     checkbox.checked = selectAllCheckbox.checked;
-    //   });
-    // });
+    // Function to toggle between number display and checkbox display
+    function toggleSelectionMode() {
+      selectionMode = !selectionMode;
 
-    // Update select all checkbox state when individual checkboxes change
-    //   rowCheckboxes.forEach((checkbox) => {
-    //     checkbox.addEventListener("change", () => {
-    //       const allChecked = Array.from(rowCheckboxes).every((cb) => cb.checked);
-    //       const someChecked = Array.from(rowCheckboxes).some((cb) => cb.checked);
+      if (selectionMode) {
+        // Switch to selection mode
+        rowNumbers.forEach((num) => (num.style.display = "none"));
+        checkboxes.forEach((checkbox) => (checkbox.style.display = "inline-block"));
+        selectButton.textContent = "Cancel";
+        rejectButton.style.display = "block";
+      } else {
+        // Switch back to number display mode
+        rowNumbers.forEach((num) => (num.style.display = "inline-block"));
+        checkboxes.forEach((checkbox) => {
+          checkbox.checked = false;
+          checkbox.style.display = "none";
+        });
+        selectButton.textContent = "Select";
+        rejectButton.style.display = "none";
+        updateRejectButton();
+      }
+    }
 
-    //       selectAllCheckbox.checked = allChecked;
-    //       selectAllCheckbox.indeterminate = someChecked && !allChecked;
-    //     });
-    //   });
+    // Update button text and state based on selected checkboxes
+    function updateRejectButton() {
+      const selectedCount = document.querySelectorAll(".request-checkbox:checked").length;
+      rejectButton.textContent = `Reject (${selectedCount})`;
+      rejectButton.disabled = selectedCount === 0;
+    }
+
+    // Add event listener to select button
+    selectButton.addEventListener("click", toggleSelectionMode);
+
+    // Add event listeners to checkboxes
+    checkboxes.forEach((checkbox) => {
+      checkbox.addEventListener("change", updateRejectButton);
+    });
+
+    // Handle reject button click
+    rejectButton.addEventListener("click", function () {
+      const selectedRequestIds = [];
+
+      // Gather all selected request IDs
+      document.querySelectorAll(".request-checkbox:checked").forEach((checkbox) => {
+        selectedRequestIds.push(checkbox.getAttribute("data-request-id"));
+      });
+
+      if (selectedRequestIds.length > 0) {
+        // Create and submit form with selected IDs - properly get or create form
+        const form = document.getElementById("jkewvonewljfojvnr") || document.createElement("form");
+        form.method = "POST";
+        form.action = "{% url 'reject_request' %}";
+        form.id = "jkewvonewljfojvnr";
+
+        // Add CSRF token
+        form.innerHTML = "";
+        const csrfToken = document.createElement("input");
+        csrfToken.type = "hidden";
+        csrfToken.name = "csrfmiddlewaretoken";
+        csrfToken.value = "{{ csrf_token }}";
+        form.appendChild(csrfToken);
+
+        // Add request IDs
+        selectedRequestIds.forEach((id) => {
+          const input = document.createElement("input");
+          input.type = "hidden";
+          input.name = "request_ids";
+          input.value = id;
+          form.appendChild(input);
+        });
+
+        // Only append to body if it's not already there
+        if (!document.getElementById("jkewvonewljfojvnr")) {
+          document.body.appendChild(form);
+        }
+
+        // Show confirmation dialog before submitting
+        confirmAction("Confirm Reject", `Are you sure you want to reject ${selectedRequestIds.length} requests. Action can not be undone`, "jkewvonewljfojvnr");
+      }
+    });
   });
 
   document.addEventListener("DOMContentLoaded", function () {
@@ -365,121 +451,127 @@
           const approvedInput = formRow.querySelector('[name$="-approved_quantity"]');
           const quantityDisplay = formRow.querySelector(".quantity-display");
 
-          if (approvedInput) {
-            // Set initial value
-            approvedInput.value = parseInt(input.textContent.trim());
-            quantityDisplay.textContent = approvedInput.value;
-            console.log(approvedInput);
-            // approvedInput.value;
-          }
+          // if (approvedInput) {
+          //   // Set initial value
+          //   approvedInput.value = parseInt(input.textContent.trim());
+          //   quantityDisplay.textContent = approvedInput.value;
+          //   console.log(approvedInput);
+          //   // approvedInput.value;
+          // }
         }
       });
     });
 
-    document.addEventListener("DOMContentLoaded", function () {
-      // Function to sync forwarded_quantity to approved_quantity
-      function syncQuantityFields() {
-        // Get all forwarded_quantity inputs
-        const forwardedInputs = document.querySelectorAll(".quantity-input");
-
-        forwardedInputs.forEach(function (input) {
-          // Find the form row container
-          const formRow = input.closest("tr") || input.closest(".form-row");
-
-          if (formRow) {
-            // Find the approved_quantity input in the same form row
-            const approvedInput = formRow.querySelector('[name$="-approved_quantity"]');
-
-            if (approvedInput) {
-              // Set initial value
-              approvedInput.value = input.value;
-
-              // Add event listener to update approved_quantity whenever forwarded_quantity changes
-              input.addEventListener("change", function () {
-                approvedInput.value = this.value;
-              });
-
-              // Also listen for our custom +/- button clicks if you have those
-              const increaseBtn = formRow.querySelector(".increase-qty");
-              const decreaseBtn = formRow.querySelector(".decrease-qty");
-
-              if (increaseBtn) {
-                increaseBtn.addEventListener("click", function () {
-                  // Small delay to ensure the forwarded_quantity has been updated first
-                  setTimeout(function () {
-                    approvedInput.value = input.value;
-                  }, 10);
-                });
-              }
-
-              if (decreaseBtn) {
-                decreaseBtn.addEventListener("click", function () {
-                  // Small delay to ensure the forwarded_quantity has been updated first
-                  setTimeout(function () {
-                    approvedInput.value = input.value;
-                  }, 10);
-                });
-              }
-            }
-          }
-        });
-      }
-
-      // Run the sync function when the page loads
-      syncQuantityFields();
-
-      // If you have dynamic form elements being added (like formsets with "add another" functionality)
-      // Add a listener for those events too
-      document.addEventListener("formAdded", syncQuantityFields);
-    });
-
-    // Handle increase quantity button clicks
+    // Update the increase-qty button click handler
     document.querySelectorAll(".increase-qty").forEach(function (button) {
       button.addEventListener("click", function () {
         const partNumber = this.dataset.partNumber;
+        const itemType = this.dataset.itemType;
         const inputField = this.parentNode.querySelector(".quantity-input");
         const quantityDisplay = this.parentNode.querySelector(".quantity-display");
-
-        const currentValue = parseFloat(inputField.value) || 0;
+        const currentValue = parseFloat(inputField.value) || "";
 
         // Check if we have stock balance available
         if (stockBalances[partNumber] > 0) {
-          // Increment the input value
-          inputField.value = currentValue + 1;
-          quantityDisplay.textContent = currentValue + 1;
-          console.log(inputField.value, quantityDisplay.textContent, currentValue);
-
-          // Decrease the stock balance
-          stockBalances[partNumber] -= 1;
-
-          // Update all stock balance displays for this part number
-          updateStockBalanceDisplays(partNumber);
+          // If stock balance is greater than 10, show modal
+          if (stockBalances[partNumber] > 10) {
+            showQuantityModal(partNumber, itemType, currentValue, inputField, quantityDisplay);
+          } else {
+            // Standard increment for smaller quantities
+            incrementQuantity(partNumber, currentValue, inputField, quantityDisplay);
+          }
         }
       });
     });
 
-    // Handle decrease quantity button clicks
+    // Modify decrease-qty handler to also open modal for large quantities
     document.querySelectorAll(".decrease-qty").forEach(function (button) {
       button.addEventListener("click", function () {
         const partNumber = this.dataset.partNumber;
+        const itemType = this.dataset.itemType;
         const inputField = this.parentNode.querySelector(".quantity-input");
         const quantityDisplay = this.parentNode.querySelector(".quantity-display");
         const currentValue = parseFloat(inputField.value) || 0;
 
         // Only decrease if the current value is greater than 0
         if (currentValue > 0) {
-          // Decrement the input value
-          inputField.value = currentValue - 1;
-          quantityDisplay.textContent = currentValue - 1;
-
-          // Increase the stock balance (returning the item to stock)
-          stockBalances[partNumber] += 1;
-
-          // Update all stock balance displays for this part number
-          updateStockBalanceDisplays(partNumber);
+          // If current value is greater than 10, show modal
+          if (currentValue > 10) {
+            showQuantityModal(partNumber, itemType, currentValue, inputField, quantityDisplay);
+          } else {
+            // Standard decrement for smaller quantities
+            decrementQuantity(partNumber, currentValue, inputField, quantityDisplay);
+          }
         }
       });
     });
+
+    // Function to show the quantity modal
+    function showQuantityModal(partNumber, itemType, currentValue, inputField, quantityDisplay) {
+      // Set up modal
+      const modal = new bootstrap.Modal(document.getElementById("quantityModal"));
+      const quantityInput = document.getElementById("quantityInput");
+      const availableQuantitySpan = document.getElementById("availableQuantity");
+      const maxAvailable = stockBalances[partNumber] + currentValue;
+
+      // Set initial values
+      quantityInput.value = currentValue;
+      quantityInput.max = maxAvailable;
+      availableQuantitySpan.textContent = maxAvailable;
+
+      // Set the action for the "Set Quantity" button
+      document.getElementById("setQuantityBtn").onclick = function () {
+        const newValue = parseInt(quantityInput.value) || 0;
+
+        // Validate the input
+        if (newValue >= 0 && newValue <= maxAvailable) {
+          // Update the input field and display
+          inputField.value = newValue;
+          quantityDisplay.textContent = newValue;
+
+          // Update stock balance
+          const difference = newValue - currentValue;
+          stockBalances[partNumber] -= difference;
+
+          // Update all stock balance displays for this part number
+          updateStockBalanceDisplays(partNumber);
+
+          // Close the modal
+          modal.hide();
+        } else {
+          alert("Please enter a valid quantity (0-" + maxAvailable + ")");
+        }
+      };
+
+      // Show the modal
+      modal.show();
+    }
+
+    // Helper function to increment quantity
+    function incrementQuantity(partNumber, currentValue, inputField, quantityDisplay) {
+      // Increment the input value
+      inputField.value = currentValue + 1;
+      quantityDisplay.textContent = currentValue + 1;
+
+      // Decrease the stock balance
+      stockBalances[partNumber] -= 1;
+
+      // Update all stock balance displays for this part number
+      updateStockBalanceDisplays(partNumber);
+    }
+
+    // Helper function to decrement quantity
+    function decrementQuantity(partNumber, currentValue, inputField, quantityDisplay) {
+      // Decrement the input value
+      inputField.value = currentValue - 1;
+      quantityDisplay.textContent = currentValue - 1;
+
+      // Increase the stock balance (returning the item to stock)
+      stockBalances[partNumber] += 1;
+
+      // Update all stock balance displays for this part number
+      updateStockBalanceDisplays(partNumber);
+    }
 
     // Function to update all stock balance displays for a given part number
     function updateStockBalanceDisplays(partNumber) {

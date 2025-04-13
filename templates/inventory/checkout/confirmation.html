@@ -51,6 +51,13 @@
       .card-overlay:hover {
         opacity: 0;
       }
+            .confirmation-alert {
+        background-color: rgba(255, 243, 205, 0.5);
+        border-left: 4px solid #ffc107;
+        padding: 15px;
+        border-radius: 4px;
+        margin-bottom: 20px;
+      }
     </style>
   </head>
   <body>
@@ -66,20 +73,21 @@
         <span
           class="badge {% if collection_request.status == 'A' %}bg-success{% elif collection_request.status == 'R' %}bg-danger{% else %}bg-warning text-dark{% endif %}"
         >
-          {{ collection_request.get_status_display }}
+          {{ cart.get_status_display }}
         </span>
       </p>
       <p><strong>Reason for Request:</strong></p>
-      <p class="border p-2 bg-light">{{ collection_request.reason }}</p>
+      <p class="border p-2 bg-light">{{ cart.reason }}</p>
       <p><strong>Request Date:</strong> {{ collection_request.created_at|date:"Y-m-d H:i" }}</p>
 
       <div class="">
         <h2>Selected Stocks</h2>
+         <div class="confirmation-alert">
+            <h4 class="h5 mb-2">Confirmation Required</h4>
+            <p class="mb-0">Are you sure you want to {% if select_type == 'return' %}return stock from{% else %}check out stock for collection request{% endif %} <strong>{{ collection_request.rid }}</strong>?</p>
+          </div>
 
-        <p>
-          Are you sure you want to {% if select_type == 'return' %} return stock from {%else%} chech out stock collection request {%endif%}
-          <span class="fw-bold">{{ collection_request.rid }}</span>?
-        </p>
+
 
         <div class="row g-3">
           {% for da_req in da_requests %}
@@ -87,7 +95,7 @@
             <!-- First card with item info -->
             <div class="col-md-4">
               <div
-                class="card shadow-sm"
+                class="custom-card shadow-sm"
                 style="height: 120px; background-image: url('{{da_req.item_image}}'); background-size: cover; background-position: center"
               >
                 <div class="card-body text-center card-overlay">
@@ -100,7 +108,7 @@
             <!-- Stock cards (placeholders) -->
             {% for stock in da_req.stocks %}
             <div class="col-md-4">
-              <div class="card shadow-sm" style="height: 120px">
+              <div class="custom-card shadow-sm" style="height: 120px">
                 <div class="card-body">
                   <div class="d-flex justify-content-between align-items-center mb-2">
                     <h5 class="card-title mb-0">{{stock.serial_number}}</h5>

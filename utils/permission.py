@@ -39,7 +39,7 @@ class StaffMixin(LoginRequiredMixin, UserPassesTestMixin):
     
     def test_func(self):
         # Allow access if the user is an admin
-        return self.request.user.role == RoleChoices.CO or self.request.user.role == RoleChoices.INVENTORY_MANAGER or self.request.user.role == RoleChoices.COMMANDER  or self.request.user.role == RoleChoices.ECO
+        return self.request.user.role in [ RoleChoices.CO, RoleChoices.INVENTORY_MANAGER, RoleChoices.ECO, RoleChoices.COMMANDER]
 
     def handle_no_permission(self):
         if not self.request.user.is_authenticated:

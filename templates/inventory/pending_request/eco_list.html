@@ -1,46 +1,4 @@
 {% extends 'base.html' %} {% block content %}
-<style>
-  .modal-back-drop {
-    background: rgba(0, 0, 0, 0.3);
-    backdrop-filter: blur(15px);
-  }
-</style>
-
-<div class="modal fade modal-back-drop" id="batchActionModal" tabindex="-1" aria-labelledby="batchActionModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title" id="batchActionModalLabel">Confirm Action</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body">
-        <p>Are you sure you want to <span id="actionType"></span> the selected requests?</p>
-        <p>Selected requests: <span id="selectedCount" class="fw-bold">0</span></p>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" id="confirmActionBtn" class="btn btn-primary">Continue</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Individual Reject Modal -->
-<div class="modal fade modal-back-drop" id="rejectConfirmModal" tabindex="-1" aria-labelledby="rejectConfirmModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title" id="rejectConfirmModalLabel">Confirm Rejection</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body">Are you sure you want to reject request #<span id="requestIdToReject"></span>?</div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" id="confirmRejectBtn" class="btn btn-danger">Confirm Reject</button>
-      </div>
-    </div>
-  </div>
-</div>
 
 <!-- Hidden form for individual rejections -->
 <form id="rejectForm" method="POST" style="display: none">
@@ -48,153 +6,90 @@
   <input type="hidden" name="request_id" id="rejectRequestId" />
 </form>
 
-<div class="px-5 w-100">
+<div class="page-container">
   {% include 'inventory/pending_request/base.html' %}
-  <ul class="nav nav-tabs mb-5" id="expiring-tab" role="tablist">
-    <!-- If the user is a Commander, show Commander tab first -->
 
-    <li class="nav-item">
-      <a class="nav-link fs-5 {% if tab == 'eco' %}active{% endif %}" href="?tab=eco" role="tab">New Requests</a>
-    </li>
-    <li class="nav-item">
-      <a class="nav-link fs-5 {% if tab == 'commander' %}active{% endif %}" href="?tab=commander" role="tab">Track Pending Commander Requests</a>
-    </li>
-    <li class="nav-item">
-      <a class="nav-link fs-5 {% if tab == 'supervisor' %}active{% endif %}" href="?tab=supervisor" role="tab">Track Pending CO 27MSW Requests</a>
-    </li>
-    <li class="nav-item">
-      <a class="nav-link fs-5 {% if tab == 'fulfilled' %}active{% endif %}" href="?tab=fulfilled" role="tab">Fulfilled Requests</a>
-    </li>
-  </ul>
-  {% if tab == 'eco' %}
-  <div class="d-flex gap-3 justify-content-between mb-4">
-    <div class="d-flex">
-      <ul class="nav nav-pills nav-tabs gap-3" id="expiring-tab" role="tablist">
-        <!-- New tab with icon -->
-        <li class="nav-item">
-          <a
-            class="nav-link fs-5 rounded-pill px-4 d-flex align-items-center gap-2 {% if grouped == 'false' %}active{% endif %}"
-            href="?grouped=false&tab={{tab}}"
-            role="tab"
-            style="{% if grouped == 'false' %}background-color: #0d6efd; color: #fff{% else %}color: #495057; border: 1px solid #dee2e6{% endif %}"
-          >
-            <i class="bi bi-plus-circle"></i>
-            <span>New</span>
-          </a>
-        </li>
-
-        <!-- Groups tab with icon -->
-        <li class="nav-item">
-          <a
-            class="nav-link fs-5 rounded-pill px-4 d-flex align-items-center gap-2 {% if grouped == 'true' %}active{% endif %}"
-            href="?grouped=true&tab={{tab}}"
-            role="tab"
-            style="{% if grouped == 'true' %}background-color: #0d6efd; color: #fff{% else %}color: #495057; border: 1px solid #dee2e6{% endif %}"
-          >
-            <i class="bi bi-collection"></i>
-            <span>Groups</span>
-          </a>
-        </li>
-      </ul>
-    </div>
-    <div class="d-flex gap-3" style="height: 40px">
-      <select id="actionSelect" class="form-select form-select-sm shadow-sm border-light rounded-3 ps-3" aria-label="Select action" style="width: 200px" disabled>
-        <option selected value="">Select Action</option>
-        <option value="forward">Forward</option>
-      </select>
-      <div class="gap-2 d-flex">
-        <button type="button" id="editToggleBtn" class="btn btn-outline-primary btn-md rounded-3 shadow-sm" style="width: 100px">Group</button>
-        <button type="button" id="goBtn" class="btn btn-success btn-md rounded-3 shadow-sm" disabled style="width: 100px"><i class="bi bi-arrow-right-circle me-1"></i>Go</button>
+  <div class="d-flex flex-md-row gap-3 justify-content-between align-items-center mb-4">
+    <div class="card">
+      <div class="card-body p-0 d-flex justify-content-between">
+        <ul class="nav nav-tabs border-0" id="requestsTabs" role="tablist">
+          <li class="nav-item">
+            <a class="nav-link {% if tab == 'eco' %}active{% endif %}" href="?tab=eco">
+              New Requests
+              <span class="tab-indicator">{{ new_requests_count|default:"0" }}</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if tab == 'commander' %}active{% endif %}" href="?tab=commander">Track Commander Requests</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if tab == 'supervisor' %}active{% endif %}" href="?tab=supervisor">Track CO 27MSW Requests</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if tab == 'fulfilled' %}active{% endif %}" href="?tab=fulfilled">Fulfilled Requests</a>
+          </li>
+        </ul>
       </div>
     </div>
+    {% if tab == 'eco' %}
+    <button type="button" id="editToggleBtn" class="btn btn-outline-primary px-4"><i class="bi bi-grid-3x3-gap me-2"></i>Group Mode</button>
+    {% endif %}
   </div>
-  {% endif %} {% if pending_requests %}
-  <form id="batchActionForm" action="{% url 'batch_action' %}" method="POST">
-    {% csrf_token %}
-    <input type="hidden" name="action_type" id="selectedAction" value="" />
 
-    {% for date, requests in pending_requests.items %}
-    <div class="card shadow-sm border-0 mb-4">
-      <div class="card-header bg-white border-bottom border-2 py-3">
-        <h5 class="card-title mb-0 fw-bold text-muted">{{ date|date:"l, d F Y" }}</h5>
-      </div>
-      <div class="card-body p-0">
-        {% if grouped == 'false' and tab == 'eco' %}
-        <table class="table table-hover mb-0">
-          <thead class="table-light">
+  {% if pending_requests %} {% for date, requests in pending_requests.items %}
+  <div class="card">
+    <div class="card-header bg-white">
+      <h5 class="date-header mb-0">{{ date|date:"l, d F Y" }}</h5>
+    </div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        {% if tab == 'eco' %}
+        <table class="table table-hover align-middle">
+          <thead>
             <tr>
-              <th class="text-center checkbox-column" style="width: 20px; display: none">
+              <th class="checkbox-column" style="width: 40px; display: none">
                 <div class="form-check">
-                  <input class="form-check-input select-all-checkbox" type="checkbox" value="" id="select-all-{{ forloop.counter }}" />
+                  <input class="form-check-input select-all-checkbox" type="checkbox" id="select-all-checkbox" />
                 </div>
               </th>
-              <th class="text-center fw-semibold">Request ID</th>
-              <th class="text-center fw-semibold">Requested At</th>
-              <th class="text-center fw-semibold">Collected</th>
-              <th class="text-center fw-semibold">Work Order</th>
-              {% if tab == 'eco' %}
-              <th class="text-center fw-semibold">Action</th>
-              {% else %}
-              <th class="text-center fw-semibold"></th>
-              {% endif %}
+              <th>Request ID</th>
+              <th>Requested At</th>
+              <th>Work Order</th>
+              <th>Status</th>
+              <th class="text-end">Actions</th>
             </tr>
           </thead>
           <tbody>
             {% for req in requests %}
             <tr>
-              <td class="text-center checkbox-column" style="display: none">
+              <td class="checkbox-column" style="display: none">
                 <div class="form-check">
                   <input class="form-check-input request-checkbox" type="checkbox" name="selected_requests" value="{{ req.id }}" />
                 </div>
               </td>
-              <td class="text-center fw-medium">{{ req.rid }}</td>
-              <td class="text-center">{{ req.created_at|date:"d M, Y" }} <span class="text-primary"> @ {{ req.created_at|time:"H:i" }}</span></td>
-              <td class="text-center">
+              <td>
+                <span class="fw-medium">{{ req.rid }}</span>
+              </td>
+              <td>
+                <div>{{ req.create_info.at|date:"d M, Y" }}</div>
+                <div class="small text-primary">{{ req.create_info.at|time:"H:i" }}</div>
+              </td>
+              <td>
+                <span class="fw-medium">{{ req.work_order }}</span>
+              </td>
+              <td>
                 {% if req.status == COLLECTED %}
-                <svg width="16px" height="16px" viewBox="-4.76 -4.76 37.52 37.52" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" fill="#000000" transform="rotate(0)">
-                  <g id="SVGRepo_bgCarrier" stroke-width="0" transform="translate(0,0), scale(1)">
-                    <rect x="-4.76" y="-4.76" width="37.52" height="37.52" rx="18.76" fill="#02de06" strokewidth="0"></rect>
-                  </g>
-                  <g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round" stroke="#CCCCCC" stroke-width="0.11200000000000002"></g>
-                  <g id="SVGRepo_iconCarrier">
-                    <!-- Uploaded to: SVG Repo, www.svgrepo.com, Generator: SVG Repo Mixer Tools -->
-                    <title>ic_fluent_checkmark_28_filled</title>
-                    <desc>Created with Sketch.</desc>
-                    <g id="🔍-Product-Icons" stroke-width="0.8119999999999999" fill="none" fill-rule="evenodd">
-                      <g id="ic_fluent_checkmark_28_filled" fill="#212121" fill-rule="nonzero">
-                        <path
-                          d="M10.5,19.5857864 L4.20710678,13.2928932 C3.81658249,12.9023689 3.18341751,12.9023689 2.79289322,13.2928932 C2.40236893,13.6834175 2.40236893,14.3165825 2.79289322,14.7071068 L9.79289322,21.7071068 C10.1834175,22.0976311 10.8165825,22.0976311 11.2071068,21.7071068 L25.2071068,7.70710678 C25.5976311,7.31658249 25.5976311,6.68341751 25.2071068,6.29289322 C24.8165825,5.90236893 24.1834175,5.90236893 23.7928932,6.29289322 L10.5,19.5857864 Z"
-                          id="🎨-Color"
-                        ></path>
-                      </g>
-                    </g>
-                  </g>
-                </svg>
+                <span class="badge badge-success"> <i class="bi bi-check-circle me-1"></i>Collected </span>
                 {% else %}
-                <svg fill="#f5f5f5" width="16px" height="16px" viewBox="-3.2 -3.2 38.40 38.40" version="1.1" xmlns="http://www.w3.org/2000/svg" stroke="#f5f5f5">
-                  <g id="SVGRepo_bgCarrier" stroke-width="0">
-                    <rect x="-3.2" y="-3.2" width="38.40" height="38.40" rx="19.2" fill="#dedede" strokewidth="0"></rect>
-                  </g>
-                  <g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g>
-                  <g id="SVGRepo_iconCarrier">
-                    <title>cancel2</title>
-                    <path
-                      d="M19.587 16.001l6.096 6.096c0.396 0.396 0.396 1.039 0 1.435l-2.151 2.151c-0.396 0.396-1.038 0.396-1.435 0l-6.097-6.096-6.097 6.096c-0.396 0.396-1.038 0.396-1.434 0l-2.152-2.151c-0.396-0.396-0.396-1.038 0-1.435l6.097-6.096-6.097-6.097c-0.396-0.396-0.396-1.039 0-1.435l2.153-2.151c0.396-0.396 1.038-0.396 1.434 0l6.096 6.097 6.097-6.097c0.396-0.396 1.038-0.396 1.435 0l2.151 2.152c0.396 0.396 0.396 1.038 0 1.435l-6.096 6.096z"
-                    ></path>
-                  </g>
-                </svg>
+                <span class="badge badge-warning"> <i class="bi bi-clock me-1"></i>Pending </span>
                 {% endif %}
               </td>
-              <td class="text-center">{{ req.work_order }}</td>
-              {% if tab == 'eco' %}
-              <td class="d-flex justify-content-center">
-                <div class="d-flex gap-2">
-                  {%comment%}
-                  <a href="{% url 'approve_request' req.id %}" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm"> <i class="bi bi-eye me-1"></i>Detail </a>
-                  {%endcomment%}
+              <td class="text-end">
+                <div class="d-flex gap-2 justify-content-end">
+                  <a href="{% url 'approve_request'  %}" class="btn btn-primary btn-sm btn-pill"> <i class="bi bi-eye me-1"></i>Details </a>
                   <button
                     type="button"
-                    class="btn btn-outline-danger btn-sm rounded-pill px-3 shadow-sm reject-btn"
+                    class="btn btn-outline-danger btn-sm btn-pill reject-btn"
                     data-bs-toggle="modal"
                     data-bs-target="#rejectConfirmModal"
                     data-request-id="{{ req.id }}"
@@ -205,56 +100,52 @@
                   </button>
                 </div>
               </td>
-              {% else %}
-              <td class="text-center">
-                <a href="{% url 'view_request' req.id %}" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm"> <i class="bi bi-eye me-1"></i>Detail </a>
-              </td>
-              {% endif %}
             </tr>
             {% endfor %}
           </tbody>
         </table>
+
+        <!-- Hidden form for submitting selected requests -->
+        <form id="batchActionForm" method="GET" action="{% url 'approve_request' %}" style="display: none">
+          <div id="selectedRequestsContainer">
+            <!-- Selected request IDs will be inserted here as hidden inputs -->
+          </div>
+        </form>
+
         {% else %}
-        <table class="table table-hover mb-0">
-          <thead class="table-light">
+        <table class="table table-hover align-middle">
+          <thead>
             <tr>
-              <th class="text-center fw-semibold">Cart ID</th>
-              <th class="text-center fw-semibold">Created At</th>
-              <th class="text-center fw-semibold">Status</th>
-              <th class="text-center fw-semibold"></th>
+              <th>Cart ID</th>
+              <th>Updated At</th>
+              <th>Status</th>
+              <th class="text-end">Actions</th>
             </tr>
           </thead>
           <tbody>
             {% for req in requests %}
             <tr>
-              <td class="text-center fw-medium text-muted">
-                <span title="{{ req.id }}" data-bs-toggle="tooltip" data-bs-placement="top"> {{ req.id.hex|truncatechars:15 }} </span>
+              <td>
+                <span class="fw-medium text-muted" title="{{ req.id }}" data-bs-toggle="tooltip" data-bs-placement="top"> {{ req.id.hex|truncatechars:15 }} </span>
               </td>
-              <td class="text-center">{{ req.modified_at|date:"d M, Y" }} <span class="text-primary"> @ {{ req.modified_at|time:"H:i" }}</span></td>
-              <td class="text-center text-danger fw-bold">{{ req.get_status_display }}</td>
-
-              {% if tab == 'eco' %}
-              <td class="d-flex justify-content-center">
-                <div class="d-flex gap-2">
-                  <a href="{% url 'approve_request' req.id %}" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm"> <i class="bi bi-eye me-1"></i>Detail </a>
-                  <button
-                    type="button"
-                    class="btn btn-outline-danger btn-sm rounded-pill px-3 shadow-sm reject-btn"
-                    data-bs-toggle="modal"
-                    data-bs-target="#rejectConfirmModal"
-                    data-request-id="{{ req.id }}"
-                    data-request-rid="{{ req.id }}"
-                    data-url="{% url 'reject_request' req.id %}"
-                  >
-                    <i class="bi bi-x-circle me-1"></i>Reject
-                  </button>
-                </div>
+              <td>
+                <div>{{ req.modified_at|date:"d M, Y" }}</div>
+                <div class="small text-primary">{{ req.modified_at|time:"H:i" }}</div>
               </td>
-              {% else %}
-              <td class="text-center">
-                <a href="{% url 'view_request' req.id %}" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm"> <i class="bi bi-eye me-1"></i>Detail </a>
+              <td>
+                <span class="badge badge-{% if req.status == 'APPROVED' %}success{% elif req.status == 'REJECTED' %}danger{% else %}warning{% endif %}">
+                  {% if req.status == 'APPROVED' %}
+                  <i class="bi bi-check-circle me-1"></i>
+                  {% elif req.status == 'REJECTED' %}
+                  <i class="bi bi-x-circle me-1"></i>
+                  {% else %}
+                  <i class="bi bi-clock me-1"></i>
+                  {% endif %} {{ req.get_status_display }}
+                </span>
               </td>
-              {% endif %}
+              <td class="text-end">
+                <a href="{% url 'view_request' req.id %}" class="btn btn-primary btn-sm btn-pill"> <i class="bi bi-eye me-1"></i>Details </a>
+              </td>
             </tr>
             {% endfor %}
           </tbody>
@@ -262,172 +153,204 @@
         {% endif %}
       </div>
     </div>
-    {% endfor %}
-  </form>
+  </div>
+  {% endfor %}
+
+  <!-- Batch Actions Toolbar (appears when items are selected) -->
+  <div id="batchActionsToolbar" class="action-buttons-container" style="position: fixed; bottom: 24px; right: 24px; z-index: 1050; display: none">
+    <button id="cancelSelectionBtn" class="btn btn-light shadow me-3"><i class="bi bi-x me-2"></i>Cancel</button>
+    <button id="processBatchBtn" class="btn btn-primary shadow"><i class="bi bi-check2-all me-2"></i>Process Selected (<span id="selectedCount">0</span>)</button>
+  </div>
+
   {% else %}
-  <div class="card shadow-sm border-0 mt-4">
-    <div class="card-body py-5">
-      <div class="text-center">
-        <i class="bi bi-check-circle-fill text-success" style="font-size: 3rem"></i>
-        <div class="mt-3">
-          {% if tab == 'fulfilled' %}
-          <h4 class="fw-bold">No completed requests</h4>
-          <p class="text-muted">You'll see completed requests here once they're processed.</p>
-          {% else %}
-          <h4 class="fw-bold">All caught up!</h4>
-          <p class="text-muted">All items have been processed. Check back later for new requests.</p>
-          {% endif %}
-        </div>
+  <div class="card">
+    <div class="empty-state">
+      <i class="bi bi-inbox empty-state-icon"></i>
+      <div>
+        {% if tab == 'fulfilled' %}
+        <h4 class="fw-bold">No completed requests</h4>
+        <p class="text-muted mb-0">You'll see completed requests here once they're processed.</p>
+        {% else %}
+        <h4 class="fw-bold">All caught up!</h4>
+        <p class="text-muted mb-0">All items have been processed. Check back later for new requests.</p>
+        {% endif %}
       </div>
     </div>
   </div>
   {% endif %} {% if page_obj.has_other_pages %}
-  <div class="mt-4">{% include 'pagination.html' %}</div>
+  <nav aria-label="Pagination">
+    <ul class="pagination">
+      {% if page_obj.has_previous %}
+      <li class="page-item">
+        <a class="page-link" href="?page={{ page_obj.previous_page_number }}&tab={{ tab }}" aria-label="Previous">
+          <i class="bi bi-chevron-left"></i>
+        </a>
+      </li>
+      {% endif %} {% for i in page_obj.paginator.page_range %} {% if page_obj.number == i %}
+      <li class="page-item active">
+        <span class="page-link">{{ i }}</span>
+      </li>
+      {% elif i > page_obj.number|add:'-3' and i < page_obj.number|add:'3' %}
+      <li class="page-item">
+        <a class="page-link" href="?page={{ i }}&tab={{ tab }}">{{ i }}</a>
+      </li>
+      {% endif %} {% endfor %} {% if page_obj.has_next %}
+      <li class="page-item">
+        <a class="page-link" href="?page={{ page_obj.next_page_number }}&tab={{ tab }}" aria-label="Next">
+          <i class="bi bi-chevron-right"></i>
+        </a>
+      </li>
+      {% endif %}
+    </ul>
+  </nav>
   {% endif %}
 </div>
-<!-- Add this JavaScript to your page -->
+
+<!-- Rejection Confirmation Modal -->
+<div class="modal fade" id="rejectConfirmModal" tabindex="-1" aria-labelledby="rejectConfirmModalLabel" aria-hidden="true" style="background: rgba(0, 0, 0, 0.3); backdrop-filter: blur(8px)">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header border-0">
+        <h5 class="modal-title fw-bold" id="rejectConfirmModalLabel">Confirm Rejection</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body py-4">
+        <div class="d-flex align-items-center">
+          <div class="text-danger me-3">
+            <i class="bi bi-exclamation-triangle-fill" style="font-size: 24px"></i>
+          </div>
+          <div>
+            <p class="mb-1">Are you sure you want to reject request <strong id="rejectRequestRid"></strong>?</p>
+            <p class="text-muted mb-0">This action cannot be undone.</p>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer border-0">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirmRejectBtn">Reject Request</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
   document.addEventListener("DOMContentLoaded", function () {
+    // Initialize tooltips
+    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    tooltipTriggerList.map(function (tooltipTriggerEl) {
+      return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+
+    // Setup reject buttons
+    const rejectButtons = document.querySelectorAll(".reject-btn");
+    rejectButtons.forEach((button) => {
+      button.addEventListener("click", function () {
+        const requestId = this.getAttribute("data-request-id");
+        const requestRid = this.getAttribute("data-request-rid");
+        const url = this.getAttribute("data-url");
+
+        document.getElementById("rejectRequestId").value = requestId;
+        document.getElementById("rejectRequestRid").textContent = requestRid;
+        document.getElementById("rejectForm").action = url;
+      });
+    });
+
+    // Confirm reject button
+    const confirmRejectBtn = document.getElementById("confirmRejectBtn");
+    if (confirmRejectBtn) {
+      confirmRejectBtn.addEventListener("click", function () {
+        document.getElementById("rejectForm").submit();
+      });
+    }
+
+    // Group mode toggle
     const editToggleBtn = document.getElementById("editToggleBtn");
-    const actionSelect = document.getElementById("actionSelect");
-    const goBtn = document.getElementById("goBtn");
-    const checkboxColumns = document.querySelectorAll(".checkbox-column");
-    const requestCheckboxes = document.querySelectorAll(".request-checkbox");
-    const selectAllCheckboxes = document.querySelectorAll(".select-all-checkbox");
-    const actionColumns = document.querySelectorAll(".action-column");
-    const batchActionForm = document.getElementById("batchActionForm");
-
-    // Edit button toggle functionality
-    let editMode = false;
-
     if (editToggleBtn) {
       editToggleBtn.addEventListener("click", function () {
-        editMode = !editMode;
+        const checkboxColumns = document.querySelectorAll(".checkbox-column");
+        const batchActionsToolbar = document.getElementById("batchActionsToolbar");
 
-        // Toggle button text
-        editToggleBtn.textContent = editMode ? "Done" : "Group";
-
-        // Show/hide checkboxes
         checkboxColumns.forEach((col) => {
-          col.style.display = editMode ? "table-cell" : "none";
+          col.style.display = col.style.display === "none" ? "table-cell" : "none";
         });
 
-        // Show/hide action buttons
-        if (actionColumns) {
-          actionColumns.forEach((col) => {
-            col.style.display = editMode ? "none" : "flex";
-          });
-        }
+        if (checkboxColumns[0].style.display !== "none") {
+          editToggleBtn.innerHTML = '<i class="bi bi-x-lg me-2"></i>Cancel';
+          editToggleBtn.classList.replace("btn-outline-primary", "btn-outline-danger");
+          batchActionsToolbar.style.display = "flex";
+        } else {
+          editToggleBtn.innerHTML = '<i class="bi bi-grid-3x3-gap me-2"></i>Group Mode';
+          editToggleBtn.classList.replace("btn-outline-danger", "btn-outline-primary");
+          batchActionsToolbar.style.display = "none";
 
-        // Reset checkbox selection
-        if (!editMode) {
-          requestCheckboxes.forEach((checkbox) => {
+          // Uncheck all checkboxes
+          document.querySelectorAll(".request-checkbox").forEach((checkbox) => {
             checkbox.checked = false;
           });
-          selectAllCheckboxes.forEach((checkbox) => {
-            checkbox.checked = false;
-          });
-          updateActionControls();
+          document.getElementById("select-all-checkbox").checked = false;
+          document.getElementById("selectedCount").textContent = "0";
         }
       });
     }
 
-    // Select all checkbox functionality
-    selectAllCheckboxes.forEach((selectAll) => {
-      selectAll.addEventListener("change", function () {
-        const tableBody = this.closest("table").querySelector("tbody");
-        const checkboxes = tableBody.querySelectorAll(".request-checkbox");
-
+    // Select all checkbox
+    const selectAllCheckbox = document.getElementById("select-all-checkbox");
+    if (selectAllCheckbox) {
+      selectAllCheckbox.addEventListener("change", function () {
+        const checkboxes = document.querySelectorAll(".request-checkbox");
         checkboxes.forEach((checkbox) => {
           checkbox.checked = this.checked;
         });
-
-        updateActionControls();
+        document.getElementById("selectedCount").textContent = this.checked ? checkboxes.length : "0";
       });
-    });
+    }
 
-    // Individual checkbox change
+    // Individual checkboxes
+    const requestCheckboxes = document.querySelectorAll(".request-checkbox");
     requestCheckboxes.forEach((checkbox) => {
       checkbox.addEventListener("change", function () {
-        updateActionControls();
+        const selectedCount = document.querySelectorAll(".request-checkbox:checked").length;
+        document.getElementById("selectedCount").textContent = selectedCount;
 
-        // Update "select all" checkbox
-        const table = this.closest("table");
-        const tableCheckboxes = table.querySelectorAll("tbody .request-checkbox");
-        const selectAllCheckbox = table.querySelector(".select-all-checkbox");
-
-        const allChecked = Array.from(tableCheckboxes).every((cb) => cb.checked);
-        const someChecked = Array.from(tableCheckboxes).some((cb) => cb.checked);
-
-        selectAllCheckbox.checked = allChecked;
-        selectAllCheckbox.indeterminate = someChecked && !allChecked;
+        // Update "select all" checkbox state
+        const selectAllCheckbox = document.getElementById("select-all-checkbox");
+        selectAllCheckbox.checked = selectedCount === requestCheckboxes.length;
+        selectAllCheckbox.indeterminate = selectedCount > 0 && selectedCount < requestCheckboxes.length;
       });
     });
 
-    // Update action controls based on selection
-    function updateActionControls() {
-      const anyChecked = Array.from(requestCheckboxes).some((cb) => cb.checked);
+    // Process batch button
+    const processBatchBtn = document.getElementById("processBatchBtn");
+    if (processBatchBtn) {
+      processBatchBtn.addEventListener("click", function () {
+        const selectedRequests = document.querySelectorAll(".request-checkbox:checked");
+        const container = document.getElementById("selectedRequestsContainer");
 
-      if (actionSelect) {
-        actionSelect.disabled = !anyChecked;
-      }
+        // Clear previous selections
+        container.innerHTML = "";
 
-      if (goBtn) {
-        goBtn.disabled = !anyChecked || (actionSelect && actionSelect.value === "");
-      }
-    }
-
-    // Action select change
-    if (actionSelect) {
-      actionSelect.addEventListener("change", function () {
-        goBtn.disabled = this.value === "" || !Array.from(requestCheckboxes).some((cb) => cb.checked);
-      });
-    }
-
-    // Go button click
-    if (goBtn) {
-      goBtn.addEventListener("click", function () {
-        const selectedAction = actionSelect.value;
-        if (!selectedAction) return;
-
-        const selectedCount = Array.from(requestCheckboxes).filter((cb) => cb.checked).length;
-
-        // Update modal content
-        document.getElementById("actionType").textContent = selectedAction;
-        document.getElementById("selectedCount").textContent = selectedCount;
-
-        // Set form action value
-        document.getElementById("selectedAction").value = selectedAction;
-
-        // Show modal
-        const batchModal = new bootstrap.Modal(document.getElementById("batchActionModal"));
-        batchModal.show();
-      });
-    }
-
-    // Individual reject modal
-    const rejectModal = document.getElementById("rejectConfirmModal");
-    if (rejectModal) {
-      rejectModal.addEventListener("show.bs.modal", function (event) {
-        const button = event.relatedTarget;
-        const requestId = button.getAttribute("data-request-id");
-        const requestRid = button.getAttribute("data-request-rid");
-        const url = button.getAttribute("data-url");
-
-        document.getElementById("requestIdToReject").textContent = requestRid;
-        document.getElementById("rejectRequestId").value = requestId;
-
-        document.getElementById("confirmRejectBtn").addEventListener("click", function () {
-          document.getElementById("rejectForm").action = url;
-          document.getElementById("rejectForm").submit();
+        // Add hidden inputs for selected requests
+        selectedRequests.forEach((checkbox) => {
+          const input = document.createElement("input");
+          input.type = "hidden";
+          input.name = "selected_requests";
+          input.value = checkbox.value;
+          container.appendChild(input);
         });
+
+        // Submit the form
+        document.getElementById("batchActionForm").submit();
       });
     }
-  });
 
-  // Confirm action button
-  document.getElementById("confirmActionBtn").addEventListener("click", function () {
-    batchActionForm.submit();
+    // Cancel selection button
+    const cancelSelectionBtn = document.getElementById("cancelSelectionBtn");
+    if (cancelSelectionBtn) {
+      cancelSelectionBtn.addEventListener("click", function () {
+        // Trigger the edit toggle button to cancel selection mode
+        document.getElementById("editToggleBtn").click();
+      });
+    }
   });
 </script>
 {% endblock %}

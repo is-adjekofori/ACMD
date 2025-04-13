@@ -19,7 +19,12 @@ CustomUser = get_user_model()
 
 
 def del_user(instance):
-    return f'{instance} - {instance.email} was deleted'
+    return f'{instance} - {instance.email}'
+
+
+class ActionInfo(models.Model):
+    by = models.ForeignKey(CustomUser, on_delete=models.SET(del_user))
+    at = models.DateTimeField(auto_now_add=True)
 
 
 class Category(models.Model):
@@ -261,32 +266,21 @@ class StockCollectionRequest(models.Model):
         FORWARDED = StateChoices.FORWARDED
         APPROVED = StateChoices.APPROVED
         FULFILLED = StateChoices.ISSUED
+        COLLECTED = StateChoices.COLLECTED
+        REJECTED = StateChoices.REJECTED
     
-    user = models.ForeignKey(CustomUser, on_delete=models.CASCADE)
-    commander = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='commander_approvals', null=True,
-                                  on_delete=models.SET_NULL, blank=True)
-    supervisor = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='supervisor_approvals', null=True,
-                                   on_delete=models.SET_NULL, blank=True)
-    personnel = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='personnel_approvals', null=True,
-                                  on_delete=models.SET_NULL, blank=True)
-    rejected_by = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='+', null=True,
-                                  on_delete=models.SET_NULL, blank=True)
-    eco = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='eco_approvals', null=True,
-                            on_delete=models.SET_NULL, blank=True)
-    
+    create_info = models.ForeignKey(ActionInfo, on_delete=models.PROTECT, related_name='+', null=True, blank=True)
+    forward_info = models.ForeignKey(ActionInfo, on_delete=models.PROTECT, related_name='+', null=True, blank=True)
+    approve_info = models.ForeignKey(ActionInfo, on_delete=models.PROTECT, related_name='+', null=True, blank=True)
+    issue_info = models.ForeignKey(ActionInfo, on_delete=models.PROTECT, related_name='+', null=True, blank=True)
+    personnel_info = models.ForeignKey(ActionInfo, on_delete=models.PROTECT, related_name='+', null=True, blank=True)
+    reject_info = models.ForeignKey(ActionInfo, on_delete=models.PROTECT, related_name='+', null=True, blank=True)
+    collect_info = models.ForeignKey(ActionInfo, on_delete=models.PROTECT, related_name='+', null=True, blank=True)
     _user_collector = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, blank=True, null=True,
                                         related_name='collected')
     _collector_collector = models.ForeignKey('Collector', on_delete=models.PROTECT, blank=True, null=True,
                                              related_name='collected')
-    # DATES
-    approval_date = models.DateTimeField(null=True, blank=True)
-    issue_date = models.DateTimeField(null=True, blank=True)
-    forwarded_at = models.DateTimeField(null=True, blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
     modified_at = models.DateTimeField(auto_now=True)
-    rejected_at = models.DateTimeField(auto_now=True)
-    collected_at = models.DateTimeField(null=True, blank=True)
-    collected = models.BooleanField(default=False)
     # OTHERS
     status = models.CharField(max_length=5, choices=StockCollectionStatusChoices, default=StockCollectionStatusChoices.PENDING)
     work_order = models.ForeignKey('WorkOrder', on_delete=models.PROTECT, related_name='collection_request', null=True, blank=True)
@@ -322,55 +316,74 @@ class StockCollectionRequest(models.Model):
         return getattr(self.da_request, 'requested_by')
     
     def approve_request(self, commander, da_request):
+        self.approve_info = ActionInfo.objects.create(by=commander)
         self.status = StateChoices.APPROVED
-        self.commander = commander
-        self.approval_date = timezone.now()
+        
+        self.cart.approve_info = self.approve_info
+        self.cart.save(update_fields=['approve_info'])
         
         req_id = []
         for req in da_request:
             req_id.append(req.id)
-            req.reserve()
             req.save(update_fields=['approved_quantity'])
             
-        DACollectionRequest.objects.filter(id__in=req_id).update(status=StateChoices.APPROVED)
-        self.save(update_fields=['modified_at' ,'status', 'commander', 'approval_date'])
+        DACollectionRequest.objects.filter(id__in=req_id).update(status=StateChoices.APPROVED, approve_info=self.approve_info)
+        self.save(update_fields=['modified_at' ,'status', 'approve_info'])
      
-    def issue_request(self, supervisor):
-        self.status = StateChoices.ISSUED
-        self.supervisor = supervisor
-        self.issue_date = timezone.now()
-        da_request = getattr(self, 'da_request')
-        if da_request:
-            da_request.all().update(status=StateChoices.ISSUED)
-        self.save(update_fields=['modified_at', 'status', 'supervisor', 'issue_date'])
+    def issue_request(self ):
+        da_requests = getattr(self, 'da_request')
+        if da_requests:
+            da_requests = da_requests.filter(status=StateChoices.APPROVED)
+            
+            for da_request in da_requests:
+                da_request.reserve()
+                
+            da_requests.update(status=StateChoices.ISSUED)
         
-    def forward_request(self, eco, da_request):
+    def forward_request(self, eco, da_request, cart):
         # TODO: Notify on forward
         """
         Helps reverse stock for this request, If used correctly, the form validation prevents forward qty
         to be more than available stock and requested stock qty
         """
-    
-        self.eco = eco
-        self.forwarded_at = timezone.now()
+        
+        print(da_request, type(da_request))
+        
+        self.forward_info = ActionInfo.objects.create(by=eco)
         self.status = StateChoices.FORWARDED
 
+        cart.forward_info = self.forward_info
+        cart.save(update_fields=['forward_info'])
+        self.cart = cart
+
         for req in da_request:
-            req.reserve()
             req.save(update_fields=['forwarded_quantity'])
 
-        self.save(update_fields=['modified_at', 'eco', 'forwarded_at', 'status'])
+        self.save(update_fields=['modified_at', 'forward_info', 'status', 'cart'])
         
-    def collect_request(self, personnel, da_req_items):
-        self.personnel = personnel
-        da_requests = self.da_request.all().select_related('item')
+    def collect_request(self, info, da_req_items):
+        da_requests = self.da_request.exclude(status=StateChoices.REJECTED).select_related('item')
+        collected_something = False
         for req in da_requests:
-            req.collect(da_req_items.get(str(req.pk)))
+            if str(req.pk) in da_req_items:
+                req.collect(da_req_items.get(str(req.pk)))
+                collected_something = True
+            else:
+                req.reject(info)
+                
+        if not collected_something:
+            self.reject_info = info
+            self.status = StateChoices.REJECTED
+            self.save(update_fields=['modified_at', 'status', 'reject_info'])
+            
+        else:
+            self.status = StateChoices.COLLECTED
+            self.collect_info = info
+            self.save(update_fields=['modified_at', 'status', 'collect_info'])
+            da_requests.update(status=StateChoices.COLLECTED, collect_info=self.collect_info)
+            
         
-        self.collected = True
-        da_requests.update(status=StateChoices.COLLECTED)
-        self.save(update_fields=['modified_at', 'status', 'personnel', 'collected'])
-        self.notify_collect(da_requests)
+            self.notify_collect(da_requests)
         # return da_requests
     
     def init_return_request(self, da_req_items, user):
@@ -475,13 +488,13 @@ class StockCollectionRequest(models.Model):
         
         # Create audit log
         collector_str = self.collector or  "Unknown"
-        role_display = self.personnel.get_role_display()
+        role_display = self.collect_info.by.get_role_display()
         
         AuditLog.objects.create(
-            user=self.personnel,
+            user=self.collect_info.by,
             action=f'{role_display} CHECKOUT TO {collector_str}'.upper(),
             item=f"Collection request #{self.pk}",
-            details=f"{role_display.upper()}: Check out Collection request to {collector_str} for item(s) {requested_items_data} approved by {self.commander}"
+            details=f"{role_display.upper()}: Check out Collection request to {collector_str} for item(s) {requested_items_data} approved by {self.approve_info.by}"
         )
         
     def notify_return(self, returned_items):
@@ -546,6 +559,7 @@ class DACollectionRequest(models.Model):
         REJECTED = StateChoices.REJECTED
         ISSUED = StateChoices.ISSUED
         COLLECTED = StateChoices.COLLECTED
+        FORWARDED = StateChoices.FORWARDED
         PENDING = StateChoices.PENDING
     
     collection_request = models.ForeignKey('StockCollectionRequest', on_delete=models.PROTECT,
@@ -560,8 +574,12 @@ class DACollectionRequest(models.Model):
     returned_quantity = models.PositiveIntegerField(default=0)
     status = models.CharField(max_length=4, choices=StatusChoices, default=StatusChoices.PENDING)
     
+    reject_info = models.ForeignKey(ActionInfo, on_delete=models.PROTECT, related_name='+', null=True, blank=True)
+    approve_info = models.ForeignKey(ActionInfo, on_delete=models.PROTECT, related_name='+', null=True, blank=True)
+    collect_info = models.ForeignKey(ActionInfo, on_delete=models.PROTECT, related_name='+', null=True, blank=True)
+    
     def __str__(self):
-        return f"DA-REQUEST -- {self.requested_quantity} of {self.item} by {self.collection_request.user}"
+        return f"DA-REQUEST -- {self.requested_quantity} of {self.item} by {self.collection_request.create_info.by}"
     
     @property
     def init_return(self):
@@ -571,13 +589,15 @@ class DACollectionRequest(models.Model):
     def collected_quantity(self):
         return self.stocks.count() if self.item.item_type == InventoryItem.STOCKABLE else self.consumables.quantity_changed
     
-    def reject(self, user):
-        size = max(self.forwarded_quantity, self.approved_quantity)
+    def reject(self, reject_info):
+        size = self.approved_quantity
         self.item.reserved_quantity -= size
-        self.item.save(update_fields=['reserved_quantity'])
         self.status = self.StatusChoices.REJECTED
-        self.save(update_fields=['status'])
-        
+        self.reject_info = reject_info
+        self.save(update_fields=['status', 'reject_info'])
+        if  self.status == StateChoices.ISSUED:
+            self.item.save(update_fields=['reserved_quantity'])
+
         # # Email for ECO
         # # TODO: Add link to invalidate session token and delete request
         # send_mail(
@@ -608,10 +628,10 @@ class DACollectionRequest(models.Model):
         # )
         #
         AuditLog(
-            user=user,
+            user=reject_info.by,
             action='DECLINE',
             item=f'DA Request Item #{self.pk}',
-            details=f"DA Request request for '{self.item.name}' has been declined by {user}"
+            details=f"DA Request request for '{self.item.name}' has been declined by {reject_info.by}"
         )
     
     def approve(self):
@@ -679,14 +699,10 @@ class DACollectionRequest(models.Model):
     #         self.save(update_fields=['status'])
     
     def reserve(self):
-        if self.approved_quantity:
-            # assert self.stock_bal >= size and size * -1 < self.reserved_quantity, 'Allocation inconsistent with available quantity'
-            size = self.approved_quantity - self.forwarded_quantity
-            self.item.reserved_quantity += size
-        else:
-            # assert self.stock_bal >= size and size * -1 < self.reserved_quantity, 'Allocation inconsistent with available quantity'
-            size = self.forwarded_quantity
-            self.item.reserved_quantity += size
+
+        # assert self.stock_bal >= size and size * -1 < self.reserved_quantity, 'Allocation inconsistent with available quantity'
+        size = self.approved_quantity
+        self.item.reserved_quantity += size
         self.item.save(update_fields=['reserved_quantity'])
     
     def collect(self, stocks):
@@ -745,6 +761,11 @@ class RequestCart(models.Model):
         default=StockCollectionRequest.StockCollectionStatusChoices.PENDING
     )
     modified_at = models.DateTimeField(auto_now=True)
+    forward_info = models.ForeignKey(ActionInfo, on_delete=models.PROTECT, related_name='+', null=True, blank=True)
+    approve_info = models.ForeignKey(ActionInfo, on_delete=models.PROTECT, related_name='+', null=True, blank=True)
+    issue_info = models.ForeignKey(ActionInfo, on_delete=models.PROTECT, related_name='+', null=True, blank=True)
+    personnel_info = models.ForeignKey(ActionInfo, on_delete=models.PROTECT, related_name='+', null=True, blank=True)
+    collect_info = models.ForeignKey(ActionInfo, on_delete=models.PROTECT, related_name='+', null=True, blank=True)
 
 
 class WorkOrder(models.Model):
@@ -768,7 +789,7 @@ class WorkOrder(models.Model):
             'completed_requests': requests.filter(status__in=(StateChoices.COLLECTED, StateChoices.ISSUED)).count(),
             'issued_requests': requests.filter(status=StateChoices.ISSUED).count(),
             'pending_requests': requests.filter(status__in=(StateChoices.PENDING, StateChoices.FORWARDED)).count(),
-            'collected_requests': requests.filter(collected=True).count(),
+            'collected_requests': requests.filter(collect_info__isnull=False).count(),
             'rejected_requests': requests.filter(status=StateChoices.REJECTED).count(),
             'created_at': self.created_at,
             'closed_at': self.closed_at,

@@ -1,7 +1,5 @@
-{% extends "base.html" %}
-{% block content %}
+{% extends "base.html" %} {% block content %}
 <div class="container my-5">
-
   <div class="container-fluid">
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
       <div class="mb-3 mb-md-0">
@@ -18,95 +16,86 @@
       </ol>
     </nav>
   </div>
-    <h2 class="mb-4"></h2>
+  <h2 class="mb-4"></h2>
 
-    {% if messages %}
-    <div class="mb-4">
-        {% for message in messages %}
-            <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %} alert-dismissible fade show" role="alert">
-                <i class="bi bi-info-circle me-2"></i> {{ message }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-        {% endfor %}
+  {% if messages %}
+  <div class="mb-4">
+    {% for message in messages %}
+    <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %} alert-dismissible fade show" role="alert">
+      <i class="bi bi-info-circle me-2"></i> {{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="custom-card shadow-sm mb-4">
+    <div class="card-body">
+      <form method="GET" class="row g-3 align-items-center">
+        <div class="col-md-8">
+          <label for="searchRequestId" class="form-label visually-hidden">Search by Request ID</label>
+          <div class="input-group">
+            <span class="input-group-text bg-light text-secondary"><i class="bi bi-search"></i></span>
+            <input type="text" class="form-control border-light" id="searchRequestId" name="q" placeholder="Search by Request ID" value="{{ request.GET.q }}" />
+          </div>
+        </div>
+        <div class="col-md-4">
+          <button type="submit" class="btn btn-outline-success w-100"><i class="bi bi-funnel me-2"></i> Filter Requests</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="custom-card shadow-sm">
+    <div class="card-body">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead>
+            <tr>
+              <th>Cart ID</th>
+              <th>Updated At</th>
+              <th>Status</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for cart in carts %}
+            <tr>
+              <td>
+                <span class="fw-medium text-muted" title="{{ cart.id }}" data-bs-toggle="tooltip" data-bs-placement="top"> {{ cart.id.hex|truncatechars:15 }} </span>
+              </td>
+              <td>
+                <div>{{ cart.modified_at|date:"d M, Y" }}</div>
+                <div class="small text-primary">{{ cart.modified_at|time:"H:i" }}</div>
+              </td>
+              <td>
+                <span class="badge badge-{% if cart.status == 'APPROVED' %}success{% elif cart.status == 'REJECTED' %}danger{% else %}warning{% endif %}"> <i class="bi bi-check-circle me-1"></i> {{ cart.get_status_display }} </span>
+              </td>
+              <td>
+                <div class="d-flex justify-content-end gap-2">
+                  <a href="{% url 'select_collector' cart.id %}" class="btn btn-outline-success btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" title="Initiate Checkout"> <i class="bi bi-cart-check-fill"></i> Checkout </a>
+                  <a href="{% url 'collection_request_detail' cart.id %}?from_checkout=true" class="btn btn-outline-primary btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" title="View Request Details">
+                    <i class="bi bi-eye-fill"></i> Details
+                  </a>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% if page_obj.has_other_pages %}
+    <div class="card-footer py-3">{% include 'pagination.html' %}</div>
     {% endif %}
-
-    <div class="card shadow-sm mb-4">
-        <div class="card-body">
-            <form method="GET" class="row g-3 align-items-center">
-                <div class="col-md-8">
-                    <label for="searchRequestId" class="form-label visually-hidden">Search by Request ID</label>
-                    <div class="input-group">
-                        <span class="input-group-text bg-light text-secondary"><i class="bi bi-search"></i></span>
-                        <input type="text" class="form-control border-light" id="searchRequestId" name="q" placeholder="Search by Request ID" value="{{ request.GET.q }}">
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <button type="submit" class="btn btn-outline-success w-100"><i class="bi bi-funnel me-2"></i> Filter Requests</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <div class="card shadow-sm">
-        <div class="card-body">
-            <div class="table-responsive">
-                <table class="table table-hover table-borderless">
-                    <thead class="bg-light">
-                        <tr>
-                            <th scope="col">Request ID</th>
-                            <th scope="col">Applicant</th>
-                            <th scope="col">Requested On</th>
-                            <th scope="col">Status</th>
-                            <th scope="col">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for request in collection_requests %}
-                        <tr>
-                            <td><span class="fw-semibold">{{ request.rid }}</span></td>
-                            <td>{{ request.eco.get_rank_display }} {{ request.eco.first_name }} {{ request.eco.last_name }}</td>
-                            <td>{{ request.created_at|date:"d M Y, H:i" }}</td>
-                            <td>
-                                <span class="badge {% if request.status == 'pending' %}bg-warning text-dark{% elif request.status == 'processing' %}bg-info{% elif request.status == 'completed' %}bg-success{% elif request.status == 'rejected' %}bg-danger{% else %}bg-secondary{% endif %}">
-                                    {{ request.get_status_display }}
-                                </span>
-                            </td>
-                            <td>
-                                <div class="d-flex gap-2">
-                                    <a href="{% url 'select_collector' request.id %}" class="btn btn-outline-success btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" title="Initiate Checkout">
-                                        <i class="bi bi-cart-check-fill"></i> Checkout
-                                    </a>
-                                    <a href="{% url 'collection_request_detail' request.id %}?from_checkout=true" class="btn btn-outline-primary btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" title="View Request Details">
-                                        <i class="bi bi-eye-fill"></i> Details
-                                    </a>
-                                </div>
-                            </td>
-                        </tr>
-                        {% empty %}
-                        <tr>
-                            <td colspan="5" class="text-center py-3">
-                                <i class="bi bi-exclamation-triangle-fill text-warning me-2"></i> No collection requests found.
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-        {% if page_obj.has_other_pages %}
-        <div class="card-footer py-3">
-            {% include 'pagination.html' %}
-        </div>
-        {% endif %}
-    </div>
+  </div>
 </div>
 
 <script>
-    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
-    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
-      return new bootstrap.Tooltip(tooltipTriggerEl)
-    })
+  var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+  var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+    return new bootstrap.Tooltip(tooltipTriggerEl);
+  });
 </script>
 
 {% endblock %}

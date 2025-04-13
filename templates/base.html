@@ -1,123 +1,382 @@
+{% load static %}
+
 <!DOCTYPE html>
 <html lang="en">
-<head>
-	<meta charset="UTF-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-	<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-	<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-	<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous" />
 
-	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css">
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
 
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 
-	<title>ACMD restricted</title>
-	<style>
-		nav.navbar {
-			z-index: 100;
-		}
-		.main-container {
-			margin-top: 4.2rem;
-		}
-		/* Custom styles for the sidebar */
-		#sidebar {
-			min-height: 100vh;
-			box-shadow: 5px 1px 72px 5px #00000030;
-		}
-		#sidebar .nav-item {
-			{% comment %} border-top: 0;
-			border-bottom: 1px;
-			border-left: 0;
-			border-right: 0;
-			border-color: rgb(120, 194, 173);
-			border-style: solid; {% endcomment %}
-			padding: 0.35rem 0;
-		}
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" />
 
-		#sidebar li.nav-item a.nav-link {
-			color: #198754;
-		}
+    <title>ACMD restricted</title>
 
-		
-		#sidebar li.nav-item:hover {
-			border: 1px solid #6c757d;
-		}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" />
+    <style>
+      :root {
+        --primary: #2563eb;
+        --primary-dark: #1e40af;
+        --success: #10b981;
+        --danger: #ef4444;
+        --warning: #f59e0b;
+        --light: #f3f4f6;
+        --dark: #1f2937;
+        --body-bg: #f9fafb;
+      }
 
-		#sidebar li.nav-item:hover .nav-link {
-			opacity: 0.8;
-		}
-		#sidebar li.nav-item.active {
-			background-color:rgb(120, 194, 173);
-			border-color: rgb(120, 194, 173);
-			color: #fff;
-		}
+      body {
+        background-color: var(--body-bg);
+        font-family: "Inter", system-ui, -apple-system, sans-serif !important;
+        margin-top: 65px;
+      }
 
-		#sidebar .nav-item.active a.nav-link {
-			color: #fff;
-		}
+      .page-container {
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 0 1.5rem;
+      }
 
-		{% comment %} #sidebar .nav-item:first-of-type:hover {
-			border-top: 1px solid rgb(120, 194, 173);
-		} {% endcomment %}
+      .page-header {
+        background-color: white;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+        position: sticky;
+        top: 64px;
+        z-index: 100;
+      }
 
-		@media (max-width: 768px) {
-			#sidebar {
-				position: fixed;
-				right: -1000px;
-				max-width: 280px;
-			}
-		}
+      .custom-card {
+        border-radius: 12px;
+        border: none;
+        background-color: white;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.08);
+        transition: transform 0.2s ease;
+        margin-bottom: 1.5rem;
+      }
 
-		.bg-custom-blue {
-		  background-color: #4D55CC !important;
-		}
+      .card-header {
+        border-top-left-radius: 12px !important;
+        border-top-right-radius: 12px !important;
+        padding: 1rem 1.5rem;
+      }
 
-		.bg-custom-yellow {
-		  background-color: #f8d496 !important;
-		}
+      .btn {
+        border-radius: 8px;
+        font-weight: 500;
+        padding: 0.5rem 1rem;
+        transition: all 0.2s ease;
+      }
 
-	</style>
-	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+      .btn-sm {
+        padding: 0.25rem 0.75rem;
+        font-size: 0.875rem;
+      }
 
-	{%block css %}
-	{% endblock css %}
-</head>
-<body class="min-vh-100 h-100">
-	{% include 'inventory/navigation.html' %}
-	<div class="row w-100 mx-0  main-container z-0">
-		<!-- base.html -->
-		{% include 'sidebar.html' %}
-		<main role="main" class="col-sm-12 col-md-9 col-lg-9 m-0">
-			{% if request.user.is_authenticated and not profile_complete %}
-				<div class="alert alert-warning">
-					<strong>Alert:</strong> You need to update your signature or profile. Go to your Dashboard.
-				</div>
-			{% endif %}
-			{% comment %} <button id="sidebarToggle" class="btn btn-primary d-md-none mb-3">Toggle Sidebar</button> {% endcomment %}
-			{% block content %}
-			{% endblock content %}
-		</main>
-	</div>
+      .btn-pill {
+        border-radius: 50px;
+      }
 
-	
-	
+      .btn-primary {
+        background-color: var(--primary);
+        border-color: var(--primary);
+      }
 
-	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM" crossorigin="anonymous"></script>
-	<script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
-	<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-	<script>
-		document.getElementById('sidebarToggle').addEventListener('click', function () {
-			const sidebar = document.getElementById('sidebar');
-			if (sidebar.style.left === '-1000px' || sidebar.style.left === '') {
-				sidebar.style.left = '0';
-			} else {
-				sidebar.style.left = '-1000px';
-			}
-		});
-	</script>
-	{% block js %}
-	{% endblock js %}
-	
-</body>
+      .btn-primary:hover {
+        background-color: var(--primary-dark);
+        border-color: var(--primary-dark);
+      }
+
+      .btn-success {
+        background-color: var(--success);
+        border-color: var(--success);
+      }
+
+      .btn-danger {
+        background-color: var(--danger);
+        border-color: var(--danger);
+      }
+
+      .nav-tabs {
+        border-bottom: 1px solid rgba(0, 0, 0, 0.1) !important;
+        margin-bottom: 0;
+      }
+
+      .nav-tabs .nav-link {
+        border: none;
+        color: var(--dark);
+        padding: 0.75rem 1.25rem;
+        font-weight: 500;
+        position: relative;
+        transition: all 0.2s ease;
+      }
+
+      .nav-tabs .nav-link:hover {
+        color: var(--primary);
+        background-color: rgba(37, 99, 235, 0.04);
+      }
+
+      .nav-tabs .nav-link.active {
+        color: var(--primary);
+        background-color: transparent;
+        font-weight: 600;
+      }
+
+      .nav-tabs .nav-link.active::after {
+        content: "";
+        position: absolute;
+        bottom: -1px;
+        left: 0;
+        width: 100%;
+        height: 3px;
+        background-color: var(--primary);
+        border-top-left-radius: 3px;
+        border-top-right-radius: 3px;
+      }
+
+      .table {
+        margin-bottom: 0;
+      }
+
+      .table thead th {
+        background-color: var(--light);
+        font-weight: 600;
+        color: var(--dark);
+        border-bottom: none;
+        padding: 1rem;
+      }
+
+      .table td {
+        padding: 1rem;
+        vertical-align: middle;
+      }
+
+      .table-hover tbody tr:hover {
+        background-color: rgba(37, 99, 235, 0.04);
+      }
+
+      .badge {
+        font-weight: 500;
+        padding: 0.35rem 0.75rem;
+        border-radius: 50rem;
+      }
+
+      .badge-success {
+        background-color: rgba(16, 185, 129, 0.1);
+        color: var(--success);
+      }
+
+      .badge-warning {
+        background-color: rgba(245, 158, 11, 0.1);
+        color: var(--warning);
+      }
+
+      .badge-danger {
+        background-color: rgba(239, 68, 68, 0.1);
+        color: var(--danger);
+      }
+
+      .empty-state {
+        padding: 4rem 2rem;
+        text-align: center;
+      }
+
+      .empty-state-icon {
+        font-size: 3.5rem;
+        margin-bottom: 1.5rem;
+        color: var(--primary);
+      }
+
+      .actions-toolbar {
+        background-color: white;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.04);
+        padding: 1rem;
+        margin-bottom: 1.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .pagination {
+        justify-content: center;
+        margin-top: 2rem;
+      }
+
+      .page-link {
+        border: none;
+        padding: 0.5rem 0.75rem;
+        margin: 0 0.25rem;
+        border-radius: 6px;
+        color: var(--dark);
+      }
+
+      .page-item.active .page-link {
+        background-color: var(--primary);
+        color: white;
+      }
+
+      .form-check-input:checked {
+        background-color: var(--primary);
+        border-color: var(--primary);
+      }
+
+      .date-header {
+        font-size: 1rem;
+        color: var(--dark);
+        display: flex;
+        align-items: center;
+      }
+
+      .date-header::before {
+        content: "";
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background-color: var(--primary);
+        margin-right: 0.75rem;
+      }
+
+      .tab-indicator {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background-color: rgba(37, 99, 235, 0.1);
+        color: var(--primary);
+        font-size: 0.75rem;
+        font-weight: 600;
+        height: 20px;
+        min-width: 20px;
+        border-radius: 10px;
+        padding: 0 0.5rem;
+        margin-left: 0.5rem;
+      }
+
+      .modal-back-drop {
+        background: rgba(0, 0, 0, 0.3);
+        backdrop-filter: blur(15px);
+      }
+
+      @media print {
+        /* Hide unwanted elements during print */
+        .navbar, /* Assuming the navbar has a class 'navbar' */
+        .sidebar, /* Sidebar */
+        .print-button {
+          display: none;
+        }
+
+        /* Expand content to full width */
+        .container {
+          width: 100%;
+          max-width: 100%;
+          margin: 0;
+          padding: 0;
+        }
+
+        /* Ensure proper page breaks */
+        table {
+          page-break-inside: auto;
+        }
+        tr {
+          page-break-inside: avoid;
+          page-break-after: auto;
+        }
+      }
+
+      .requested-items-display {
+        border-radius: 0.5rem;
+        overflow: hidden;
+      }
+
+      .table th {
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      .inventory-row:hover {
+        background-color: rgba(0, 123, 255, 0.05);
+      }
+
+      .accordion-toggle {
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s;
+      }
+
+      .accordion-toggle:hover {
+        background-color: #6c757d;
+        color: white;
+        border-color: #6c757d;
+      }
+
+      .empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+        background-color: #f8f9fa;
+        border-radius: 0.5rem;
+        border: 1px dashed #dee2e6;
+      }
+
+      /* Ensure smooth accordion transition */
+      .collapse {
+        transition: all 0.3s ease;
+      }
+
+      @media (max-width: 768px) {
+        .nav-tabs .nav-link {
+          padding: 0.5rem 0.75rem;
+          font-size: 0.875rem;
+        }
+      }
+
+      .bg-custom-blue {
+        background-color: #4d55cc !important;
+      }
+
+      .bg-custom-yellow {
+        background-color: #f8d496 !important;
+      }
+    </style>
+
+    {%block css %} {% endblock css %}
+  </head>
+  <body class="min-vh-100 h-100" id="bootstrap-overrides">
+    {% include 'inventory/navigation.html' %}
+    <div class="row w-100 mx-0 main-container z-0">
+      <!-- base.html -->
+      {% include 'sidebar.html' %}
+      <main role="main" class="col-sm-12 col-md-9 col-lg-9 m-0">
+        {% if request.user.is_authenticated and not profile_complete %}
+        <div class="alert alert-warning"><strong>Alert:</strong> You need to update your signature or profile. Go to your Dashboard.</div>
+        {% endif %} {% comment %} <button id="sidebarToggle" class="btn btn-primary d-md-none mb-3">Toggle Sidebar</button> {% endcomment %} {% block content %} {% endblock content %}
+      </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM" crossorigin="anonymous"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script>
+      document.getElementById("sidebarToggle").addEventListener("click", function () {
+        const sidebar = document.getElementById("sidebar");
+        if (sidebar.style.left === "-1000px" || sidebar.style.left === "") {
+          sidebar.style.left = "0";
+        } else {
+          sidebar.style.left = "-1000px";
+        }
+      });
+    </script>
+    {% block js %} {% endblock js %}
+  </body>
 </html>

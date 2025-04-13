@@ -49,4 +49,6 @@ class StateChoices(models.TextChoices):
 	FORWARDED = 'FOR', 'Forwarded'
 	APPR_RET = 'APR', 'Approved Return Request'
 
+class ActionType(models.TextChoices):
+	pass
 	

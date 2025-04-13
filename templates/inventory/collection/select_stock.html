@@ -1,19 +1,6 @@
 <!-- templates/app_name/multi_select.html -->
 {% extends "base.html" %} {% load static %} {% block content %}
 
-<style>
-  .modal-back-drop {
-    background: rgba(0, 0, 0, 0.3);
-    backdrop-filter: blur(15px);
-  }
-
-  .modal-background {
-    background: rgba(255, 255, 255, 0.9);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.125);
-    box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
-  }
-</style>
 <div class="modal fade modal-back-drop" id="quantityModal" tabindex="-1" aria-labelledby="quantityModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content border-0 shadow-lg rounded-3">
@@ -22,7 +9,7 @@
         <button type="button" class="btn-close btn-cl" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body p-4">
-        <div class="card border-0 shadow-sm p-3 mb-3">
+        <div class="custom-card border-0 shadow-sm p-3 mb-3">
           <div class="mb-2 d-flex justify-content-between w-100">
             <h6 class="form-label fw-bold text-secondary text-nowrap">Item Name</h6>
             <span id="item-name" class="form-control-plaintext pb-1 text-dark text-end fw-semibold"></span>
@@ -54,15 +41,7 @@
 </div>
 
 <!-- Modal structure -->
-<div
-  class="modal fade modal-back-drop modal-back-drop"
-  id="responseModal"
-  tabindex="-1"
-  aria-labelledby="responseModalLabel"
-  aria-hidden="true"
-  data-bs-backdrop="static"
-  data-bs-keyboard="false"
->
+<div class="modal fade modal-back-drop modal-back-drop" id="responseModal" tabindex="-1" aria-labelledby="responseModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
   <div class="modal-dialog modal-lg">
     <div class="modal-content modal-background">
       <div class="modal-header">
@@ -81,24 +60,9 @@
 </div>
 
 <!-- Loading Modal -->
-<div
-  class="modal"
-  id="loadingModal"
-  data-bs-backdrop="static"
-  data-bs-keyboard="false"
-  tabindex="-1"
-  style="background: rgba(0, 0, 0, 0.3); backdrop-filter: blur(15px)"
->
+<div class="modal modal-back-drop" id="loadingModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1">
   <div class="modal-dialog modal-dialog-centered">
-    <div
-      class="modal-content modal-background"
-      style="
-        background: rgba(255, 255, 255, 0.8);
-        backdrop-filter: blur(10px);
-        border: 1px solid rgba(255, 255, 255, 0.125);
-        box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
-      "
-    >
+    <div class="modal-content modal-background" style="background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.125); box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37)">
       <div class="modal-body d-flex align-items-center justify-content-center" style="height: 200px">
         <div class="loader-container" style="display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 1rem">
           <div class="spinner-border spinner-custom text-primary" role="status" style="width: 3rem; height: 3rem">
@@ -162,179 +126,278 @@
   </div>
 </div>
 
+<div class="modal fade modal-back-drop" id="confirmActionModal" tabindex="-1" aria-labelledby="confirmActionModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="confirmActionModalLabel">Confirm Action</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="confirmActionMessage">Are you sure you want to proceed?</div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="confirmActionBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!--  =-=-=-=-===-=-=-====-==-=-=-=-===-=-=-=-=-=-=-=-==-=-=-=-=-=-==-====-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- -->
+<!--  =-=-=-=-===-=-=-====-==-=-=-=-===-=-=-=-=-=-=-=-==-=-=-=-=-=-==-====-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- -->
+<!--  =-=-=-=-===-=-=-====-==-=-=-=-===-=-=-=-=-=-=-=-==-=-=-=-=-=-==-====-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- -->
+<!--  =-=-=-=-===-=-=-====-==-=-=-=-===-=-=-=-=-=-=-=-==-=-=-=-=-=-==-====-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- -->
+<!--  =-=-=-=-===-=-=-====-==-=-=-=-===-=-=-=-=-=-=-=-==-=-=-=-=-=-==-====-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- -->
+<!--  =-=-=-=-===-=-=-====-==-=-=-=-===-=-=-=-=-=-=-=-==-=-=-=-=-=-==-====-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- -->
+<!--  =-=-=-=-===-=-=-====-==-=-=-=-===-=-=-=-=-=-=-=-==-=-=-=-=-=-==-====-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- -->
+
 <div class="container py-5">
-  <h2 class="text-center">SELECT STOCKS FOR {%if select_type == 'request'%} COLLECTION {%else%} RETURN {%endif%}</h2>
-  <!-- Display messages -->
-  <div class="mt-3">
-    {% for message in messages %}
-    <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %}">{{ message }}</div>
-    {% endfor %}
+  <div class="container-fluid">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
+      <div class="mb-3 mb-md-0">
+        <h2 class="fw-bold mb-1">Select Stocks For {%if select_type == 'request'%} Collection {%else%} Return {%endif%}</h2>
+        <div class="bg-dark" style="height: 3px; width: 60px"></div>
+      </div>
+    </div>
+
+    <!-- Optional breadcrumb navigation -->
+    <nav aria-label="breadcrumb" class="mb-4">
+      <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'index' %}" class="text-decoration-none">Dashboard</a></li>
+        <li class="breadcrumb-item active" aria-current="page"><a href="{% url 'pending_requests' %}" class="text-decoration-none">Requests</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{cart.id.hex}}</li>
+      </ol>
+    </nav>
   </div>
 
-  <!-- Form starts here -->
-  <div class="bg-light p-4 rounded shadow-sm">
-    <!-- Request Reason -->
-    <div class="form-group mb-4">
-      <div class="mb-5">
-        <div class="mb-5">
-          <div class="mb-4 d-flex justify-content-end" style="width: 100%">
-            <button onclick="javascript:window.history.back()" class="btn btn-outline-success btn-lg" style="height: 50px">Back</button>
-          </div>
-
-          <div class="mb-4 w-100 d-flex gap-4">
-            <div class="w-50">
-              <h5>Request By</h5>
-              <p class="text-muted">{{ collection_request.eco }}</p>
-            </div>
-            <div class="w-50">
-              <div class="border border-dark d-flex justify-content-center">
-                <img class="object-fit-cover" width="500" style="max-height: 5.2rem" src="{{collection_request.eco.signature.url}}" />
+  <div>
+    <div>
+      <div class="custom-card shadow-lg rounded-3 py-5">
+        {% if messages %} {% for message in messages %}
+        <div class="alert alert-dismissible fade show {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %} mb-4">
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endfor %} {% endif %}
+        <div class="card-body">
+          <div class="container border border-secondary border-uniform">
+            <div class="row">
+              <div class="col-4">
+                <div class="row">
+                  <div class="col-12 mb-0">
+                    <div class="rounded h-100">
+                      <label class="form-label fw-bold text-nowrap pe-2">Requisition No & Date:</label>
+                      <hr class="bg-dark w-100 border-uniform" />
+                    </div>
+                  </div>
+                  <div class="col-12 mb-0">
+                    <div class="rounded h-100">
+                      <label class="form-label fw-bold text-nowrap pe-2">Class of Stores:</label>
+                      <hr class="bg-dark w-100 border-uniform" />
+                    </div>
+                  </div>
+                  <div class="col-12 mb-0">
+                    <div class="rounded h-100">
+                      <label class="form-label fw-bold text-nowrap pe-2">Vocabulary:</label>
+                      <hr class="bg-dark w-100 border-uniform" />
+                    </div>
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
-          <div class="d-flex">
-            <div class="mb-4 w-100 d-flex gap-4">
-              <div class="w-50">
-                <h5>Reason For Collection</h5>
-                <textarea class="form-control" rows="4" disabled>
-{{ collection_request.reason }}
-                            </textarea
-                >
+              <div class="col-4 border border-top-0 border-bottom-0 border-secondary border-uniform">
+                <div class="p-3 rounded h-100">
+                  <label class="form-label fw-bold d-block mb-1">To be Issued to:</label>
+                  <div class="d-flex flex-column justify-content-center">
+                    <p><strong>ECO</strong></p>
+                    <p><strong>631 ACMD NAF IKEJA LAGOS.</strong></p>
+                  </div>
+                </div>
               </div>
-              <div class="w-50">
-                <div class="mb-4">
-                  <h5>Work Order: <span class="text-muted">{{ collection_request.work_order }}</span></h5>
-                  <textarea class="form-control" rows="4" disabled>
-{{ collection_request.work_order.description }}
-                            </textarea
-                  >
+              <div class="col-4">
+                <div class="p-3 rounded h-100">
+                  <label class="form-label fw-bold d-block mb-1">To be Issued by:</label>
+                  <div class="d-flex flex-column justify-content-center">
+                    <p><strong>27 MSW</strong></p>
+                    <p><strong>631 ACMD NAF IKEJA LAGOS.</strong></p>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <hr />
-          <div class="d-flex justify-content-between">
-            <div class="badge bg-secondary" style="height: fit-content">{{collection_request.get_status_display}}</div>
-            <div class="d-flex gap-3">
-              {% if collection_request.created_at %}
-              <p class="text-muted text-end small">
-                Created: <span class="text-danger">{{ collection_request.created_at|date:"F d, Y H:i A" }}</span>
-              </p>
-              {% endif %} {% if collection_request.approval_date %}
-              <p class="text-muted text-end small">
-                Approved: <span class="text-success">{{ collection_request.approval_date|date:"F d, Y H:i A" }}</span>
-              </p>
-              {% endif %} {% if collection_request.issue_date %}
-              <p class="text-muted text-end small">
-                Issued: <span class="text-primary">{{ collection_request.issue_date|date:"F d, Y H:i A" }}</span>
-              </p>
-              {% endif %}
+          <div class="requested-items-display custom-card mb-0 shadow-none border border-dark rounded-0">
+            <div class="card-body p-0">
+              <table class="table table-bordered table-hover align-middle border-uniform mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th class="text-center" style="width: 50px"></th>
+                    <th class="text-center">Part Number</th>
+                    <th class="text-center">Designation</th>
+                    <th class="text-center">Stock Balance</th>
+                    <th class="text-center">Requested Quantity</th>
+                    <th class="text-center">Approve Quantity</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for collection_request in cart.collection_request.all %} {% for da_request in collection_request.da_request.all %} {% if not da_request.status == REJECTED %} {% with unit=da_request.item.unit_of_measurement %}
+                  <!-- Main Row -->
+                  <tr class="inventory-row" data-part-number="{{ collection_request.item.part_number }}">
+                    <td class="text-center">
+                      <button class="btn btn-sm btn-outline-secondary accordion-toggle rounded-circle position-relative" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-{{ da_request.id|slugify }}" aria-expanded="false">
+                        <i class="fa fa-plus"></i>
+                        <!-- <div class="bg-danger rounded-circle" style="height: 10px; width: 10px; position: absolute; top: 0; right: 0" id="indicator-{{da_request.id}}"></div> -->
+                      </button>
+                    </td>
+                    <td class="text-center fw-medium">{{ da_request.item.part_number }}</td>
+                    <td class="text-center">{{ da_request.item.name }}</td>
+                    <td class="text-center">
+                      <span class="text-dark">{{ da_request.item.stock_bal }} {{ unit }}</span>
+                    </td>
+                    <td class="text-center">
+                      <span class="text-dark">{{ da_request.forwarded_quantity }} {{ unit }}</span>
+                    </td>
+                    <td class="text-center">
+                      <span class="badge bg-light text-dark">{{ da_request.approved_quantity }} {{ unit }}</span>
+                    </td>
+                  </tr>
+
+                  <!-- Accordion Content Row -->
+                  <tr class="accordion-row">
+                    <td colspan="6" class="p-0 border-0">
+                      <div class="collapse border-top-0" id="collapse-{{ da_request.id|slugify }}">
+                        <div class="p-4 bg-light" style="min-height: 300px">
+                          <div class="row mb-4">
+                            <div class="col-12">
+                              <div class="d-flex justify-content-between align-items-center mb-0">
+                                <h5 class="mb-0">Item Details</h5>
+                                <div class="d-flex gap-3">
+                                  <button type="button" class="btn btn-outline-danger d-flex align-items-center" onclick="rejectRequest('{{ da_request.pk }}')">
+                                    <i class="fa fa-box-open me-2"></i>
+                                    Reject
+                                  </button>
+                                  {% if da_request.item.item_type == 'stockable' %}
+                                  <button
+                                    type="button"
+                                    class="btn btn-primary d-flex align-items-center"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#multiSelectModal"
+                                    data-item-id="{{da_request.pk}}"
+                                    data-da-request-id="da-req-{{da_request.pk}}"
+                                    data-input-container="da-req-container-{{ da_request.pk }}"
+                                    data-approved-quantity="{{da_request.approved_quantity}}"
+                                    data-modal-title="Select stock"
+                                    onclick="multiSelectModalSetup()"
+                                  >
+                                    <i class="fa fa-box-open me-2"></i>
+                                    Select Stock
+                                  </button>
+                                  {% else %} {% if select_type == 'return' %}
+                                  <button
+                                    type="button"
+                                    class="btn btn-primary d-flex align-items-center"
+                                    data-item-id="{{da_request.item.pk}}"
+                                    data-item-name="{{da_request.item.name}}"
+                                    data-da-request-id="da-req-{{da_request.pk}}"
+                                    data-input-container="da-req-container-{{ da_request.pk }}"
+                                    data-unit="{{ da_request.item.unit_of_measurement}}"
+                                    data-modal-title="Select stock"
+                                    data-max-quantity="{{da_request.collected_quantity}}"
+                                    onclick="addQuantityInput()"
+                                  >
+                                    <i class="fa fa-exchange-alt me-2"></i>
+                                    Select Stock
+                                  </button>
+                                  {% else %}
+                                  <button
+                                    type="button"
+                                    class="btn btn-primary d-flex align-items-center"
+                                    data-item-name="{{da_request.item.name}}"
+                                    data-item-id="{{da_request.item.pk}}"
+                                    data-da-request-id="da-req-{{da_request.pk}}"
+                                    data-input-container="da-req-container-{{ da_request.pk }}"
+                                    data-modal-title="Select stock"
+                                    data-unit="{{ da_request.item.unit_of_measurement}}"
+                                    data-max-quantity="{{da_request.approved_quantity}}"
+                                    onclick="addQuantityInput()"
+                                    data-modal-title="Select stock"
+                                  >
+                                    <i class="fa fa-plus-circle me-2"></i>
+                                    Select Stock
+                                  </button>
+                                  {% endif %} {% endif %}
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+
+                          <!-- Selected items container -->
+                          <div id="da-req-container-{{ da_request.pk }}" class="row row-cols-1 row-cols-md-4 g-4">
+                            <div class="col-12 text-center py-5">
+                              <div class="empty-state">
+                                <i class="fa fa-box text-secondary fa-3x mb-3"></i>
+                                <h6 class="fw-medium">No items selected</h6>
+                                <p class="text-muted">Click the "Select Stock" button to add items</p>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                  {% endwith %} {% endif %} {% endfor %} {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="container border border-top-0 border-secondary border-uniform">
+            <div class="row d-flex w-100">
+              <div class="col-md-6 col-6">
+                <div class="rounded h-100">
+                  <label class="form-label fw-bold">Reason(s) for request:</label>
+                  <div class="form-floating">
+                    <div name="" class="rounded-3 border-light-subtle" style="height: 120px">{{cart.reason}}</div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-6 col-6 border border-end-0 border-top-0 border-bottom-0 border-secondary">
+                <div class="rounded h-100">
+                  <label class="form-label fw-bold d-block mb-1">Demanded By:</label>
+                  <div class="d-flex justify-content-center pb-1">
+                    <img class="object-fit-cover w-100" style="max-height: 5rem; max-width: 350px" src="{{ cart.forward_info.by.signature.url }}" alt="User Signature" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="row w-100 p-3">
+            <div class="col-md-6 col-6">
+              <div class="p-3 rounded h-100 w-100 d-flex align-items-end justify-content-end">
+                <div class="w-100 h-100" style="">
+                  <label class="form-label fw-bold text-nowrap pe-2">Depot Remarks:</label>
+                  <div class="form-floating mb-3">{{cart.depot_remark}}</div>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-6 col-6">
+              <div class="p-3 rounded h-100">
+                <label class="form-label fw-bold d-block mb-1 pe-2 text-nowrap">Authorized By:</label>
+                <div class="w-100 d-flex flex-column align-items-end">
+                  <img class="object-fit-cover w-100" style="max-height: 5rem; max-width: 350px" src="{{ cart.approve_info.by.signature.url }}" alt="Commander Signature" />
+                  <p class="border-2 border-bottom w-100 border-dark fs-4 mb-0">{{ cart.approve_info.at|date:"Y-m-d" }}</p>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
 
-    <!-- Requested Items Formset -->
-    <div class="requested-items-formset">
-      <h4 class="mb-3">Requested Items</h4>
-      <div id="formset-container">
-        {% for da_request in collection_request.da_request.all %}
-        <table class="table table-hover table-sm table-striped align-middle mt-5">
-          {% csrf_token %} {% with unit=da_request.item.unit_of_measurement %}
-          <thead class="table-primary">
-            <tr>
-              <th class="text-center">Part Number</th>
-              <th class="text-center">Designation</th>
-              <th class="text-center">Requested Quantity</th>
-              <th class="text-center">Approved Quantity</th>
-              {% if select_type == 'return' %}
-              <th class="text-center">Collected Quantity</th>
-              {% endif %}
-              <th class="text-center">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td class="text-center">{{ da_request.item.part_number }}</td>
-              <td class="text-center">{{ da_request.item.name }}</td>
-              <td class="text-center">{{ da_request.requested_quantity }} {{ unit }}</td>
-              <td class="text-center">{{ da_request.approved_quantity }} {{ unit }}</td>
-              {% if select_type == 'return' %}
-              <td class="text-center">{{ da_request.collected_quantity }} {{ unit }}</td>
-              {% endif %}
-              <td class="text-center">
-                {% if da_request.item.item_type == 'stockable' %}
-                <button
-                  type="button"
-                  class="btn btn-primary"
-                  data-bs-toggle="modal"
-                  data-bs-target="#multiSelectModal"
-                  data-item-id="{{da_request.pk}}"
-                  data-da-request-id="da-req-{{da_request.pk}}"
-                  data-input-container="da-req-container-{{ da_request.pk }}"
-                  data-approved-quantity="{{da_request.approved_quantity}}"
-                  data-modal-title="Select stock"
-                  onclick="multiSelectModalSetup()"
-                >
-                  Select Stock
-                </button>
-                {% else %} {% if select_type == 'return' %}
-                <button
-                  type="button"
-                  class="btn btn-primary"
-                  data-item-id="{{da_request.item.pk}}"
-                  data-item-name="{{da_request.item.name}}"
-                  data-da-request-id="da-req-{{da_request.pk}}"
-                  data-input-container="da-req-container-{{ da_request.pk }}"
-                  data-unit="{{ da_request.item.unit_of_measurement}}"
-                  data-modal-title="Select stock"
-                  data-max-quantity="{{da_request.collected_quantity}}"
-                  onclick="addQuantityInput()"
-                >
-                  Select Stock
-                </button>
-
-                {% else %}
-                <button
-                  type="button"
-                  data-item-name="{{da_request.item.name}}"
-                  class="btn btn-primary"
-                  data-item-id="{{da_request.item.pk}}"
-                  data-da-request-id="da-req-{{da_request.pk}}"
-                  data-input-container="da-req-container-{{ da_request.pk }}"
-                  data-modal-title="Select stock"
-                  data-unit="{{ da_request.item.unit_of_measurement}}"
-                  data-max-quantity="{{da_request.approved_quantity}}"
-                  onclick="addQuantityInput()"
-                  data-modal-title="Select stock"
-                >
-                  Select Stock
-                </button>
-                {% endif %} {% endif %}
-              </td>
-            </tr>
-          </tbody>
-          {% endwith %}
-        </table>
-        <div class="container-fluid px-0">
-          <div id="da-req-container-{{ da_request.pk }}" class="row row-cols-1 row-cols-md-4 g-4">
-            <!-- Dynamically added items will go here -->
-          </div>
-        </div>
-
-        {% endfor %}
+      <div class="d-grid gap-2 col-md-6 mx-auto mt-5">
+        <button type="submit" class="btn btn-success btn-lg py-3" style="width: 100%" onclick="handleSubmit()"><i class="bi bi-check-circle me-2"></i>Finish Selection</button>
       </div>
-
-      <!-- Add Item Button -->
-      <button type="submit" class="btn btn-danger mt-4" style="width: 100%" onclick="handleSubmit()">Finish Selection</button>
     </div>
   </div>
 </div>
-
-<!-- Modal container -->
-<!-- <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script> -->
 
 <script>
   const selectionsByContainer = {};
@@ -353,6 +416,74 @@
   let currentInputContainer = null;
   let currentRequestId = null;
   let maxSelect = 0;
+
+  // Add this JavaScript to toggle the icons when expanding/collapsing
+  document.addEventListener("DOMContentLoaded", function () {
+    const accordionButtons = document.querySelectorAll(".accordion-toggle");
+
+    accordionButtons.forEach((button) => {
+      button.addEventListener("click", function () {
+        const icon = this.querySelector("i");
+        if (icon.classList.contains("fa-plus")) {
+          icon.classList.remove("fa-plus");
+          icon.classList.add("fa-minus");
+        } else {
+          icon.classList.remove("fa-minus");
+          icon.classList.add("fa-plus");
+        }
+      });
+    });
+  });
+
+  function rejectRequest(id) {
+    const selectedRequestId = [id];
+
+    // Create and submit form with selected IDs - properly get or create form
+    const form = document.getElementById("jkewvonewljfojvnr") || document.createElement("form");
+    form.method = "POST";
+    form.action = "{% url 'reject_request' %}";
+    form.id = "jkewvonewljfojvnr";
+
+    // Add CSRF token
+    form.innerHTML = "";
+    const csrfToken = document.createElement("input");
+    csrfToken.type = "hidden";
+    csrfToken.name = "csrfmiddlewaretoken";
+    csrfToken.value = "{{ csrf_token }}";
+    form.appendChild(csrfToken);
+
+    // Add request IDs
+    selectedRequestId.forEach((id) => {
+      const input = document.createElement("input");
+      input.type = "hidden";
+      input.name = "request_ids";
+      input.value = id;
+      form.appendChild(input);
+    });
+
+    // Only append to body if it's not already there
+    if (!document.getElementById("jkewvonewljfojvnr")) {
+      document.body.appendChild(form);
+    }
+
+    // Update modal content
+    document.getElementById("confirmActionModalLabel").textContent = "Confirm Reject";
+    document.getElementById("confirmActionMessage").textContent = `Are you sure you want to reject ${selectedRequestId.length} requests. Action can not be undone`;
+
+    // Configure button style based on action
+    const confirmBtn = document.getElementById("confirmActionBtn");
+
+    // Show the modal
+    const modal = new bootstrap.Modal(document.getElementById("confirmActionModal"));
+    modal.show();
+
+    // Set up the confirm button action
+    confirmBtn.onclick = function () {
+      document.getElementById("jkewvonewljfojvnr").submit();
+
+      modal.hide();
+    };
+  }
 
   function handleAutoSelect() {
     if (SELECT_TYPE !== "request") return;
@@ -669,7 +800,7 @@
         colDiv.className = "col";
         // Create card div
         const cardDiv = document.createElement("div");
-        cardDiv.className = "card h-100 rounded-4 shadow-sm";
+        cardDiv.className = "custom-card h-100 rounded-4 shadow-sm";
         const cardBody = document.createElement("div");
         cardBody.className = "card-body px-3";
         cardBody.innerHTML =
@@ -690,7 +821,7 @@
                       <small class="text-muted">Expiry Date:</small>
                       <span>${new Date(item.expiryDate).toLocaleDateString()}</span>
                   </div>
-                  
+
       `
             : `
                   <div class="d-flex justify-content-between align-items-center mb-2">
@@ -715,6 +846,11 @@
       });
       inputContainer.innerHTML = "";
       inputContainer.appendChild(fragment);
+
+      // if (selectedItems.length == maxSelect) {
+      //   const indicator = inputContainer.getElementById(`#indicator-${currentItemId}`);
+      //   console.log(selectedItems.length, maxSelect, indicator, currentItemId);
+      // }
     }
     // Close the modal
     const bootstrapModal = bootstrap.Modal.getInstance(multiSelectModal);
@@ -823,7 +959,7 @@
   const CSRF_TOKEN = "{{ csrf_token }}";
   const SELECT_TYPE = "{{ select_type }}";
 
-  const baseUrl = "{% url 'checkout_confirm' collection_request.pk %}";
+  const baseUrl = "{% url 'checkout_confirm' cart.pk %}";
   const currentParams = new URLSearchParams(window.location.search);
   const CONFIRM_CHECKOUT_URL = currentParams.toString() ? `${baseUrl}?${currentParams.toString()}` : baseUrl;
 

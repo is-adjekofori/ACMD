@@ -40,7 +40,7 @@ from .views import (
     PendingRequestListView, WorkOrderRequisitionView, SelectRequestReturnView,
     search_items, SelectStockPage, ReturnRequestList, ReturnRequestDetail, StockReturnVoucherView, RejectRequestView,
     BatchActionView, BatchRequestEditView, BatchRejectRequestView, BatchIssueRequestView,
-    BatchInternalVoucherView, RequisitionFormView
+    RequisitionFormView, RequisitionFormView
 )
 from . import views
 from django.contrib.auth import views as auth_views
@@ -65,7 +65,6 @@ urlpatterns = [
     
     
     re_path(r'^da-collection/(?P<request_id>[\w-]+)?/?$', DACollectionRequestCreateView.as_view(), name='da_request_collection'),
-    path('da-collection-list/', DARequestListView.as_view(), name='da_request_list'),
     # path('da-collection-detail/<int:pk>', DARequestDetailView.as_view(), name='da_request_detail'),
     # re_path(r'^approve-da-request/(?P<pk>\d+)?/?$', DAApproveRequestView.as_view(), name='approve_da_request'),
     path('da-decline/<int:pk>', DADeclineRequestView.as_view(), name='decline_da_request'),
@@ -78,19 +77,20 @@ urlpatterns = [
     
     
     path('pending-requests/', PendingRequestListView.as_view(), name='pending_requests'),
+    path('pending-requests/approve/', BatchRequestEditView.as_view(), name='approve_request'),
     path('pending-requests/approve/<uuid:pk>/', BatchRequestEditView.as_view(), name='approve_request'),
     path('pending-requests/batch-approve/', BatchActionView.as_view(), name='batch_action'),
     path('pending-requests/batch-issue/<uuid:pk>/', BatchIssueRequestView.as_view(), name='issue_request'),
     path('pending-requests/reject/', RejectRequestView.as_view(), name='reject_request'),
-    path('pending-requests/reject/<uuid:pk>/', BatchRejectRequestView.as_view(), name='reject_request'),
+    path('pending-requests/reject/<int:pk>/', BatchRejectRequestView.as_view(), name='reject_request'),
     path('pending-requests/approve-action/<int:request_id>/', ApproveCollectionActionView.as_view(), name='approve_request_action'),
     path('pending-requests/forwarded/', CommanderPendingCollectionRequestsView.as_view(), name='pending_requests_commander'),
-    path('view-request/<uuid:pk>/', BatchInternalVoucherView.as_view(), name='view_request'),
+    path('view-request/<uuid:pk>/', RequisitionFormView.as_view(), name='view_request'),
     
     
     path('approved-requests/', CompletedRequestsView.as_view(), name='approved_requests'),
-    path('approved-requests/collection-request/<int:pk>/', CollectionRequestDetailView.as_view(), name='collection_request_detail'),
-    path('docs/requisition_form/<int:pk>/', RequisitionFormView.as_view(), name='requisition_form'),
+    path('approved-requests/collection-request/<uuid:pk>/', CollectionRequestDetailView.as_view(), name='collection_request_detail'),
+    path('docs/requisition_form/<uuid:pk>/', RequisitionFormView.as_view(), name='requisition_form'),
 
 
 
@@ -110,10 +110,10 @@ urlpatterns = [
 
 
     path('checkout/', CheckoutPageView.as_view(), name='checkout_page'),
-    path('checkout/<int:pk>/confirm/', CheckoutConfirmationView.as_view(), name='checkout_confirm'),
-    path('checkout/<int:pk>/preview/', CollectionPreviewView.as_view(), name='preview'),
-    path('checkout/select-stocks/<int:pk>/', SelectStockPage.as_view(), name='select_stocks'),
-    path('checkout/select-collector/<int:pk>/', CollectorPageView.as_view(), name='select_collector'),
+    path('checkout/<uuid:pk>/confirm/', CheckoutConfirmationView.as_view(), name='checkout_confirm'),
+    path('checkout/preview/<uuid:pk>/', CollectionPreviewView.as_view(), name='preview'),
+    path('checkout/select-stocks/<uuid:pk>/', SelectStockPage.as_view(), name='select_stocks'),
+    path('checkout/select-collector/<uuid:pk>/', CollectorPageView.as_view(), name='select_collector'),
     path('checkout/add-collector/', AddCollectorView.as_view(), name='add-collector'),
 
     path('remove/bad-stocks/', BadStockListView.as_view(), name='bad_stock_list'),
@@ -122,6 +122,7 @@ urlpatterns = [
     
     path('work-order/', WorkOrderListView.as_view(), name='work_order'),
     path('work-order/create/', WorkOrderCreateView.as_view(), name='create_work_order'),
+    path('work-order/da-collection-list/', DARequestListView.as_view(), name='da_request_list'),
     path('work-order/detail/<int:pk>/', WorkOrderRequestView.as_view(), name='work_order_detail'),
     path('work-order/form/<int:pk>/', WorkOrderRequisitionView.as_view(), name='work_order_form'),
     

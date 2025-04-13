@@ -2,209 +2,300 @@
 
 {% block css %}
 <style>
+    .dashboard-card {
+        border-radius: 10px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        transition: transform 0.2s, box-shadow 0.2s;
+        height: 100%;
+    }
+
+    .dashboard-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .stat-card {
+        text-align: center;
+        padding: 1.5rem;
+    }
+
+    .stat-icon {
+        font-size: 2rem;
+        margin-bottom: 1rem;
+        color: #6c757d;
+    }
+
+    .stat-value {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+        color: #212529;
+    }
+
+    .chart-container {
+        position: relative;
+        height: 300px;
+        width: 100%;
+    }
+
+    .profile-card {
+        background: linear-gradient(to bottom, #f8f9fa, #ffffff);
+    }
+
+    .profile-img {
+        border: 4px solid white;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .recent-activity-table th {
+        font-weight: 600;
+        color: #495057;
+    }
+
+    .section-title {
+        position: relative;
+        padding-bottom: 0.5rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .section-title:after {
+        content: '';
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        height: 3px;
+        width: 50px;
+        background-color: #0d6efd;
+    }
+
+    .action-btn {
+        border-radius: 50px;
+        padding: 0.375rem 1.5rem;
+    }
+
     #stockRequestsChart,
     #itemsCategoryChart,
     #collectedItemsChart,
     #topItemsCollectedChart {
-        max-width: 100%; /* Ensure it fits the container */
-        max-height: 280px; /* Adjust height as needed */
+        max-width: 100%;
+        height: 250px !important;
+    }
+
+    .card-header {
+        background-color: #f8f9fa;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .status-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 50px;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+
+    .dashboard-footer {
+        background-color: #f8f9fa;
+        border-top: 1px solid #e9ecef;
+        padding: 1rem 0;
+        margin-top: 3rem;
     }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="container-fluid mt-5">
-    <!-- Header Section -->
-    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-        <h1 class="h2">{{ request.user.get_role_display }} Dashboard</h1>
-    </div>
-
-    <!-- Overview Stats Cards -->
-    <div class="row mb-3">
-        {% if request.user.role == CO %}
-        <div class="col-md-4">
-            <div class="card shadow border border-success">
-                    <div class="card-body text-center">
-
-                        {% if request.user.role == INVENTORY %}
-                        <h5 class="card-title">Pending Checkout</h5>
-                        <p class="card-text display-4">{{ pending_requests_count }}</p>
-                        <a href="{% url 'checkout_page' %}" class="btn btn-warning text-white">View Requests</a>
-
-                        {% else %}
-                        <h5 class="card-title">Pending Collection Requests</h5>
-                        <p class="card-text display-4">{{ pending_requests_count }}</p>
-                        <a href="{% url 'pending_requests' %}" class="btn btn-outline-{{ fg_color_theme }}">View Requests</a>
-                        {% endif %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="custom-carddashboard-card">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <h1 class="h3 mb-0">{{ request.user.get_role_display }} Dashboard</h1>
+                        <p class="text-muted mb-0">Overview</p>
                     </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card shadow border border-success">
-                <div class="card-body text-center">
-
-                    <h5 class="card-title">Request For Return</h5>
-                    <p class="card-text display-4">{{ request_for_return_count }}</p>
-                    <a href="{% url 'return_request' %}" class="btn btn-warning text-white">View Requests</a>
-                </div>
-            </div>
-        </div>
-        {% else %}
-        <div class="col-md-4">
-            <div class="card shadow border border-success">
-                <div class="card-body text-center">
-                    <h5 class="card-title">Active Users</h5>
-                    <p class="card-text display-4">{{ active_users_count }}</p>
-                    {%if request.user.role in ADMIN_ROLES%}
-                    <a href="{% url 'supervisor_active_users' %}" class="btn btn-success">Manage Users</a>
-                    {%endif%}
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card shadow border border-success">
-                <div class="card-body text-center">
-
-                    {% if request.user.role == INVENTORY %}
-                    <h5 class="card-title">Pending Checkout</h5>
-                    <p class="card-text display-4">{{ pending_requests_count }}</p>
-                    <a href="{% url 'checkout_page' %}" class="btn btn-warning text-white">View Requests</a>
-
-                    {% else %}
-                    <h5 class="card-title">Pending Collection Requests</h5>
-                    <p class="card-text display-4">{{ pending_requests_count }}</p>
-                    <a href="{% url 'pending_requests' %}" class="btn btn-warning text-white">View Requests</a>
-                    {% endif %}
-                </div>
-            </div>
-        </div>
-        {% endif %}
-        <div class="col-md-4">
-            <div class="card shadow border border-success">
-                <div class="card-body text-center">
-                    <h5 class="card-title">Stocks Expiring Soon</h5>
-                    <div class="w-100 py-1">
-                    <p class="card-text fs-5 mb-0 pb-0">Expired Stock: {{ expiring_stock }}</p>
-                    <p class="card-text fs-5 mt-0 py-1">Expired Warranty: {{ expiring_warranty }}</p>
-                    </div>
-                    <a href="{% url 'expiring_stocks' %}" class="btn btn-danger py-2">View Expiring Stocks</a>
-                </div>
-            </div>
-        </div>
-        <div class="row mt-4">
-            <div class="col-md-4">
-                <div class="card shadow border-success h-100">
-                    <div class="card-body text-center">
-                        <!-- Profile Image -->
-                        <img src="{{ request.user.get_profile_image_url }}" alt="Profile Image" class="rounded-circle mb-3" width="150" height="130">
-
-                        <!-- Profile Name -->
-                        <h5 class="card-text fs-6 d-flex justify-content-between"><span>RANK: </span>{{ request.user.get_rank_display }}</h5>
-                        <h5 class="card-text fs-6 d-flex justify-content-between"><span>NAME: </span>{{ request.user.first_name }} {{ request.user.last_name }}</h5>
-                        <h5 class="card-text fs-6 d-flex justify-content-between"><span>EMAIL: </span>{{ request.user.email }}</h5>
-
-                        <!-- Profile Update Form -->
-                        <a href="{% url 'update_profile' %}" class="btn btn-secondary mt-3">
-                            <i class="fas fa-pen"></i> Update Profile
-                        </a>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-lg-8">
-                <div class="card shadow">
-                    <div class="card-header">
-                        <h5 class="card-title">Stock Requests Overview</h5>
-                    </div>
-                    <div class="card-body">
-                        <!-- Chart for Stock Requests -->
-                        <canvas id="stockRequestsChart" width="400" height="250"></canvas>
+                    <div class="text-end">
+                        <p class="mb-0 small text-muted">Today: {% now "F j, Y" %}</p>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Graphs & Statistics Section -->
-    <div class="row">
+    <div class="row g-4 mb-4">
+        <div class="col-lg-4">
+            <div class="custom-card dashboard-card profile-card">
+                <div class="card-body p-4">
+                    <div class="text-center mb-4">
+                        <img src="{{ request.user.get_profile_image_url }}" alt="Profile Image" class="rounded-circle profile-img mb-3" width="110" height="110">
+                        <h5 class="fw-bold">{{ request.user.first_name }} {{ request.user.last_name }}</h5>
+                        <span class="badge bg-primary">{{ request.user.get_rank_display }}</span>
+                    </div>
 
-        <div class="col-lg-5">
-            <div class="card shadow">
-                <div class="card-header">
-                    <h5 class="card-title">Items Distribution by Category</h5>
+                    <div class="list-group list-group-flush mb-4">
+                        <div class="list-group-item bg-transparent px-0 d-flex justify-content-between">
+                            <span class="text-muted">Role:</span>
+                            <span class="fw-medium">{{ request.user.get_role_display }}</span>
+                        </div>
+                        <div class="list-group-item bg-transparent px-0 d-flex justify-content-between">
+                            <span class="text-muted">Email:</span>
+                            <span class="fw-medium">{{ request.user.email }}</span>
+                        </div>
+                    </div>
+
+                    <a href="{% url 'update_profile' %}" class="btn btn-primary action-btn w-100">
+                        <i class="fas fa-user-edit me-2"></i>Update Profile
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="row g-4 h-100">
+                <div class="col-md-4">
+                    <div class="custom-card dashboard-card stat-card h-100">
+                        <div class="card-body">
+                            <div class="stat-icon text-warning">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <div class="stat-value text-warning">{{ pending_requests_count }}</div>
+                            <h5 class="card-title h6 text-muted mb-3">Pending Requests</h5>
+                            <a href="{% url 'pending_requests' %}" class="btn btn-warning action-btn">
+                                <i class="fas fa-list me-1"></i> View Requests
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% if request.user.role == CO %}
+                <div class="col-md-4">
+                    <div class="custom-card dashboard-card stat-card h-100">
+                        <div class="card-body">
+                            <div class="stat-icon text-info">
+                                <i class="fas fa-undo"></i>
+                            </div>
+                            <div class="stat-value text-info">{{ request_for_return_count }}</div>
+                            <h5 class="card-title h6 text-muted mb-3">Return Requests</h5>
+                            <a href="{% url 'return_request' %}" class="btn btn-info action-btn">
+                                <i class="fas fa-list me-1"></i> View Requests
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                <div class="col-md-4">
+                    <div class="custom-card dashboard-card stat-card h-100">
+                        <div class="card-body">
+                            <div class="stat-icon text-danger">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </div>
+                            <div class="stat-value text-danger">{{ expiring_stock }}</div>
+                            <h5 class="card-title h6 text-muted mb-3">Expiring Stocks</h5>
+                            <a href="{% url 'expiring_stocks' %}" class="btn btn-danger action-btn">
+                                <i class="fas fa-list me-1"></i> View Stocks
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <div class="custom-card dashboard-card">
+                <div class="card-header py-3">
+                    <h5 class="mb-0 fw-semibold">Stock Requests Overview</h5>
                 </div>
                 <div class="card-body">
-                    <!-- Chart for Items Distribution -->
-                    <canvas id="itemsCategoryChart" width="400" height="250"></canvas>
+                    <div class="chart-container">
+                        <canvas id="stockRequestsChart"></canvas>
+                    </div>
                 </div>
             </div>
         </div>
-
-        <div class="col-lg-7">
-            <div class="card shadow border border-danger">
-                <div class="card-header">
-                    <h5 class="card-title">Top Items Collected This Month</h5>
+        <div class="col-lg-6">
+            <div class="custom-card dashboard-card">
+                <div class="card-header py-3">
+                    <h5 class="mb-0 fw-semibold">Items Distribution by Category</h5>
                 </div>
                 <div class="card-body">
-                    <!-- Chart for Top Items Collected -->
-                    <canvas id="topItemsCollectedChart" width="600" height="300"></canvas>
+                    <div class="chart-container">
+                        <canvas id="itemsCategoryChart"></canvas>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Top Items Collected Per Month Section -->
-    <div class="row mb-5">
-
-    </div>
-    <div class="row mb-5">
-        <div class="col-lg-12">
-            <div class="card shadow border border-danger mb-4">
-                <div class="card-header">
-                    <h5 class="card-title">Items Activity This Month</h5>
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="custom-card dashboard-card">
+                <div class="card-header py-3">
+                    <h5 class="mb-0 fw-semibold">Top Items Collected This Month</h5>
                 </div>
                 <div class="card-body">
-                    <!-- Chart for Items Collected This Month -->
-                    <canvas id="collectedItemsChart"></canvas>
+                    <div class="chart-container">
+                        <canvas id="topItemsCollectedChart"></canvas>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="custom-card dashboard-card">
+                <div class="card-header py-3">
+                    <h5 class="mb-0 fw-semibold">Items Activity This Month</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="collectedItemsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
-    <!-- Quick Links Section -->
-    <div class="row">
+    <div class="row g-4 mb-4">
         <div class="col-md-6">
-            <div class="card border-success shadow">
-                <div class="card-body text-center">
+            <div class="custom-card dashboard-card">
+                <div class="card-body text-center p-4">
+                    <div class="mb-3">
+                        <i class="fas fa-list-alt fa-3x text-primary"></i>
+                    </div>
                     <h5 class="card-title">Manage Categories</h5>
-                    <a href="{% url 'category-list' %}" class="btn btn-success">View Categories</a>
+                    <p class="card-text text-muted">View and manage item categories</p>
+                    <a href="{% url 'category-list' %}" class="btn btn-outline-primary action-btn">
+                        <i class="fas fa-clipboard-list me-1"></i> View Categories
+                    </a>
                 </div>
             </div>
         </div>
-            <!-- Expiring Stocks and Warranties Section -->
         <div class="col-md-6">
-            <div class="card shadow border-success mb-4">
-                <div class="card-body text-center">
+            <div class="custom-card dashboard-card">
+                <div class="card-body text-center p-4">
+                    <div class="mb-3">
+                        <i class="fas fa-file-alt fa-3x text-info"></i>
+                    </div>
                     <h5 class="card-title">Audit Logs</h5>
-                    <a href="{% url 'audit_log' %}" class="btn btn-info text-white px-3">View Logs</a>
+                    <p class="card-text text-muted">View and manage audit logs</p>
+                    <a href="{% url 'audit_log' %}" class="btn btn-outline-info action-btn">
+                        <i class="fas fa-file-alt me-1"></i> View Logs
+                    </a>
                 </div>
             </div>
         </div>
     </div>
+
+    <footer class="text-center py-4 dashboard-footer">
+        <div class="container">
+            <p class="text-muted mb-0">&copy; 2024 Inventory Management System | All Rights Reserved</p>
+        </div>
+    </footer>
 </div>
-
-<!-- Footer -->
-<footer class="footer mt-auto py-3 bg-light">
-    <div class="container text-center">
-        <span class="text-muted">&copy; 2024 Inventory Management System</span>
-    </div>
-</footer>
-
 {% endblock %}
+
 {% block js %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
 <script>
     // Generate distinct colors
     function generateColors(count) {
@@ -265,7 +356,8 @@
             }]
         },
         options: {
-            responsive: true
+            responsive: true,
+            maintainAspectRatio: false,
         }
     });
 
@@ -285,6 +377,7 @@
         },
         options: {
             responsive: true,
+            maintainAspectRatio: false,
             scales: {
                 y: {
                     beginAtZero: true
@@ -292,6 +385,7 @@
             }
         }
     });
+
     const itemsData = {{ items_data|safe }};
 
     // Extract the labels (item names) and data for collected, pending, and rejected
@@ -331,6 +425,7 @@
         },
         options: {
             responsive: true,
+            maintainAspectRatio: false,
             scales: {
                 y: {
                     beginAtZero: true

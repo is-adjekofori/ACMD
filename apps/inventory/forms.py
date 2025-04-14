@@ -3,7 +3,7 @@ from django.forms import inlineformset_factory
 from django.core.exceptions import ValidationError
 from utils.choices import StateChoices, RoleChoices
 from .models import Category, InventoryItem, InventoryStock, StockCollectionRequest, \
-    WorkOrder, Collector, DACollectionRequest, NonStockableItemTransaction, RequestCart
+    WorkOrder, Collector, DACollectionRequest, NonStockableItemTransaction, RequestCart, ReturnOrder
 from django.contrib.auth import get_user_model
 
 

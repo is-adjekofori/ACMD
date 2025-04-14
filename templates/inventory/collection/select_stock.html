@@ -163,7 +163,11 @@
     <nav aria-label="breadcrumb" class="mb-4">
       <ol class="breadcrumb small">
         <li class="breadcrumb-item"><a href="{% url 'index' %}" class="text-decoration-none">Dashboard</a></li>
+        {% if select_type == 'return' %}
+        <li class="breadcrumb-item active" aria-current="page"><a href="{% url 'select_return_request' %}" class="text-decoration-none">Select Return</a></li>
+        {% else %}
         <li class="breadcrumb-item active" aria-current="page"><a href="{% url 'pending_requests' %}" class="text-decoration-none">Requests</a></li>
+        {% endif %}
         <li class="breadcrumb-item active" aria-current="page">{{cart.id.hex}}</li>
       </ol>
     </nav>
@@ -179,7 +183,10 @@
         </div>
         {% endfor %} {% endif %}
         <div class="card-body">
-          <div class="container border border-secondary border-uniform">
+          <div class="container border border-secondary border-uniform position-relative">
+            {% if cart.status == COLLECTED %}
+            <div class="badge bg-secondary rounded-3 fs-1 fw-bold" style="position: absolute; transform: scale(2.5) translateX(-10%); opacity: 0.1; bottom: 50%; left: 50%; rotate: -5deg">COLLECTED</div>
+            {% endif %}
             <div class="row">
               <div class="col-4">
                 <div class="row">
@@ -270,6 +277,40 @@
                               <div class="d-flex justify-content-between align-items-center mb-0">
                                 <h5 class="mb-0">Item Details</h5>
                                 <div class="d-flex gap-3">
+                                  {% if select_type == 'return' %} {% if da_request.item.item_type == 'stockable' %}
+
+                                  <button
+                                    type="button"
+                                    class="btn btn-primary d-flex align-items-center"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#multiSelectModal"
+                                    data-item-id="{{da_request.pk}}"
+                                    data-da-request-id="da-req-{{da_request.pk}}"
+                                    data-input-container="da-req-container-{{ da_request.pk }}"
+                                    data-approved-quantity="{{da_request.approved_quantity}}"
+                                    data-modal-title="Select stock"
+                                    onclick="multiSelectModalSetup()"
+                                  >
+                                    <i class="fa fa-box-open me-2"></i>
+                                    Select Stock
+                                  </button>
+                                  {% else %}
+                                  <button
+                                    type="button"
+                                    class="btn btn-primary d-flex align-items-center"
+                                    data-item-id="{{da_request.item.pk}}"
+                                    data-item-name="{{da_request.item.name}}"
+                                    data-da-request-id="da-req-{{da_request.pk}}"
+                                    data-input-container="da-req-container-{{ da_request.pk }}"
+                                    data-unit="{{ da_request.item.unit_of_measurement}}"
+                                    data-modal-title="Select stock"
+                                    data-max-quantity="{{da_request.approved_quantity}}"
+                                    onclick="addQuantityInput()"
+                                  >
+                                    <i class="fa fa-exchange-alt me-2"></i>
+                                    Select Stock
+                                  </button>
+                                  {% endif %} {% else %}
                                   <button type="button" class="btn btn-outline-danger d-flex align-items-center" onclick="rejectRequest('{{ da_request.pk }}')">
                                     <i class="fa fa-box-open me-2"></i>
                                     Reject
@@ -290,7 +331,8 @@
                                     <i class="fa fa-box-open me-2"></i>
                                     Select Stock
                                   </button>
-                                  {% else %} {% if select_type == 'return' %}
+                                  {% else %}
+
                                   <button
                                     type="button"
                                     class="btn btn-primary d-flex align-items-center"
@@ -300,27 +342,10 @@
                                     data-input-container="da-req-container-{{ da_request.pk }}"
                                     data-unit="{{ da_request.item.unit_of_measurement}}"
                                     data-modal-title="Select stock"
-                                    data-max-quantity="{{da_request.collected_quantity}}"
+                                    data-max-quantity="{{da_request.approved_quantity}}"
                                     onclick="addQuantityInput()"
                                   >
                                     <i class="fa fa-exchange-alt me-2"></i>
-                                    Select Stock
-                                  </button>
-                                  {% else %}
-                                  <button
-                                    type="button"
-                                    class="btn btn-primary d-flex align-items-center"
-                                    data-item-name="{{da_request.item.name}}"
-                                    data-item-id="{{da_request.item.pk}}"
-                                    data-da-request-id="da-req-{{da_request.pk}}"
-                                    data-input-container="da-req-container-{{ da_request.pk }}"
-                                    data-modal-title="Select stock"
-                                    data-unit="{{ da_request.item.unit_of_measurement}}"
-                                    data-max-quantity="{{da_request.approved_quantity}}"
-                                    onclick="addQuantityInput()"
-                                    data-modal-title="Select stock"
-                                  >
-                                    <i class="fa fa-plus-circle me-2"></i>
                                     Select Stock
                                   </button>
                                   {% endif %} {% endif %}

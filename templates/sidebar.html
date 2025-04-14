@@ -106,7 +106,7 @@
         <div class="text-uppercase text-muted small fw-bold px-3">Transactions</div>
       </li>
       <li class="nav-item">
-        <a class="side-nav-link d-flex align-items-center position-relative {% if 'return/' in request.path %}text-white bg-{{fg_color_theme}}{% else %}text-body{% endif %} rounded-2 py-2 px-3" href="{% url 'return_request' %}">
+        <a class="side-nav-link d-flex align-items-center position-relative {% if 'return' in request.path %}text-white bg-{{fg_color_theme}}{% else %}text-body{% endif %} rounded-2 py-2 px-3" href="{% url 'return_request' %}">
           <i class="bi bi-arrow-return-left me-3"></i>
           <span>Return</span>
           {% if approved_return_request > 0 %}

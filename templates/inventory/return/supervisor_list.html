@@ -60,7 +60,7 @@
                         <tbody>
                             {% for req in return_list %}
                             <tr>
-                                <td class="text-center"><span class="fw-semibold">{{ req.ret_id }}</span></td>
+                                <td class="text-center"><span class="fw-semibold">{{ req }}</span></td>
                                 <td class="text-center">{{ req.created_at|date:"d M, Y H:i" }}</td>
                                 <td class="text-center">{{ req.return_from.build_username }}</td>
 

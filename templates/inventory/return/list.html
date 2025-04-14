@@ -58,7 +58,7 @@
                         {% if returned_items %}
                             {% for items in returned_items %}
                                 <tr>
-                                    <td class="text-center"><span class="fw-semibold">{{ items.ret_id }}</span></td>
+                                    <td class="text-center"><span class="fw-semibold">{{ items }}</span></td>
                                     <td class="text-center">{{ items.created_at|date:"d M Y, H:i" }}</td>
                                     <td class="text-center">
                                         {% if items.status == 'pending' %}
@@ -72,9 +72,7 @@
                                         {% endif %}
                                     </td>
                                     <td class="text-center">
-                                        <a href="{% url 'collection_request_detail' items.id %}?from_return=true" class="btn btn-outline-primary btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" title="View Details">
-                                            <i class="bi bi-eye-fill"></i> Details
-                                        </a>
+
                                     </td>
                                 </tr>
                             {% endfor %}

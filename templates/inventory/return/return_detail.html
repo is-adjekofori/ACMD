@@ -1,135 +1,189 @@
-{% extends 'base.html' %} {% block content %}
+{% extends 'base.html' %} {% load form_filters %} {% load tool_filters %} {% block content %} {% block css %} {% endblock %}
+<style>
+  body {
+    background-color: #f5f5f5;
+    font-family: Arial, sans-serif;
+  }
+  .voucher-form {
+    background-color: white;
+    margin: 40px auto;
+  }
+  .form-title {
+    font-size: 24px;
+    font-weight: bold;
+    padding: 15px 20px;
+    border-bottom: 1px solid #000;
+  }
+  .form-content {
+    padding: 0;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  th,
+  td {
+    border: 1px solid #000;
+    padding: 8px 12px;
+    font-size: 14px;
+  }
+  th {
+    font-weight: bold;
+    background-color: #f8f9fa;
+  }
+  .header-row td {
+    height: 60px;
+    vertical-align: top;
+    padding-top: 12px;
+  }
+  .items-row td {
+    height: 200px;
+    vertical-align: top;
+  }
+  .footer-row td {
+    height: 60px;
+    vertical-align: top;
+    padding-top: 12px;
+  }
+  .dates-row td {
+    height: 30px;
+  }
+  .label {
+    font-weight: normal;
+  }
+  .form-bg {
+    background-color: #f8f9fa;
+  }
+</style>
 <div class="container py-5">
-  <h2 class="text-center">RETURN REQUEST</h2>
-  <!-- Display messages -->
-  {% if messages %}
-  <div class="mt-3">
-    {% for message in messages %}
-    <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %}">{{ message }}</div>
-    {% endfor %}
-  </div>
-  {% endif %}
-
-  <!-- Form starts here -->
-  <div class="bg-light p-4 rounded shadow-lg">
-    <!-- Request Reason -->
-    <div class="form-group mb-4">
-      <div class="mb-5">
-        <div class="mb-5">
-          <div class="mb-4 d-flex justify-content-end" style="width: 100%">
-            <button onclick="javascript:window.history.back()" class="btn btn-outline-success btn-lg" style="height: 50px">Back</button>
-          </div>
-          <div class="mb-4 w-100 d-flex gap-4">
-            <div class="w-50">
-              <h5>Demanded By</h5>
-              <p class="text-muted">{{ return_request.collection_request.eco.build_username }}</p>
-            </div>
-          </div>
-          <div class="mb-4 w-100 d-flex gap-4">
-            <div class="w-50">
-              <h5>Request Forwarded By</h5>
-              <p class="text-muted">{{ return_request.collection_request.eco }}</p>
-            </div>
-          </div>
-
-          <div class="mb-4 w-100 d-flex gap-4">
-            <div class="w-50">
-              <h5>Reason For Collection</h5>
-              <textarea class="form-control" rows="4" disabled>
-{{ return_request.collection_request.reason }}
-                            </textarea
-              >
-            </div>
-            <div class="w-50">
-              <div class="mb-4">
-                <h5>Work Order: <span class="text-muted">{{ return_request.collection_request.work_order }}</span></h5>
-                <textarea class="form-control" rows="4" disabled>
-{{ return_request.collection_request.work_order.description }}
-                            </textarea
-                >
-              </div>
-            </div>
-          </div>
-
-          <hr />
-          <div class="d-flex gap-3 justify-content-end">
-            {% if return_request.collection_request.created_at %}
-            <p class="text-muted text-end small">Created: <span class="text-danger">{{ return_request.collection_request.created_at|date:"F d, Y H:i A" }}</span></p>
-            {% endif %} {% if return_request.collection_request.forwarded_at %}
-            <p class="text-muted text-end small">
-              Forwarded: <span class="text-primary">{{ return_request.collection_request.forwarded_at|date:"F d, Y H:i A" }}</span>
-            </p>
-            {% endif %} {% if return_request.collection_request.approval_date %}
-            <p class="text-muted text-end small">
-              Approved: <span class="text-success">{{ return_request.collection_request.approval_date|date:"F d, Y H:i A" }}</span>
-            </p>
-            {% endif %}
-          </div>
-        </div>
+  <div class="container-fluid">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
+      <div class="mb-3 mb-md-0">
+        <h2 class="fw-bold mb-1">Return Voucher</h2>
+        <div class="bg-dark" style="height: 3px; width: 60px"></div>
       </div>
     </div>
 
-    <!-- Requested Items Formset -->
-    <div class="requested-items-formset">
-      <h4 class="mb-3">Returned Item</h4>
-      <div id="row g-3 mb-3">
-      {% for stock in stocks.all %}
-  <div class="col-3 my-4">
-    <div class="custom-card shadow-sm">
-      <div class="card-body">
-        <div class="d-flex justify-content-start mb-2">
-          <span class="badge bg-success">{{stock.get_collection_status_display}}</span>
-        </div>
-        <div class="d-flex justify-content-between align-items-center mb-2">
-          <h5 class="card-title mb-0">{{stock.serial_number}}</h5>
-          <span class="badge bg-secondary">{{stock.item.unit_of_measurement}}</span>
-        </div>
-        <div class="d-flex justify-content-between">
-          <small class="text-muted">Location:</small>
-          <span>{{stock.shelf_location}}</span>
-        </div>
-        <div class="d-flex justify-content-between">
-          <small class="text-muted">Expiry Date:</small>
-          <span>{{stock.expiry_date}}</span>
-        </div>
-      </div>
-    </div>
+    <!-- Optional breadcrumb navigation -->
+    <nav aria-label="breadcrumb" class="mb-4">
+      <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'index' %}" class="text-decoration-none">Dashboard</a></li>
+        <li class="breadcrumb-item active" aria-current="page"><a href="{% url 'return_request' %}" class="text-decoration-none">Return</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{return_request }}</li>
+      </ol>
+    </nav>
   </div>
-{% endfor %}
 
-{% for stock in consumables.all %}
-  <div class="col-3 my-4">
-    <div class="custom-card shadow-sm">
-      <div class="card-body">
-        <div class="d-flex justify-content-start mb-2">
-          <span class="badge bg-success">{{stock.consumable.status}}</span>
-        </div>
-        <div class="d-flex justify-content-between align-items-center mb-2">
-          <h5 class="card-title mb-0">{{stock.consumable.inventory_item.name}}</h5>
-          <span class="badge bg-danger">{{stock.consumable.inventory_item.unit_of_measurement}}</span>
-        </div>
-        <div class="d-flex justify-content-between">
-          <small class="text-muted">Original:</small>
-          <span>{{stock.consumable.quantity_changed}}</span>
-        </div>
-        <div class="d-flex justify-content-between">
-          <small class="text-muted">Return:</small>
-          <span>{{stock.mod_amt}}</span>
-        </div>
-      </div>
-    </div>
-  </div>
-{% endfor %}
-      </div>
+  <div>
+    <div class="container py-4">
+      <div class="custom-card shadow-lg rounded-3 p-0 bg-white">
+        <div class="card-body p-4">
+          <div class="voucher-form">
+            <div class="form-content">
+              <table class="table table-bordered border-secondary border">
+                <tr class="header-row">
+                  <td width="25%" class="border-dark">
+                    <div class="fw-bold">From:</div>
+                    <div class="py-2">{{ return_request.return_from }}</div>
+                  </td>
+                  <td width="40%" class="border-dark">
+                    <div class="fw-bold">To:</div>
+                    <div class="py-2">{{ return_request.return_to }}</div>
+                  </td>
+                  <td width="35%" rowspan="2" class="border-dark">
+                    <div class="mb-3">
+                      <div class="fw-bold">Voucher No:</div>
+                      <div class="py-2">{{ return_request }}</div>
+                    </div>
+                    <div>
+                      <div class="fw-bold">Order/Serial No:</div>
+                      <div class="py-2">{{ order_no }}</div>
+                    </div>
+                  </td>
+                </tr>
+                <tr class="header-row">
+                  <td colspan="2" class="border-dark" style="height: 10px"></td>
+                </tr>
+                <tr class="bg-light">
+                  <th width="15%" class="border-dark text-center">Stock / Part No.</th>
+                  <th width="35%" class="border-dark text-center">Description</th>
+                  <th width="12%" class="border-dark text-center">Unit of Issue</th>
+                  <th width="12%" class="border-dark text-center">Con. Code</th>
+                  <th width="13%" class="border-dark text-center">Quantity Req/Returned</th>
+                  <th width="13%" class="border-dark text-center">Quantity Received</th>
+                </tr>
 
-      <div class="d-flex justify-content-center">
-        {% if request.user.role == CO%}
-        <a href="?appr=true" role="button" class="btn btn-outline-success mt-4" style="width: 50%">Approve Return Request</a>
-        {% else %}
-        <a href="?issue=true" role="button" class="btn btn-outline-success mt-4" style="width: 50%">Finish Return</a>
-        {% endif%}
+                <!-- Dynamic rows for items from database -->
+                {% for item in stocks %}
+                <tr class="item-data-row">
+                  <td class="text-center fw-bold p-2">{{ item.item__part_number }}</td>
+                  <td class="text-center fw-bold p-2">{{ item.item__name }}</td>
+                  <td class="text-center fw-bold p-2">{{ item.item__unit_of_measurement }}</td>
+                  <td class="text-center fw-bold p-2">{{ item.con_code }}</td>
+                  <td class="text-center fw-bold p-2">{{ item.count }}</td>
+                  <td class="text-center fw-bold p-2 text-danger">NaN</td>
+                </tr>
+                {% endfor %} {% for item in consumables %}
+                <tr class="item-data-row">
+                  <td class="text-center fw-bold p-2">{{ item.item__part_number }}</td>
+                  <td class="text-center fw-bold p-2">{{ item.item__name }}</td>
+                  <td class="text-center fw-bold p-2">{{ item.item__unit_of_measurement }}</td>
+                  <td class="text-center fw-bold p-2">{{ item.con_code }}</td>
+                  <td class="text-center fw-bold p-2">{{ item.count }}</td>
+                  <td class="text-center fw-bold p-2 text-danger">NaN</td>
+                </tr>
+                {% endfor %}
+
+                <!-- Empty rows if needed -->
+                {% if items|length < 3 %}
+                <tr class="item-data-row">
+                  <td class="border-dark p-2">&nbsp;</td>
+                  <td class="border-dark p-2">&nbsp;</td>
+                  <td class="border-dark p-2">&nbsp;</td>
+                  <td class="border-dark p-2">&nbsp;</td>
+                  <td class="border-dark p-2">&nbsp;</td>
+                  <td class="border-dark p-2">&nbsp;</td>
+                </tr>
+                {% endif %}
+
+                <tr class="footer-row">
+                  <td width="15%" class="border-dark">
+                    <div class="fw-bold">Approved by:</div>
+                    <div class="py-2">{{ return_request.approved_by }}</div>
+                  </td>
+                  <td width="35%" colspan="2" class="border-dark">
+                    <div class="fw-bold">Remarks:</div>
+                    <div class="py-2">{{ return_request.remarks }}</div>
+                  </td>
+                  <td width="24%" colspan="2" class="border-dark">
+                    <div class="fw-bold">Posted By:</div>
+                    <div class="py-2">{{ posted_by }}</div>
+                  </td>
+                  <td width="13%" class="border-dark">
+                    <div class="fw-bold">Received By:</div>
+                    <div class="py-2">{{ return_request.return_to }}</div>
+                  </td>
+                </tr>
+                <tr class="dates-row">
+                  <td class="border-dark">
+                    <div class="fw-bold">Date:</div>
+                    <div class="py-2">{{ return_request.approved_at }}</div>
+                  </td>
+                  <td colspan="2" class="border-dark"></td>
+                  <td colspan="2" class="border-dark">
+                    <div class="fw-bold">Date:</div>
+                    <div class="py-2">{{ posted_date }}</div>
+                  </td>
+                  <td class="border-dark">
+                    <div class="fw-bold">Date:</div>
+                    <div class="py-2">{{ return_request.received_at }}</div>
+                  </td>
+                </tr>
+              </table>
+            </div>
+          </div>
+        </div>
       </div>
-      <!-- Add Item Button -->
     </div>
   </div>
 </div>

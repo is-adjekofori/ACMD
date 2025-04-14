@@ -1131,7 +1131,7 @@ class PendingRequestListView(ECOAdminMixin, ListView):
             ).annotate(date=TruncDate('create_info__at')).order_by('-date', '-create_info__at')
         elif tab == 'fulfilled':
             return RequestCart.objects.filter(
-                status__in=(StateChoices.ISSUED, )
+                status__in=(StateChoices.ISSUED, StateChoices.COLLECTED)
             ).annotate(date=TruncDate('modified_at')).order_by('-date', '-modified_at')
         
         
@@ -1145,6 +1145,7 @@ class PendingRequestListView(ECOAdminMixin, ListView):
             grouped_requests[date] = list(items)
             
         context['pending_requests'] = grouped_requests
+        context['new_requests_count'] = len(grouped_requests)
         return context
 
 
@@ -1407,8 +1408,8 @@ class SelectStockPage(LoginRequiredMixin, UserPassesTestMixin, View):
             redirect_params = f'?select_type=return'
             quantity_reference = 'collected_quantity'
             context.update({
-                'collector': context['collection_request'].collector,
-                'checked_out_by': context['collection_request'].personnel.build_username
+                # 'collector': context['cart'].collect_info.by,
+                'checked_out_by': context['cart'].collect_info.by.build_username
                 
             })
         
@@ -1531,10 +1532,11 @@ class CheckoutConfirmationView(LoginRequiredMixin, UserPassesTestMixin, Template
                 messages.success(request, f"Stock collection request #{collection_ids} has been checked out.")
                 return redirect(reverse('preview', kwargs={'pk': cart.pk}))
             
-            # else:
-            #     collection_request.init_return_request(da_req_items, request.user)
-            #     messages.success(request, f"Successfully initialized a return request for requestID #{collection_id} .")
-            #     return redirect(reverse('return_page'))
+            else:
+                for collection_request in collection_requests:
+                    collection_request.init_return_request(da_req_items, request.user)
+                    messages.success(request, f"Successfully initialized a return request for requestID #{collection_ids} .")
+                return redirect(reverse('return_page'))
             
         
 class CollectionPreviewView(LoginRequiredMixin, TemplateView):
@@ -2023,6 +2025,14 @@ class BatchRejectRequestView(ECOAdminMixin, View):
     
     def post(self, request, **kwargs):
         collection_request = get_object_or_404(StockCollectionRequest, pk=kwargs.get('pk'))
+        # user_role = request.user.role
+        # if user_role == RoleChoices.ECO and not collection_request.status == StateChoices.PENDING:
+        #     messages.error(request, "You cannot reject stock at this point")
+        # elif user_role == RoleChoices.ECO and not collection_request.status == StateChoices.PENDING:
+        #     messages.error(request, "You cannot reject stock at this point")
+        # elif user_role == RoleChoices.ECO and not collection_request.status == StateChoices.PENDING:
+        #     messages.error(request, "You cannot reject stock at this point")
+            
         with transaction.atomic():
             reject_info = ActionInfo.objects.create(by=request.user)
             collection_request.reject_info = reject_info
@@ -2128,6 +2138,12 @@ class RequisitionFormView(StaffMixin, DetailView):
     template_name ='inventory/request/batch_detail.html'
     context_object_name = 'cart'
     
+    def get(self, request, **kwargs):
+        response = super().get(request, **kwargs)
+        if not self.object.collection_request.exclude(status=StateChoices.REJECTED).exists():
+            messages.error(request, "No item in form, Request have been rejected")
+            return  redirect(request.META.get('HTTP_REFERER', '/'))
+        return response
   
     def get_queryset(self):
         return self.model.objects.prefetch_related('collection_request', 'collection_request__da_request', 'collection_request__da_request__item').all()
@@ -2227,11 +2243,11 @@ class WorkOrderListView(ECOMixin, ListView):
     def get_queryset(self):
         tab = self.request.GET.get('tab', 'active-work-orders')
         if tab == 'active-work-orders':
-            return self.model.objects.prefetch_related('collection_request').filter(is_active=True)
+            return self.model.objects.prefetch_related('collection_request').filter(is_active=True).order_by('-created_at')
         elif tab == 'closed-work-orders':
-            return self.model.objects.prefetch_related('collection_request').filter(is_active=False)
+            return self.model.objects.prefetch_related('collection_request').filter(is_active=False).order_by('-created_at')
         else:
-            return self.model.objects.prefetch_related('collection_request').all()
+            return self.model.objects.prefetch_related('collection_request').all().order_by('-created_at')
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -2250,14 +2266,14 @@ class WorkOrderRequisitionView(ECOMixin, DetailView):
     
     def get(self, request, **kwargs):
         obj = self.get_object()
-        if not obj.collection_request.filter(status=StateChoices.ISSUED).exists():
+        if not obj.collection_request.filter(status__in=(StateChoices.ISSUED, StateChoices.COLLECTED)).exists():
             messages.error(request, f'No request were made under work order -- {obj.designation}')
             return  redirect(request.META.get('HTTP_REFERER', '/'))
         else:
             return super().get(request, **kwargs)
     
     def get_queryset(self):
-        return self.model.objects.prefetch_related('collection_request', 'collection_request__eco', 'collection_request__commander').all()
+        return self.model.objects.prefetch_related('collection_request', 'collection_request__forward_info', 'collection_request__approve_info').all()
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -2319,7 +2335,7 @@ class WorkOrderRequestView(LoginRequiredMixin, ListView):
     
 
 class SelectRequestReturnView(ECOMixin, ListView):
-    model = StockCollectionRequest
+    model = RequestCart
     template_name = 'inventory/return/select_request.html'
     context_object_name = 'requests'
     
@@ -2333,7 +2349,7 @@ class SelectRequestReturnView(ECOMixin, ListView):
         return super().get(request, **kwargs)
         
     def get_queryset(self):
-        return self.model.objects.filter(collected=True)
+        return self.model.objects.prefetch_related('collection_request').filter(collect_info__isnull=False)
 
 
 class StockReturnView(ECOMixin, ListView):
@@ -2409,7 +2425,9 @@ class ReturnRequestDetail(LoginRequiredMixin, UserPassesTestMixin, View):
                 return  redirect(reverse_lazy("return_request"))
             else:
                 return self.handle_no_permission()
-        context = {'return_request': obj, 'stocks': obj.non_consumable_stocks, 'consumables': obj.consumables.all().select_related('consumable')}
+            
+        stock = obj.non_consumable_stocks.all().values('item__part_number', 'item__name', 'item__unit_of_measurement').annotate(count=Count('id'))
+        context = {'return_request': obj, 'stocks': stock, 'consumables': obj.consumables.all().select_related('consumable')}
         return render(request, 'inventory/return/return_detail.html', context=context)
     
     

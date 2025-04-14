@@ -62,30 +62,29 @@
   </head>
   <body>
     <div class="container py-4">
-      <p><strong>Request ID:</strong> {{ collection_request.rid }}</p>
-      <p><strong>Work Order:</strong> {{ collection_request.work_order }}</p>
-      <p><strong>Requested By:</strong> {{ collection_request.eco.build_username }}</p>
+      <p><strong>Cart ID:</strong> {{ cart.id }}</p>
+      <p><strong>Requested By:</strong> {{ cart.forward_info.by }}</p>
       <p><strong>Collected By:</strong> {{ collector }}</p>
-      <p><strong>Issued By:</strong> {{ collection_request.supervisor.build_username }}</p>
+      <p><strong>Issued By:</strong> {{ cart.issue_info.by }}</p>
       <p><strong>Checkout By:</strong> {{ checked_out_by }}</p>
       <p>
         <strong>Status:</strong>
         <span
-          class="badge {% if collection_request.status == 'A' %}bg-success{% elif collection_request.status == 'R' %}bg-danger{% else %}bg-warning text-dark{% endif %}"
+          class="badge {% if cart.status == APPROVED %}bg-success{% elif cart.status == RETURNED %}bg-danger{% else %}bg-warning text-dark{% endif %}"
         >
           {{ cart.get_status_display }}
         </span>
       </p>
       <p><strong>Reason for Request:</strong></p>
       <p class="border p-2 bg-light">{{ cart.reason }}</p>
-      <p><strong>Request Date:</strong> {{ collection_request.created_at|date:"Y-m-d H:i" }}</p>
+      <p><strong>Request Date:</strong> {{ cart.forward_info.at|date:"Y-m-d H:i" }}</p>
 
       <div class="">
-        <h2>Selected Stocks</h2>
          <div class="confirmation-alert">
             <h4 class="h5 mb-2">Confirmation Required</h4>
-            <p class="mb-0">Are you sure you want to {% if select_type == 'return' %}return stock from{% else %}check out stock for collection request{% endif %} <strong>{{ collection_request.rid }}</strong>?</p>
+            <p class="mb-0">Are you sure you want to {% if select_type == 'return' %}return stock from{% else %}check out stock for collection request{% endif %} <strong>{{ cart.rid }}</strong>?</p>
           </div>
+        <h2>Selected Stocks</h2>
 
 
 
@@ -135,7 +134,7 @@
         <form method="POST" class="w-100 d-flex justify-content-end" style="margin-top: 40px; margin-bottom: 60px">
           {% csrf_token %}
           <div>
-            <a class="btn btn-outline-secondary btn-lg" href="{% url 'select_collector' collection_request.id %}"> Cancel </a>
+            <a class="btn btn-outline-secondary btn-lg" href="{% url 'select_collector' cart.id %}"> Cancel </a>
 
             <button type="button" class="btn btn-danger btn-lg" data-bs-toggle="modal" data-bs-target="#myModal">Confirm Checkout</button>
 

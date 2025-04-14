@@ -52,7 +52,11 @@
           <i class="bi bi-x-circle me-2"></i>Close Work Order
         </button>
         {% endif %} {% else %}
-        <div class="btn btn-danger btn-lg rounded-pill"></i>Closed</div>
+        <div class="">
+
+        <div class="btn btn-danger btn-lg rounded-pill d-block mb-3"></i>Closed</div>
+        <span class="text-muted">@{{work_order.closed_at}}</span>
+        </div>
         {% endif %}
       </div>
 

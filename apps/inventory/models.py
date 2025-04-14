@@ -507,7 +507,7 @@ class StockCollectionRequest(models.Model):
         send_mail(
             subject="You Returned an Item",
             message=(
-                f"Dear {self.eco},\n\n"
+                f"Dear {self.forward_info.by},\n\n"
                 f"A new return order for '{items_list}' has been recorded with your signature.\n\n"
                 f"If you didn't approve this request follow the link below:\n"
                 # f"{ request.build_absolute_uri(reverse('request_detail', kwargs={'pk': self.pk}))}\n\n"
@@ -515,14 +515,14 @@ class StockCollectionRequest(models.Model):
                 f"Your Team"
             ),
             from_email=settings.DEFAULT_FROM_EMAIL,  # Change this to your actual sender email
-            recipient_list=[self.eco]
+            recipient_list=[self.forward_info.by]
         )
         
         send_mail(
             subject="New Request Made",
             message=(
                 f"Dear Team,\n\n"
-                f"A new return for '{items_list}' was made by {self.eco}.\n\n"
+                f"A new return for '{items_list}' was made by {self.forward_info.by}.\n\n"
                 f"For more details, please visit the following link:\n"
                 # f"{request.build_absolute_uri(reverse('', kwargs={'pk': self.pk}))}\n\n"
                 f"Best regards,\n"
@@ -533,10 +533,10 @@ class StockCollectionRequest(models.Model):
         )
         
         AuditLog(
-                user=self.eco,
+                user=self.forward_info.by,
                 action='RETURN',
                 item=f'Stock Item Return #{ self.pk }',
-                details=f"Request to return '{items_list.upper()}' has been approved by {self.eco}"
+                details=f"Request to return '{items_list.upper()}' has been approved by {self.forward_info.by}"
             )
       
     def notify_finish_return(self):
@@ -587,7 +587,13 @@ class DACollectionRequest(models.Model):
     
     @property
     def collected_quantity(self):
-        return self.stocks.count() if self.item.item_type == InventoryItem.STOCKABLE else self.consumables.quantity_changed
+        if self.item.item_type == InventoryItem.STOCKABLE:
+            return  self.stocks.count()
+        elif self.consumables:
+            return self.consumables.quantity_changed
+        else:
+            return 0
+        
     
     def reject(self, reject_info):
         size = self.approved_quantity
@@ -853,9 +859,11 @@ class ReturnOrder(models.Model):
     approved_by = models.ForeignKey(CustomUser, on_delete=models.PROTECT, related_name='return_approved', null=True, blank=True)
     approved_at = models.DateTimeField(null=True, blank=True)
     received_at = models.DateTimeField(null=True, blank=True)
+    remarks = models.TextField(null=True, blank=True)
+
     
-    @property
-    def ret_id(self):
+    
+    def __str__(self):
         return f'RET-{self.pk:05X}'
     
     def add_stock(self, stocks):

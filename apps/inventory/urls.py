@@ -128,7 +128,7 @@ urlpatterns = [
     
     path('return/', StockReturnView.as_view(), name='return_page'),
     path('return-create/', SelectRequestReturnView.as_view(), name='select_return_request'),
-    path('return-create/<int:pk>/', SelectStockPage.as_view(), name='select_return_stock'),
+    path('return-create/<uuid:pk>/', SelectStockPage.as_view(), name='select_return_stock'),
     path('return-request/', ReturnRequestList.as_view(), name='return_request'),
     path('return-request/<int:pk>', ReturnRequestDetail.as_view(), name='return_request_detail'),
     path('return-request/reject/<int:pk>', ReturnRequestDetail.as_view(), name='reject_return_request'),

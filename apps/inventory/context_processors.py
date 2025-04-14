@@ -14,7 +14,7 @@ def pending_user_count(request):
 
 def pending_requests_count(request):
     admin_pending_request = 0
-    checkout = StockCollectionRequest.objects.filter(status=StateChoices.ISSUED, collect_info__isnull=True).count()
+    checkout = RequestCart.objects.filter(status=StateChoices.ISSUED, collect_info__isnull=True).count()
     if request.user.is_authenticated:
         if request.user.role == RoleChoices.CO:
             admin_pending_request = RequestCart.objects.filter(status=StateChoices.APPROVED).count()

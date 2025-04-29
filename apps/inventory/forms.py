@@ -1,10 +1,12 @@
 from django import forms
 from django.forms import inlineformset_factory
-from django.core.exceptions import ValidationError
-from utils.choices import StateChoices, RoleChoices
+
+from utils.choices import VolumeTypeChoices
 from .models import Category, InventoryItem, InventoryStock, StockCollectionRequest, \
-    WorkOrder, Collector, DACollectionRequest, NonStockableItemTransaction, RequestCart, ReturnOrder
+    Collector, DACollectionRequest, FluidInventoryStock, RequestCart
 from django.contrib.auth import get_user_model
+
+from apps.work_order.models import WorkOrder
 
 
 class ProfileImageForm(forms.ModelForm):
@@ -25,20 +27,13 @@ class InventoryItemForm(forms.ModelForm):
     category = forms.ModelChoiceField(queryset=Category.objects.all(), initial=0)
     class Meta:
         model = InventoryItem
-        fields = ['name', 'item_image', 'category', 'part_number', 'item_type', 'unit_of_measurement', 'limit']
+        fields = ['name', 'item_image', 'category', 'part_number', 'volume_type', 'unit_of_measurement', 'limit']
         labels = {
             'name': 'Designation',
-            'item_type': 'Type',
+            'volume_type': 'Type',
             'unit_of_measurement': 'unit'
         }
             
-
-# class SuperVisorInventoryItemForm(forms.ModelForm):
-# 	category = forms.ModelChoiceField(queryset=Category.objects.all(), initial=0)
-# 	class Meta:
-# 		model = InventoryItem
-# 		fields = ['name', 'item_image', 'category', 'part_number', 'user']
-
 
 class InventoryStockForm(forms.ModelForm):
     expiry_date = forms.DateField(
@@ -56,9 +51,10 @@ class InventoryStockForm(forms.ModelForm):
             'warranty': 'Warranty (in months)',  # Adjust the label here
         }
         
+        
 class NonStockableTransactionForm(forms.ModelForm):
     class Meta:
-        model = NonStockableItemTransaction
+        model = FluidInventoryStock
         fields = ['inventory_item', 'transaction_type', 'quantity_changed', 'user']
         widgets = {
             'inventory_item': forms.Select(attrs={'class': 'form-control'}),
@@ -91,14 +87,13 @@ class NonStockableTransactionForm(forms.ModelForm):
         transaction_type = cleaned_data.get('transaction_type')
         quantity_changed = cleaned_data.get('quantity_changed')
 
-        if inventory_item.item_type != InventoryItem.NON_STOCKABLE:
+        if inventory_item.volume_type != VolumeTypeChoices.NON_STOCKABLE:
             raise forms.ValidationError("You can only create transactions for non-stockable items.")
 
-        if transaction_type == NonStockableItemTransaction.TRANSACTION_TYPES.REMOVAL and inventory_item.quantity < quantity_changed:
+        if transaction_type == FluidInventoryStock.TRANSACTION_TYPES.REMOVAL and inventory_item.quantity < quantity_changed:
             raise forms.ValidationError("Not enough stock available for removal.")
 
         return cleaned_data
-
 
 
 class RequestCartForm(forms.ModelForm):
@@ -127,8 +122,6 @@ class StockCollectionRequestForm(forms.ModelForm):
  
 
 class DACollectionRequestForm(forms.ModelForm):
-    
-    
     class Meta:
         
         model = DACollectionRequest
@@ -175,7 +168,6 @@ class DACollectionRequestForm(forms.ModelForm):
         return cleaned_data
 
     
-
 DACollectionRequestFormSet = inlineformset_factory(
     StockCollectionRequest,
     DACollectionRequest,
@@ -187,120 +179,14 @@ DACollectionRequestFormSet = inlineformset_factory(
 class ECOForwardStock(forms.ModelForm):
     class Meta:
         model = StockCollectionRequest
-        fields = ['work_order']
+        # fields = ['work_order']
+        fields = []
         widgets = {
             'reason': forms.Textarea(attrs={'class': 'form-control', 'placeholder': 'Reason for request', 'rows': 4}),
-            'work_order': forms.Select(attrs={'class': 'form-control'}),
+            # 'work_order': forms.Select(attrs={'class': 'form-control'}),
         }
-#
-# class StockCollectorForm(forms.ModelForm):
-#
-#     class Meta:
-#         model = StockCollector
-#         fields = ['name', 'rank', 'service_no']
 
-
-
-# Requested item form
-# class RequestedItemForm(forms.ModelForm):
-#     class Meta:
-#         model = RequestedItem
-#         fields = ['item', 'requested_quantity']
-#
-#     def __init__(self, *args, **kwargs):
-#         is_commander = kwargs.pop('is_commander', False)
-#         super().__init__(*args, **kwargs)
-#
-#         self.empty_permitted = False
-#
-#         self.fields['item'].label_from_instance = lambda obj: f"{obj.part_number}"
-#
-#     # def clean(self):
-#     #     cleaned_data = super().clean()
-#     #     item = cleaned_data.get("field1")
-#     #     requested_quantity = cleaned_data.get("field2")
-#     #
-#     #     # Custom validation logic
-#     #     if item.calculate_stock_quantity() < requested_quantity:
-#     #         raise forms.ValidationError("Requested more than available stock")
-#     #
-#     #     return cleaned_data
-#     #
-
-
-# # Formset creation
-# RequestedItemFormSet = inlineformset_factory(
-#     StockCollectionRequest,
-#     RequestedItem,
-#     form=RequestedItemForm,
-#     extra=1,
-#     can_delete=False
-# )
-
-
-# class CommanderRequestedItemForm(forms.ModelForm):
-#     class Meta:
-#         model = RequestedItem
-#         fields = ['item', 'requested_quantity', 'approved_quantity']
-#
-#     def __init__(self, *args, **kwargs):
-#         super().__init__(*args, **kwargs)
-#
-#         self.fields['approved_quantity'].widget.attrs.update({
-#             'max': self.instance.requested_quantity,
-#         })
-#         self.fields['approved_quantity'].help_text = f"Max: {self.instance.requested_quantity} (based on requested quantity)"
-#         self.fields['approved_quantity'].initial = 0
-#         self.fields['approved_quantity'].show_hidden_initial = True
-#                 # Access item quantity if self.instance has an associated item
-#         if self.instance and hasattr(self.instance, 'item') and self.instance.item:
-#             self.fields['item'].help_text = f"Available Quantity: {self.instance.item.quantity}"
-#
-#         # Disable all fields except 'approved_quantity'
-#         for field_name in self.fields:
-#             if field_name != 'approved_quantity':
-#                 self.fields[field_name].disabled = True
-
-class WorkOrderForm(forms.ModelForm):
-    class Meta:
-        model = WorkOrder
-        fields = ['designation', 'description', 'department']
-        labels = {
-            'designation': 'Work Order Title',
-            'description': 'Detailed Description',
-            'department': 'Assigned Department'
-        }
-       
-        widgets = {
-            'designation': forms.TextInput(attrs={
-                'class': 'form-control form-control-lg',
-                'placeholder': 'Enter work order title',
-                'autofocus': True
-            }),
-            'description': forms.Textarea(attrs={
-                'class': 'form-control',
-                'rows': 4,
-                'placeholder': 'Describe the work needed in detail'
-            }),
-            'department': forms.Select(attrs={
-                'class': 'form-select form-select-lg',
-                'id': 'department-select'
-            })
-        }
-    
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        
-        # Convert department choices to show full names from RoleChoices
-        department_choices = []
-        for code, _ in WorkOrder.DepartmentChoice.choices:
-            # Get the display name from RoleChoices
-            display_name = dict(RoleChoices.choices)[code]
-            department_choices.append((code, f"{code} - {display_name}"))
-        
-        self.fields['department'].choices = department_choices
-        
-        
+   
 class CollectorForm(forms.ModelForm):
     class Meta:
         model = Collector
@@ -332,5 +218,4 @@ class CollectorForm(forms.ModelForm):
             if not signature.content_type.startswith('image'):
                 raise forms.ValidationError("Invalid file format for signature.")
         return signature
-    
     

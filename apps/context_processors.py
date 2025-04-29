@@ -1,7 +1,8 @@
 from django.contrib.auth import get_user_model
 
 from utils.choices import RoleChoices, StateChoices
-from .models import StockCollectionRequest, InventoryStock, ReturnOrder, RequestCart
+from apps.inventory.models import StockCollectionRequest, InventoryStock, RequestCart
+from apps.return_inventory.models import ReturnOrder
 
 
 def pending_user_count(request):
@@ -40,6 +41,7 @@ def staff_roles(request):
             'COMMANDER': RoleChoices.COMMANDER,
             'CO': RoleChoices.CO,
             'ECO': RoleChoices.ECO,
+            'ECO_PERSONNEL': RoleChoices.ECO_PERSONNEL,
             'INVENTORY': RoleChoices.INVENTORY_MANAGER,
             'DH': (RoleChoices.AF, RoleChoices.AV, RoleChoices.EG)
         }
@@ -67,7 +69,7 @@ def theme(request):
     """ Add general theme styles based on role to the app"""
     config = {'fg_color_theme': 'success'}
     if hasattr(request.user, 'role'):
-        if request.user.role == RoleChoices.ECO:
+        if request.user.role in (RoleChoices.ECO, RoleChoices.ECO_PERSONNEL):
             config['fg_color_theme'] = "custom-blue"
         elif request.user.role == RoleChoices.CO:
             config['fg_color_theme'] = "success"

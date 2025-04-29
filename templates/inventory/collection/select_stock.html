@@ -1,5 +1,17 @@
 <!-- templates/app_name/multi_select.html -->
 {% extends "base.html" %} {% load static %} {% block content %}
+<style>
+  .submission-container {
+    background-color: white;
+    border-radius: 12px;
+    box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.05);
+    padding: 24px;
+    position: sticky;
+    bottom: 0;
+    z-index: 90;
+    margin-top: 40px;
+  }
+</style>
 
 <div class="modal fade modal-back-drop" id="quantityModal" tabindex="-1" aria-labelledby="quantityModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
@@ -45,7 +57,7 @@
   <div class="modal-dialog modal-lg">
     <div class="modal-content modal-background">
       <div class="modal-header">
-        <h5 class="modal-title" id="responseModalLabel">{%if select_type == 'request'%} Checkout {%else%} Return {%endif%} Confirmation</h5>
+        <h5 class="modal-title" id="responseModalLabel">Checkout Confirmation</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
@@ -53,7 +65,7 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline-secondary btn-lg" data-bs-dismiss="modal">Close</button>
-        <button type="button" class="btn btn-danger btn-lg" data-bs-dismiss="modal" onclick="handleSubmit(CONFIRM_CHECKOUT_URL)">Confirm</button>
+        <button type="button" class="btn btn-danger btn-lg" data-bs-dismiss="modal" onclick="handleSubmit(true)">Confirm</button>
       </div>
     </div>
   </div>
@@ -114,9 +126,7 @@
         </div>
       </div>
       <div class="modal-footer d-flex justify-content-between">
-        {% if select_type == 'request' %}
         <button type="button" class="btn btn-outline-secondary" id="modal-auto-select" onclick="handleAutoSelect()">Auto Select</button>
-        {% endif %}
         <div class="">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
           <button type="button" class="btn btn-primary" id="modal-submit-btn" onclick="handleSelect()">Select</button>
@@ -154,20 +164,15 @@
   <div class="container-fluid">
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
       <div class="mb-3 mb-md-0">
-        <h2 class="fw-bold mb-1">Select Stocks For {%if select_type == 'request'%} Collection {%else%} Return {%endif%}</h2>
+        <h2 class="fw-bold mb-1">Select Stocks For Collection</h2>
         <div class="bg-dark" style="height: 3px; width: 60px"></div>
       </div>
     </div>
 
-    <!-- Optional breadcrumb navigation -->
     <nav aria-label="breadcrumb" class="mb-4">
       <ol class="breadcrumb small">
         <li class="breadcrumb-item"><a href="{% url 'index' %}" class="text-decoration-none">Dashboard</a></li>
-        {% if select_type == 'return' %}
-        <li class="breadcrumb-item active" aria-current="page"><a href="{% url 'select_return_request' %}" class="text-decoration-none">Select Return</a></li>
-        {% else %}
         <li class="breadcrumb-item active" aria-current="page"><a href="{% url 'pending_requests' %}" class="text-decoration-none">Requests</a></li>
-        {% endif %}
         <li class="breadcrumb-item active" aria-current="page">{{cart.id.hex}}</li>
       </ol>
     </nav>
@@ -246,12 +251,10 @@
                 </thead>
                 <tbody>
                   {% for collection_request in cart.collection_request.all %} {% for da_request in collection_request.da_request.all %} {% if not da_request.status == REJECTED %} {% with unit=da_request.item.unit_of_measurement %}
-                  <!-- Main Row -->
                   <tr class="inventory-row" data-part-number="{{ collection_request.item.part_number }}">
                     <td class="text-center">
                       <button class="btn btn-sm btn-outline-secondary accordion-toggle rounded-circle position-relative" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-{{ da_request.id|slugify }}" aria-expanded="false">
                         <i class="fa fa-plus"></i>
-                        <!-- <div class="bg-danger rounded-circle" style="height: 10px; width: 10px; position: absolute; top: 0; right: 0" id="indicator-{{da_request.id}}"></div> -->
                       </button>
                     </td>
                     <td class="text-center fw-medium">{{ da_request.item.part_number }}</td>
@@ -267,18 +270,17 @@
                     </td>
                   </tr>
 
-                  <!-- Accordion Content Row -->
                   <tr class="accordion-row">
                     <td colspan="6" class="p-0 border-0">
-                      <div class="collapse border-top-0" id="collapse-{{ da_request.id|slugify }}">
+                      <div class="collapse show border-top-0" id="collapse-{{ da_request.id|slugify }}">
                         <div class="p-4 bg-light" style="min-height: 300px">
                           <div class="row mb-4">
                             <div class="col-12">
                               <div class="d-flex justify-content-between align-items-center mb-0">
                                 <h5 class="mb-0">Item Details</h5>
+
                                 <div class="d-flex gap-3">
-                                  {% if select_type == 'return' %} {% if da_request.item.item_type == 'stockable' %}
-
+                                  {% if da_request.item.volume_type == 'stockable' %}
                                   <button
                                     type="button"
                                     class="btn btn-primary d-flex align-items-center"
@@ -310,51 +312,12 @@
                                     <i class="fa fa-exchange-alt me-2"></i>
                                     Select Stock
                                   </button>
-                                  {% endif %} {% else %}
-                                  <button type="button" class="btn btn-outline-danger d-flex align-items-center" onclick="rejectRequest('{{ da_request.pk }}')">
-                                    <i class="fa fa-box-open me-2"></i>
-                                    Reject
-                                  </button>
-                                  {% if da_request.item.item_type == 'stockable' %}
-                                  <button
-                                    type="button"
-                                    class="btn btn-primary d-flex align-items-center"
-                                    data-bs-toggle="modal"
-                                    data-bs-target="#multiSelectModal"
-                                    data-item-id="{{da_request.pk}}"
-                                    data-da-request-id="da-req-{{da_request.pk}}"
-                                    data-input-container="da-req-container-{{ da_request.pk }}"
-                                    data-approved-quantity="{{da_request.approved_quantity}}"
-                                    data-modal-title="Select stock"
-                                    onclick="multiSelectModalSetup()"
-                                  >
-                                    <i class="fa fa-box-open me-2"></i>
-                                    Select Stock
-                                  </button>
-                                  {% else %}
-
-                                  <button
-                                    type="button"
-                                    class="btn btn-primary d-flex align-items-center"
-                                    data-item-id="{{da_request.item.pk}}"
-                                    data-item-name="{{da_request.item.name}}"
-                                    data-da-request-id="da-req-{{da_request.pk}}"
-                                    data-input-container="da-req-container-{{ da_request.pk }}"
-                                    data-unit="{{ da_request.item.unit_of_measurement}}"
-                                    data-modal-title="Select stock"
-                                    data-max-quantity="{{da_request.approved_quantity}}"
-                                    onclick="addQuantityInput()"
-                                  >
-                                    <i class="fa fa-exchange-alt me-2"></i>
-                                    Select Stock
-                                  </button>
-                                  {% endif %} {% endif %}
+                                  {% endif %}
                                 </div>
                               </div>
                             </div>
                           </div>
 
-                          <!-- Selected items container -->
                           <div id="da-req-container-{{ da_request.pk }}" class="row row-cols-1 row-cols-md-4 g-4">
                             <div class="col-12 text-center py-5">
                               <div class="empty-state">
@@ -417,8 +380,16 @@
         </div>
       </div>
 
-      <div class="d-grid gap-2 col-md-6 mx-auto mt-5">
-        <button type="submit" class="btn btn-success btn-lg py-3" style="width: 100%" onclick="handleSubmit()"><i class="bi bi-check-circle me-2"></i>Finish Selection</button>
+      <div class="submission-container">
+        <div class="row align-items-center">
+          <div class="col-md-6">
+            <p class="mb-0 text-muted">Review all items before submitting your request.</p>
+          </div>
+
+          <div class="col-md-6 text-end">
+            <button type="button" class="btn btn-success btn-lg" onclick="handleSubmit()"><i class="bi bi-check-circle me-2"></i>Finish Selection</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -511,8 +482,6 @@
   }
 
   function handleAutoSelect() {
-    if (SELECT_TYPE !== "request") return;
-
     clearTimeout(debounceTimeout);
     debounceTimeout = setTimeout(() => {
       const itemId = currentItemId;
@@ -660,10 +629,14 @@
     return result;
   }
 
-  function handleSubmit(url = window.location.href) {
+  function handleSubmit(confirm = false) {
     const loadingModal = new LoadingModal();
     loadingModal.show();
-
+    if (!confirm) {
+      url = window.location.href;
+    } else {
+      url = CONFIRM_CHECKOUT_URL;
+    }
     fetch(url, {
       method: "POST",
       headers: {
@@ -765,7 +738,7 @@
 
       fetch(SEARCH_ITEMS_URL, {
         method: "POST",
-        body: JSON.stringify({ search_term: searchTerm, id: itemId, select_type: SELECT_TYPE }),
+        body: JSON.stringify({ search_term: searchTerm, id: itemId, select_type: "request" }),
         headers: {
           "Content-Type": "application/json",
           "X-CSRFToken": CSRF_TOKEN,
@@ -818,6 +791,7 @@
   function handleSelect() {
     const selectedItems = selectionsByContainer[currentInputContainer] || [];
     const inputContainer = document.getElementById(currentInputContainer);
+    console.log(currentInputContainer);
     if (inputContainer) {
       const fragment = document.createDocumentFragment();
       selectedItems.forEach((item) => {
@@ -982,7 +956,6 @@
 
   const SEARCH_ITEMS_URL = "{% url 'search_items' %}";
   const CSRF_TOKEN = "{{ csrf_token }}";
-  const SELECT_TYPE = "{{ select_type }}";
 
   const baseUrl = "{% url 'checkout_confirm' cart.pk %}";
   const currentParams = new URLSearchParams(window.location.search);

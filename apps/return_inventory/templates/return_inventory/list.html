@@ -1,0 +1,148 @@
+{% extends 'base.html' %} {% block content %}
+<div class="page-container">
+  <div class="container-fluid py-3">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
+      <div class="mb-3 mb-md-0">
+        <h2 class="fw-bold mb-1">Return Orders</h2>
+        <div class="bg-dark" style="height: 3px; width: 60px"></div>
+      </div>
+    </div>
+    <nav aria-label="breadcrumb" class="mb-4">
+      <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'index' %}" class="text-decoration-none">Dashboard</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Return Orders</li>
+      </ol>
+    </nav>
+  </div>
+
+  {% if messages %}
+  <div class="mb-5">
+    {% for message in messages %}
+    <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %} alert-dismissible fade show" role="alert">
+      {{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="d-flex flex-md-row gap-3 justify-content-between align-items-center mb-4">
+    <ul class="nav nav-tabs border-0" id="returnOrdersTabs" role="tablist">
+      {%if request.user.role == ECO or request.user.role == ECO_PERSONNEL %}
+      <li class="nav-item">
+        <a class="nav-link {% if tab == 'new-returns' %}active{% endif %}" href="?tab=new-returns"> New Requests </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if tab == 'pending-returns' %}active{% endif %}" href="?tab=pending-returns"> Pending Requests </a>
+      </li>
+      {%elif request.user.role == CO%}
+      <li class="nav-item">
+        <a class="nav-link {% if tab == 'pending-returns' %}active{% endif %}" href="?tab=pending-returns"> New Requests </a>
+      </li>
+      {%endif%}
+      <li class="nav-item">
+        <a class="nav-link {% if tab == 'approved-returns' %}active{% endif %}" href="?tab=approved-returns"> Approved Returns </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if tab == 'return-history' %}active{% endif %}" href="?tab=return-history"> Return History </a>
+      </li>
+    </ul>
+    {%if request.user.role == ECO or request.user.role == ECO_PERSONNEL %}
+
+    <div class="">
+      <a href="{% url 'create_new_inventory_item' %}" class="btn btn-outline-secondary"> <i class="fas fa-plus"></i> New Return Order </a>
+      <a href="{% url 'select_return_request' %}" class="btn btn-primary"> Select From Collected </a>
+    </div>
+    {%endif%}
+  </div>
+  {% if return_orders %} {% for date, returns in return_orders.items %}
+  <div class="custom-card border">
+    <div class="card-header bg-white">
+      <h5 class="date-header mb-0">{{ date|date:"l, d F Y" }}</h5>
+    </div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead>
+            <tr>
+              <th>Return ID</th>
+              <th>Created At</th>
+              <th>Status</th>
+
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for ret in returns %}
+            <tr>
+              <td>
+                <span class="fw-medium">{{ ret }}</span>
+              </td>
+              <td>
+                <div>{{ ret.create_info.at|date:"d M, Y" }}</div>
+                <div class="small text-primary">{{ ret.create_info.at|time:"H:i" }}</div>
+              </td>
+
+              <td>
+                {% if ret.status == PENDING %}
+                <span class="badge badge-success"> <i class="bi bi-check-circle me-1"></i>{{ret.get_status_display}} </span>
+                {% else %}
+                <span class="badge badge-warning"> <i class="bi bi-clock me-1"></i>{{ret.get_status_display}} </span>
+                {% endif %}
+              </td>
+
+              <td class="text-end">
+                <!-- hack -->
+                <a href="{% url 'return_order_detail' ret.pk %}?type={% if ret.collectedstockreturnorder %}collected{% else %}new{% endif %}" class="btn btn-sm btn-primary rounded-pill"> <i class="fas fa-eye"></i> Detail </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endfor %} {% else %}
+  <div class="card">
+    <div class="empty-state">
+      <i class="bi bi-inbox empty-state-icon"></i>
+      <div>
+        {% if tab == 'supervisor' %}
+        <h4 class="fw-bold">No return requests</h4>
+        <p class="text-muted mb-0">You'll see return requests here once they're made.</p>
+        {% else %}
+        <h4 class="fw-bold">All caught up!</h4>
+        <p class="text-muted mb-0">No request have been approved. Check back later for new requests.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endif %} {% if page_obj.has_other_pages %}
+  <nav aria-label="Pagination">
+    <ul class="pagination">
+      {% if page_obj.has_previous %}
+      <li class="page-item">
+        <a class="page-link" href="?page={{ page_obj.previous_page_number }}&tab={{ tab }}" aria-label="Previous">
+          <i class="bi bi-chevron-left"></i>
+        </a>
+      </li>
+      {% endif %} {% for i in page_obj.paginator.page_range %} {% if page_obj.number == i %}
+      <li class="page-item active">
+        <span class="page-link">{{ i }}</span>
+      </li>
+      {% elif i > page_obj.number|add:'-3' and i < page_obj.number|add:'3' %}
+      <li class="page-item">
+        <a class="page-link" href="?page={{ i }}&tab={{ tab }}">{{ i }}</a>
+      </li>
+      {% endif %} {% endfor %} {% if page_obj.has_next %}
+      <li class="page-item">
+        <a class="page-link" href="?page={{ page_obj.next_page_number }}&tab={{ tab }}" aria-label="Next">
+          <i class="bi bi-chevron-right"></i>
+        </a>
+      </li>
+      {% endif %}
+    </ul>
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}

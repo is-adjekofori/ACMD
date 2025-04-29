@@ -1,0 +1,79 @@
+{% extends 'base.html' %} {% block content %}
+<div class="container mt-5">
+  <div class="container-fluid">
+    <div class="">
+      <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
+        <div class="mb-3 mb-md-0">
+          <h2 class="fw-bold mb-1">Select Requests</h2>
+          <div class="bg-dark" style="height: 3px; width: 60px"></div>
+        </div>
+
+      </div>
+
+      <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb small">
+          <li class="breadcrumb-item"><a href="{% url 'index' %}" class="text-decoration-none">Dashboard</a></li>
+          <li class="breadcrumb-item"><a href="{% url 'return_order' %}" class="text-decoration-none">Return</a></li>
+          <li class="breadcrumb-item active" aria-current="page">Select Request</li>
+        </ol>
+      </nav>
+    </div>
+  </div>
+  <h2 class="text-center mb-4"></h2>
+
+  <div class="card shadow-sm">
+    <div class="card-body">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead>
+            <tr>
+              <th>Cart ID</th>
+              <th>Updated At</th>
+              <th>Status</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for req in requests %}
+            <tr>
+              <td>
+                <span class="fw-medium text-muted" title="{{ req.id }}" data-bs-toggle="tooltip" data-bs-placement="top"> {{ req.id.hex|truncatechars:15 }} </span>
+              </td>
+              <td>
+                <div>{{ req.modified_at|date:"d M, Y" }}</div>
+                <div class="small text-primary">{{ req.modified_at|time:"H:i" }}</div>
+              </td>
+              <td>
+                <span class="badge badge-{% if req.status == 'APPROVED' %}success{% elif req.status == 'REJECTED' %}danger{% else %}warning{% endif %}">
+                  {% if req.status == 'APPROVED' %}
+                  <i class="bi bi-check-circle me-1"></i>
+                  {% elif req.status == 'REJECTED' %}
+                  <i class="bi bi-x-circle me-1"></i>
+                  {% else %}
+                  <i class="bi bi-clock me-1"></i>
+                  {% endif %} {{ req.get_status_display }}
+                </span>
+              </td>
+              <td class="text-end">
+                <a href="{% url 'view_request' req.id %}" class="btn btn-primary btn-sm btn-pill me-2"> <i class="bi bi-eye me-1"></i>Details </a>
+                <a href="?id={{ req.id }}" class="btn btn-outline-success btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" title="View Details"> <i class="bi bi-info-circle-fill"></i> Select </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% if page_obj.has_other_pages %}
+    <div class="card-footer py-3">{% include 'pagination.html' %}</div>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+  var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+  var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+    return new bootstrap.Tooltip(tooltipTriggerEl);
+  });
+</script>
+{% endblock %}

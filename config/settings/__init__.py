@@ -54,7 +54,9 @@ INSTALLED_APPS = [
     'django_celery_beat',
 ] + [
     'apps.inventory',
-    'apps.user'
+    'apps.user',
+    'apps.return_inventory',
+    'apps.work_order',
 ]
 
 
@@ -83,13 +85,13 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
-                'apps.inventory.context_processors.pending_user_count',
-                'apps.inventory.context_processors.pending_requests_count',
-                'apps.inventory.context_processors.status',
-                'apps.inventory.context_processors.staff_roles',
-                'apps.inventory.context_processors.check_profile',
-                'apps.inventory.context_processors.bad_stocks',
-                'apps.inventory.context_processors.theme',
+                'apps.context_processors.pending_user_count',
+                'apps.context_processors.pending_requests_count',
+                'apps.context_processors.status',
+                'apps.context_processors.staff_roles',
+                'apps.context_processors.check_profile',
+                'apps.context_processors.bad_stocks',
+                'apps.context_processors.theme',
             ],
         },
     },

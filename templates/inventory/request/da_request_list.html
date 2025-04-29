@@ -44,88 +44,89 @@
   </ul>
 
   {% for work_order in work_orders %}
-<div class="custom-card mb-4 shadow border-0 rounded-3">
-  <!-- Header with subtle gradient background -->
-  <div class="card-header d-flex justify-content-between align-items-center bg-gradient" style="background: linear-gradient(to right, #f8f9fa, #eaedf0); border-bottom: 1px solid #e9ecef">
-    <div>
-      <h5 class="fw-bold mb-0 text-primary">{{ work_order.designation }}</h5>
-      <small class="text-muted"><i class="bi bi-building me-1"></i>{{ work_order.department }}</small>
-    </div>
-    <div class="d-flex justify-content-between gap-1 align-items-center">
-      {% if work_order.is_active %}
-      <span class="badge bg-light text-dark border me-2">ID: {{ work_order.id }}</span>
-      <a href="{% url 'work_order_detail' work_order.id %}" class="btn btn-sm btn-outline-primary"> <i class="bi bi-file-earmark-text me-1"></i>View Details </a>
-      <a href="{% url 'work_order_detail'  work_order.id  %}?tab=add-request" type="button" class="btn btn-sm btn-outline-success ms-2"><i class="bi bi-x-circle me-1"></i>Add Request</a>
-      {% else %}
-      <div class="badge bg-danger">CLOSED</div>
-      <span class="badge bg-light text-dark border me-2">ID: {{ work_order.id }}</span>
-      <a href="{% url 'work_order_detail' work_order.id %}" class="btn btn-sm btn-outline-primary"> <i class="bi bi-file-earmark-text me-1"></i>View Details </a>
-      {% endif %}
-    </div>
-  </div>
-
-  <div class="card-body pt-3 pb-2">
-    <!-- Status overview with improved metrics display -->
-    <div class="row g-3">
-      <div class="col-md-6 col-lg-3">
-        <div class="d-flex align-items-center">
-          <div class="rounded-circle bg-light p-2 me-2 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px">
-            <i class="bi bi-list-check text-secondary"></i>
-          </div>
-          <div>
-            <span class="text-muted small">Total Requests</span>
-            <h6 class="mb-0 fw-bold">{{ work_order.total_requests }}</h6>
-          </div>
-        </div>
-      </div>
-
-      <div class="col-md-6 col-lg-3">
-        <div class="d-flex align-items-center">
-          <div class="rounded-circle bg-light p-2 me-2 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px">
-            <i class="bi bi-check-circle text-success"></i>
-          </div>
-          <div>
-            <span class="text-muted small">Fulfilled</span>
-            <h6 class="mb-0 fw-bold">{{ work_order.completed_requests }}</h6>
-          </div>
-        </div>
-      </div>
-
-      <div class="col-md-6 col-lg-3">
-        <div class="d-flex align-items-center">
-          <div class="rounded-circle bg-light p-2 me-2 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px">
-            <i class="bi bi-hourglass-split text-warning"></i>
-          </div>
-          <div>
-            <span class="text-muted small">Pending</span>
-            <h6 class="mb-0 fw-bold">{{ work_order.pending_requests }}</h6>
-          </div>
-        </div>
-      </div>
-
-      <div class="col-md-6 col-lg-3">
-        <div class="d-flex align-items-center">
-          <div class="rounded-circle bg-light p-2 me-2 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px">
-            <i class="bi bi-x-circle text-danger"></i>
-          </div>
-          <div>
-            <span class="text-muted small">Rejected</span>
-            <h6 class="mb-0 fw-bold">{{ work_order.rejected_requests }}</h6>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Footer with metadata -->
-    <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top">
+  <div class="custom-card mb-4 shadow border-0 rounded-3">
+    <!-- Header with subtle gradient background -->
+    <div class="card-header d-flex justify-content-between align-items-center bg-gradient" style="background: linear-gradient(to right, #f8f9fa, #eaedf0); border-bottom: 1px solid #e9ecef">
       <div>
-        <span class="badge bg-light text-dark me-2"> <i class="bi bi-box-seam me-1"></i>Collected: {{ work_order.collected_requests }} </span>
-        <span class="badge bg-light text-dark"> <i class="bi bi-building me-1"></i>Department: {{ work_order.department }}</span>
+        <h5 class="fw-bold mb-0 text-primary">{{ work_order.designation }}</h5>
+        <small class="text-muted"><i class="bi bi-building me-1"></i>{{ work_order.department }}</small>
       </div>
-      <div class="text-muted small"><i class="bi bi-calendar3 me-1"></i>{{ work_order.created_at|date:"F d, Y H:i A" }}</div>
+      <div class="d-flex justify-content-between gap-1 align-items-center">
+        {% if work_order.is_active %}
+        <span class="badge bg-light text-dark border me-2">ID: {{ work_order.id }}</span>
+        <a href="{% url 'work_order_detail' work_order.id %}" class="btn btn-sm btn-outline-primary"> <i class="bi bi-file-earmark-text me-1"></i>View Details </a>
+        <a href="{% url 'work_order_detail'  work_order.id  %}?tab=add-request" type="button" class="btn btn-sm btn-outline-success ms-2"><i class="bi bi-x-circle me-1"></i>Add Request</a>
+        {% else %}
+        <div class="badge bg-danger">CLOSED</div>
+        <span class="badge bg-light text-dark border me-2">ID: {{ work_order.id }}</span>
+        <a href="{% url 'work_order_detail' work_order.id %}" class="btn btn-sm btn-outline-primary"> <i class="bi bi-file-earmark-text me-1"></i>View Details </a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card-body pt-3 pb-2">
+      <!-- Status overview with improved metrics display -->
+      <div class="row g-3">
+        <div class="col-md-6 col-lg-3">
+          <div class="d-flex align-items-center">
+            <div class="rounded-circle bg-light p-2 me-2 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px">
+              <i class="bi bi-list-check text-secondary"></i>
+            </div>
+            <div>
+              <span class="text-muted small">Total Requests</span>
+              <h6 class="mb-0 fw-bold">{{ work_order.total_requests }}</h6>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+          <div class="d-flex align-items-center">
+            <div class="rounded-circle bg-light p-2 me-2 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px">
+              <i class="bi bi-check-circle text-success"></i>
+            </div>
+            <div>
+              <span class="text-muted small">Fulfilled</span>
+              <h6 class="mb-0 fw-bold">{{ work_order.completed_requests }}</h6>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+          <div class="d-flex align-items-center">
+            <div class="rounded-circle bg-light p-2 me-2 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px">
+              <i class="bi bi-hourglass-split text-warning"></i>
+            </div>
+            <div>
+              <span class="text-muted small">Pending</span>
+              <h6 class="mb-0 fw-bold">{{ work_order.pending_requests }}</h6>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+          <div class="d-flex align-items-center">
+            <div class="rounded-circle bg-light p-2 me-2 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px">
+              <i class="bi bi-x-circle text-danger"></i>
+            </div>
+            <div>
+              <span class="text-muted small">Rejected</span>
+              <h6 class="mb-0 fw-bold">{{ work_order.rejected_requests }}</h6>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer with metadata -->
+      <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top">
+        <div>
+          <span class="badge bg-light text-dark me-2"> <i class="bi bi-box-seam me-1"></i>Collected: {{ work_order.collected_requests }} </span>
+          <span class="badge bg-light text-dark"> <i class="bi bi-building me-1"></i>Department: {{ work_order.department }}</span>
+        </div>
+        <div class="text-muted small"><i class="bi bi-calendar3 me-1"></i>{{ work_order.created_at|date:"F d, Y H:i A" }}</div>
+      </div>
     </div>
   </div>
-</div>  {% endfor %} {% if page_obj.has_other_pages %}
+  {% endfor %} {% if page_obj.has_other_pages %}
   <div class="mt-4">{% include 'pagination.html' %}</div>
   {% endif %}
 </div>

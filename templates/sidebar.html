@@ -39,8 +39,18 @@
 
       <!-- Coordinator role specific -->
       {% if request.user.role == CO %}
+
       <li class="nav-item">
-        <a class="side-nav-link d-flex align-items-center position-relative {% if 'supervisor/add-user/' in request.path %}text-white bg-{{fg_color_theme}}{% else %}text-body{% endif %} rounded-2 py-2 px-3" href="{% url 'supervisor_pending_users' %}">
+        <a class="side-nav-link d-flex align-items-center position-relative {% if 'return/' in request.path %}text-white bg-{{fg_color_theme}}{% else %}text-body{% endif %} rounded-2 py-2 px-3" href="{% url 'return_order' %}">
+          <i class="bi bi-arrow-return-left me-3"></i>
+          <span>Return Order</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a
+          class="side-nav-link d-flex align-items-center position-relative {% if 'supervisor/add-user/' in request.path %}text-white bg-{{fg_color_theme}}{% else %}text-body{% endif %} rounded-2 py-2 px-3"
+          href="{% url 'supervisor_pending_users' %}"
+        >
           <i class="bi bi-person-plus me-3"></i>
           <span>Add Users</span>
         </a>
@@ -106,7 +116,7 @@
         <div class="text-uppercase text-muted small fw-bold px-3">Transactions</div>
       </li>
       <li class="nav-item">
-        <a class="side-nav-link d-flex align-items-center position-relative {% if 'return' in request.path %}text-white bg-{{fg_color_theme}}{% else %}text-body{% endif %} rounded-2 py-2 px-3" href="{% url 'return_request' %}">
+        <a class="side-nav-link d-flex align-items-center position-relative {% if 'return' in request.path %}text-white bg-{{fg_color_theme}}{% else %}text-body{% endif %} rounded-2 py-2 px-3" href="{% url 'return_order' %}">
           <i class="bi bi-arrow-return-left me-3"></i>
           <span>Return</span>
           {% if approved_return_request > 0 %}
@@ -148,18 +158,51 @@
         </a>
       </li>
       <li class="nav-item">
-        <a class="side-nav-link d-flex align-items-center position-relative {% if 'return' in request.path %}text-white bg-{{fg_color_theme}}{% else %}text-body{% endif %} rounded-2 py-2 px-3" href="{% url 'return_page' %}">
-          <i class="bi bi-arrow-counterclockwise me-3"></i>
+        <a class="side-nav-link d-flex align-items-center position-relative {% if 'return' in request.path %}text-white bg-{{fg_color_theme}}{% else %}text-body{% endif %} rounded-2 py-2 px-3" href="{% url 'return_order' %}">
+          <i class="bi bi-arrow-return-left me-3"></i>
           <span>Return Order</span>
         </a>
       </li>
       <li class="nav-item">
-        <a class="side-nav-link d-flex align-items-center position-relative {% if 'da-collection-list' in request.path or 'pending-requests' in request.path %}text-white bg-{{fg_color_theme}}{% else %}text-body{% endif %} rounded-2 py-2 px-3" href="{% url 'pending_requests' %}">
+        <a
+          class="side-nav-link d-flex align-items-center position-relative {% if 'da-collection-list' in request.path or 'pending-requests' in request.path %}text-white bg-{{fg_color_theme}}{% else %}text-body{% endif %} rounded-2 py-2 px-3"
+          href="{% url 'pending_requests' %}"
+        >
           <i class="bi bi-clipboard-data me-3"></i>
           <span>Requests</span>
           {% if eco_pending_request > 0 %}
           <span class="badge bg-danger rounded-pill position-absolute end-0 me-3">{{ eco_pending_request }}</span>
           {% endif %}
+        </a>
+      </li>
+      {% elif request.user.role == ECO_PERSONNEL %}
+      <li class="sidebar-heading mt-3 mb-2">
+        <div class="text-uppercase text-muted small fw-bold px-3">Orders</div>
+      </li>
+      {%comment%}
+      <li class="nav-item">
+        <a class="side-nav-link d-flex align-items-center {% if 'work-order/' in request.path %}text-white bg-{{fg_color_theme}}{% else %}text-body{% endif %} rounded-2 py-2 px-3" href="{% url 'work_order' %}">
+          <i class="bi bi-clipboard me-3"></i>
+          <span>Work Order</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a
+          class="side-nav-link d-flex align-items-center position-relative {% if 'da-collection-list' in request.path or 'pending-requests' in request.path %}text-white bg-{{fg_color_theme}}{% else %}text-body{% endif %} rounded-2 py-2 px-3"
+          href="{% url 'pending_requests' %}"
+        >
+          <i class="bi bi-clipboard-data me-3"></i>
+          <span>Requests</span>
+          {% if eco_pending_request > 0 %}
+          <span class="badge bg-danger rounded-pill position-absolute end-0 me-3">{{ eco_pending_request }}</span>
+          {% endif %}
+        </a>
+      </li>
+      {%endcomment%}
+      <li class="nav-item">
+        <a class="side-nav-link d-flex align-items-center position-relative {% if 'return' in request.path %}text-white bg-{{fg_color_theme}}{% else %}text-body{% endif %} rounded-2 py-2 px-3" href="{% url 'return_order' %}">
+          <i class="bi bi-arrow-return-left me-3"></i>
+          <span>Return Order</span>
         </a>
       </li>
       {% endif %}
@@ -172,7 +215,6 @@
         </a>
       </li>
     </ul>
-
 
     {% else %}
     <div class="sidebar-header mb-4">
@@ -215,7 +257,7 @@
   }
 
   .side-nav-link:hover:not(.active .side-nav-link) {
-    background-color: rgba(0,0,0,0.05);
+    background-color: rgba(0, 0, 0, 0.05);
   }
 
   /* Section headings */
@@ -248,7 +290,7 @@
     z-index: 1000;
     display: none;
     transition: all 0.3s ease;
-    border: 1px solid rgba(0,0,0,0.1);
+    border: 1px solid rgba(0, 0, 0, 0.1);
   }
 
   .profile-picture-container:hover .profile-info-modal {

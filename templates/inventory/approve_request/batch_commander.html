@@ -59,6 +59,16 @@
     justify-content: center;
     gap: 12px;
   }
+  .submission-container {
+    background-color: white;
+    border-radius: 12px;
+    box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.05);
+    padding: 24px;
+    position: sticky;
+    bottom: 0;
+    z-index: 90;
+    margin-top: 40px;
+  }
 </style>
 
 <div class="modal fade" id="quantityModal" tabindex="-1" aria-labelledby="quantityModalLabel" aria-hidden="true" style="background: rgba(0, 0, 0, 0.3); backdrop-filter: blur(15px)">
@@ -123,7 +133,7 @@
   {% endfor %} {% endif %}
 
   <!-- Form starts here -->
-  <form method="POST">
+  <form method="POST" id="collection-request-form">
     {% csrf_token %} {{ cart_form.id.as_hidden }}
 
     <div class="custom-card shadow-lg py-4">
@@ -293,318 +303,434 @@
       </div>
     </div>
 
-    <div class="d-grid gap-2 col-md-6 mx-auto mt-5">
-      <button type="button" class="btn btn-success btn-lg py-3" onclick="confirmAction('Issue Collection Request', 'Are you sure you want to approve this request?', 'collection-request-form')">
-        <i class="bi bi-check-circle me-2"></i>Approve Collection Request
-      </button>
-    </div>
-  </form>
-</div>
-<div class="modal fade" id="confirmActionModal" tabindex="-1" aria-labelledby="confirmActionModalLabel" aria-hidden="true" style="background: rgba(0, 0, 0, 0.3); backdrop-filter: blur(15px)">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title" id="confirmActionModalLabel">Confirm Action</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body" id="confirmActionMessage">Are you sure you want to proceed?</div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" class="btn btn-primary" id="confirmActionBtn">Confirm</button>
+    <div class="submission-container">
+      <div class="row align-items-center">
+        <div class="col-md-6">
+          <p class="mb-0 text-muted">Review all items before submitting your request.</p>
+        </div>
+
+        <div class="col-md-6 text-end">
+          <button type="button" class="btn btn-success btn-lg" onclick="confirmAction('Issue Collection Request', 'Are you sure you want to approve this request?', 'collection-request-form')">
+            <i class="bi bi-check-circle me-2"></i>Approve Collection Request
+          </button>
+        </div>
       </div>
     </div>
-  </div>
-</div>
+    <div class="modal fade" id="confirmActionModal" tabindex="-1" aria-labelledby="confirmActionModalLabel" aria-hidden="true" style="background: rgba(0, 0, 0, 0.3); backdrop-filter: blur(15px)">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="confirmActionModalLabel">Confirm Action</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body" id="confirmActionMessage">Are you sure you want to proceed?</div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="button" class="btn btn-primary" id="confirmActionBtn">Confirm</button>
+          </div>
+        </div>
+      </div>
+    </div>
 
-<script>
-  function confirmAction(label, message, formId) {
-    // Update modal content
-    document.getElementById("confirmActionModalLabel").textContent = label;
-    document.getElementById("confirmActionMessage").textContent = message;
+    <script>
+      function confirmAction(label, message, formId) {
+        // Update modal content
+        document.getElementById("confirmActionModalLabel").textContent = label;
+        document.getElementById("confirmActionMessage").textContent = message;
 
-    // Configure button style based on action
-    const confirmBtn = document.getElementById("confirmActionBtn");
+        // Configure button style based on action
+        const confirmBtn = document.getElementById("confirmActionBtn");
 
-    // Show the modal
-    const modal = new bootstrap.Modal(document.getElementById("confirmActionModal"));
-    modal.show();
+        // Show the modal
+        const modal = new bootstrap.Modal(document.getElementById("confirmActionModal"));
+        modal.show();
 
-    // Set up the confirm button action
-    confirmBtn.onclick = function () {
-      document.getElementById(formId).submit();
+        // Set up the confirm button action
+        confirmBtn.onclick = function () {
+          const form = document.getElementById(formId);
+          const quantityInputs = form.querySelectorAll('input[name*="approved_quantity"]');
+          let hasZeroValues = false;
+          let zeroItems = [];
 
-      modal.hide();
-    };
-  }
-  document.addEventListener("DOMContentLoaded", function () {
-    const selectButton = document.getElementById("selectButton");
-    const rejectButton = document.getElementById("rejectButton");
-    const rowNumbers = document.querySelectorAll(".row-number");
-    const checkboxes = document.querySelectorAll(".request-checkbox");
-    let selectionMode = false;
+          // Check for zero values in approved_quantity fields
+          quantityInputs.forEach((input) => {
+            if (input.value === "0" || parseInt(input.value) === 0) {
+              hasZeroValues = true;
 
-    // Function to toggle between number display and checkbox display
-    function toggleSelectionMode() {
-      selectionMode = !selectionMode;
+              // Find the corresponding part number/item name to include in the error message
+              const row = input.closest("tr.inventory-row");
+              const partNumber = row ? row.getAttribute("data-part-number") : "";
+              const itemName = row ? row.querySelector("td:nth-child(3)").textContent.trim() : "";
 
-      if (selectionMode) {
-        // Switch to selection mode
-        rowNumbers.forEach((num) => (num.style.display = "none"));
-        checkboxes.forEach((checkbox) => (checkbox.style.display = "inline-block"));
-        selectButton.textContent = "Cancel";
-        rejectButton.style.display = "block";
-      } else {
-        // Switch back to number display mode
-        rowNumbers.forEach((num) => (num.style.display = "inline-block"));
+              zeroItems.push(itemName ? itemName : `Item ${partNumber}`);
+
+              // Highlight the row or input
+              if (row) {
+                row.classList.add("table-danger");
+
+                // Also highlight the quantity display
+                const qtyDisplay = row.querySelector(".quantity-display");
+                if (qtyDisplay) {
+                  qtyDisplay.classList.add("text-danger");
+                }
+              }
+            }
+          });
+
+          if (!hasZeroValues) {
+            // Submit the form if no zero values
+            form.submit();
+            modal.hide();
+          } else {
+            // Notify the user about zero quantity fields
+            modal.hide();
+
+            // Create a formatted message about zero quantities
+            let errorMessage;
+            if (zeroItems.length <= 3) {
+              errorMessage = `Please increase quantities for: ${zeroItems.join(", ")}. Zero quantities are not allowed.`;
+            } else {
+              errorMessage = `Please increase quantities for ${zeroItems.length} items. Zero quantities are not allowed.`;
+            }
+
+            // Display error notification
+            showErrorNotification(errorMessage);
+
+            // Scroll to the first item with zero quantity
+            const firstZeroRow = form.querySelector("tr.table-danger");
+            if (firstZeroRow) {
+              firstZeroRow.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+          }
+        };
+      }
+
+      // Helper function to show error notification
+      function showErrorNotification(message) {
+        // Check if a notification container exists, if not create one
+        let toastContainer = document.querySelector(".toast-container");
+        if (!toastContainer) {
+          toastContainer = document.createElement("div");
+          toastContainer.className = "toast-container position-fixed top-0 end-0 p-3";
+          toastContainer.style.zIndex = "2000";
+          document.body.appendChild(toastContainer);
+        }
+        // Create a unique ID for this toast
+        const toastId = "toast-" + Date.now();
+
+        // Create toast HTML
+        const toastHTML = `
+        <div id="${toastId}" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="toast-header bg-danger text-white">
+                <strong class="me-auto">Action Required</strong>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+            <div class="toast-body">
+                ${message}
+            </div>
+        </div>
+    `;
+
+        // Add the toast to the container
+        toastContainer.insertAdjacentHTML("beforeend", toastHTML);
+
+        // Initialize and show the toast
+        const toastElement = document.getElementById(toastId);
+        const toast = new bootstrap.Toast(toastElement, { autohide: true, delay: 7000 });
+        toast.show();
+
+        // Remove toast from DOM after it's hidden
+        toastElement.addEventListener("hidden.bs.toast", function () {
+          toastElement.remove();
+        });
+
+        // Also add a click event to clear highlighting when the user acknowledges the message
+        toastElement.addEventListener("click", function () {
+          clearErrorHighlighting();
+        });
+      }
+
+      // Helper function to clear error highlighting
+      function clearErrorHighlighting() {
+        document.querySelectorAll("tr.table-danger").forEach((row) => {
+          row.classList.remove("table-danger");
+        });
+
+        document.querySelectorAll(".quantity-display.text-danger").forEach((display) => {
+          display.classList.remove("text-danger");
+        });
+      }
+      document.addEventListener("DOMContentLoaded", function () {
+        const selectButton = document.getElementById("selectButton");
+        const rejectButton = document.getElementById("rejectButton");
+        const rowNumbers = document.querySelectorAll(".row-number");
+        const checkboxes = document.querySelectorAll(".request-checkbox");
+        let selectionMode = false;
+
+        // Function to toggle between number display and checkbox display
+        function toggleSelectionMode() {
+          selectionMode = !selectionMode;
+
+          if (selectionMode) {
+            // Switch to selection mode
+            rowNumbers.forEach((num) => (num.style.display = "none"));
+            checkboxes.forEach((checkbox) => (checkbox.style.display = "inline-block"));
+            selectButton.textContent = "Cancel";
+            rejectButton.style.display = "block";
+          } else {
+            // Switch back to number display mode
+            rowNumbers.forEach((num) => (num.style.display = "inline-block"));
+            checkboxes.forEach((checkbox) => {
+              checkbox.checked = false;
+              checkbox.style.display = "none";
+            });
+            selectButton.textContent = "Select";
+            rejectButton.style.display = "none";
+            updateRejectButton();
+          }
+        }
+
+        // Update button text and state based on selected checkboxes
+        function updateRejectButton() {
+          const selectedCount = document.querySelectorAll(".request-checkbox:checked").length;
+          rejectButton.textContent = `Reject (${selectedCount})`;
+          rejectButton.disabled = selectedCount === 0;
+        }
+
+        // Add event listener to select button
+        selectButton.addEventListener("click", toggleSelectionMode);
+
+        // Add event listeners to checkboxes
         checkboxes.forEach((checkbox) => {
-          checkbox.checked = false;
-          checkbox.style.display = "none";
-        });
-        selectButton.textContent = "Select";
-        rejectButton.style.display = "none";
-        updateRejectButton();
-      }
-    }
-
-    // Update button text and state based on selected checkboxes
-    function updateRejectButton() {
-      const selectedCount = document.querySelectorAll(".request-checkbox:checked").length;
-      rejectButton.textContent = `Reject (${selectedCount})`;
-      rejectButton.disabled = selectedCount === 0;
-    }
-
-    // Add event listener to select button
-    selectButton.addEventListener("click", toggleSelectionMode);
-
-    // Add event listeners to checkboxes
-    checkboxes.forEach((checkbox) => {
-      checkbox.addEventListener("change", updateRejectButton);
-    });
-
-    // Handle reject button click
-    rejectButton.addEventListener("click", function () {
-      const selectedRequestIds = [];
-
-      // Gather all selected request IDs
-      document.querySelectorAll(".request-checkbox:checked").forEach((checkbox) => {
-        selectedRequestIds.push(checkbox.getAttribute("data-request-id"));
-      });
-
-      if (selectedRequestIds.length > 0) {
-        // Create and submit form with selected IDs - properly get or create form
-        const form = document.getElementById("jkewvonewljfojvnr") || document.createElement("form");
-        form.method = "POST";
-        form.action = "{% url 'reject_request' %}";
-        form.id = "jkewvonewljfojvnr";
-
-        // Add CSRF token
-        form.innerHTML = "";
-        const csrfToken = document.createElement("input");
-        csrfToken.type = "hidden";
-        csrfToken.name = "csrfmiddlewaretoken";
-        csrfToken.value = "{{ csrf_token }}";
-        form.appendChild(csrfToken);
-
-        // Add request IDs
-        selectedRequestIds.forEach((id) => {
-          const input = document.createElement("input");
-          input.type = "hidden";
-          input.name = "request_ids";
-          input.value = id;
-          form.appendChild(input);
+          checkbox.addEventListener("change", updateRejectButton);
         });
 
-        // Only append to body if it's not already there
-        if (!document.getElementById("jkewvonewljfojvnr")) {
-          document.body.appendChild(form);
-        }
+        // Handle reject button click
+        rejectButton.addEventListener("click", function () {
+          const selectedRequestIds = [];
 
-        // Show confirmation dialog before submitting
-        confirmAction("Confirm Reject", `Are you sure you want to reject ${selectedRequestIds.length} requests. Action can not be undone`, "jkewvonewljfojvnr");
-      }
-    });
-  });
+          // Gather all selected request IDs
+          document.querySelectorAll(".request-checkbox:checked").forEach((checkbox) => {
+            selectedRequestIds.push(checkbox.getAttribute("data-request-id"));
+          });
 
-  document.addEventListener("DOMContentLoaded", function () {
-    // Initialize stock balances for each part number
-    const stockBalances = {};
-    const initialStockBalances = {};
+          if (selectedRequestIds.length > 0) {
+            // Create and submit form with selected IDs - properly get or create form
+            const form = document.getElementById("jkewvonewljfojvnr") || document.createElement("form");
+            form.method = "POST";
+            form.action = "{% url 'reject_request' %}";
+            form.id = "jkewvonewljfojvnr";
 
-    // Get all stock balance elements and initialize the tracking objects
-    document.querySelectorAll(".stock-balance").forEach(function (element) {
-      const partNumber = element.dataset.partNumber;
-      const balance = parseFloat(element.textContent.trim());
+            // Add CSRF token
+            form.innerHTML = "";
+            const csrfToken = document.createElement("input");
+            csrfToken.type = "hidden";
+            csrfToken.name = "csrfmiddlewaretoken";
+            csrfToken.value = "{{ csrf_token }}";
+            form.appendChild(csrfToken);
 
-      // Store the current balance and initial value (for reference)
-      if (!stockBalances[partNumber]) {
-        stockBalances[partNumber] = balance;
-        initialStockBalances[partNumber] = balance;
-      }
+            // Add request IDs
+            selectedRequestIds.forEach((id) => {
+              const input = document.createElement("input");
+              input.type = "hidden";
+              input.name = "request_ids";
+              input.value = id;
+              form.appendChild(input);
+            });
 
-      // Get all forwarded_quantity inputs
-      const forwardedInputs = document.querySelectorAll(".forwarded-qty");
+            // Only append to body if it's not already there
+            if (!document.getElementById("jkewvonewljfojvnr")) {
+              document.body.appendChild(form);
+            }
 
-      forwardedInputs.forEach(function (input) {
-        // Find the form row container
-        const formRow = input.closest("tr") || input.closest(".form-row");
-
-        if (formRow) {
-          // Find the approved_quantity input in the same form row
-          const approvedInput = formRow.querySelector('[name$="-approved_quantity"]');
-          const quantityDisplay = formRow.querySelector(".quantity-display");
-
-          // if (approvedInput) {
-          //   // Set initial value
-          //   approvedInput.value = parseInt(input.textContent.trim());
-          //   quantityDisplay.textContent = approvedInput.value;
-          //   console.log(approvedInput);
-          //   // approvedInput.value;
-          // }
-        }
-      });
-    });
-
-    // Update the increase-qty button click handler
-    document.querySelectorAll(".increase-qty").forEach(function (button) {
-      button.addEventListener("click", function () {
-        const partNumber = this.dataset.partNumber;
-        const itemType = this.dataset.itemType;
-        const inputField = this.parentNode.querySelector(".quantity-input");
-        const quantityDisplay = this.parentNode.querySelector(".quantity-display");
-        const currentValue = parseFloat(inputField.value) || "";
-
-        // Check if we have stock balance available
-        if (stockBalances[partNumber] > 0) {
-          // If stock balance is greater than 10, show modal
-          if (stockBalances[partNumber] > 10) {
-            showQuantityModal(partNumber, itemType, currentValue, inputField, quantityDisplay);
-          } else {
-            // Standard increment for smaller quantities
-            incrementQuantity(partNumber, currentValue, inputField, quantityDisplay);
+            // Show confirmation dialog before submitting
+            confirmAction("Confirm Reject", `Are you sure you want to reject ${selectedRequestIds.length} requests. Action can not be undone`, "jkewvonewljfojvnr");
           }
-        }
+        });
       });
-    });
 
-    // Modify decrease-qty handler to also open modal for large quantities
-    document.querySelectorAll(".decrease-qty").forEach(function (button) {
-      button.addEventListener("click", function () {
-        const partNumber = this.dataset.partNumber;
-        const itemType = this.dataset.itemType;
-        const inputField = this.parentNode.querySelector(".quantity-input");
-        const quantityDisplay = this.parentNode.querySelector(".quantity-display");
-        const currentValue = parseFloat(inputField.value) || 0;
+      document.addEventListener("DOMContentLoaded", function () {
+        // Initialize stock balances for each part number
+        const stockBalances = {};
+        const initialStockBalances = {};
 
-        // Only decrease if the current value is greater than 0
-        if (currentValue > 0) {
-          // If current value is greater than 10, show modal
-          if (currentValue > 10) {
-            showQuantityModal(partNumber, itemType, currentValue, inputField, quantityDisplay);
-          } else {
-            // Standard decrement for smaller quantities
-            decrementQuantity(partNumber, currentValue, inputField, quantityDisplay);
+        // Get all stock balance elements and initialize the tracking objects
+        document.querySelectorAll(".stock-balance").forEach(function (element) {
+          const partNumber = element.dataset.partNumber;
+          const balance = parseFloat(element.textContent.trim());
+
+          // Store the current balance and initial value (for reference)
+          if (!stockBalances[partNumber]) {
+            stockBalances[partNumber] = balance;
+            initialStockBalances[partNumber] = balance;
           }
+
+          // Get all forwarded_quantity inputs
+          const forwardedInputs = document.querySelectorAll(".forwarded-qty");
+
+          forwardedInputs.forEach(function (input) {
+            // Find the form row container
+            const formRow = input.closest("tr") || input.closest(".form-row");
+
+            if (formRow) {
+              // Find the approved_quantity input in the same form row
+              const approvedInput = formRow.querySelector('[name$="-approved_quantity"]');
+              const quantityDisplay = formRow.querySelector(".quantity-display");
+
+              // if (approvedInput) {
+              //   // Set initial value
+              //   approvedInput.value = parseInt(input.textContent.trim());
+              //   quantityDisplay.textContent = approvedInput.value;
+              //   console.log(approvedInput);
+              //   // approvedInput.value;
+              // }
+            }
+          });
+        });
+
+        // Update the increase-qty button click handler
+        document.querySelectorAll(".increase-qty").forEach(function (button) {
+          button.addEventListener("click", function () {
+            const partNumber = this.dataset.partNumber;
+            const itemType = this.dataset.itemType;
+            const inputField = this.parentNode.querySelector(".quantity-input");
+            const quantityDisplay = this.parentNode.querySelector(".quantity-display");
+            const currentValue = parseFloat(inputField.value) || "";
+
+            // Check if we have stock balance available
+            if (stockBalances[partNumber] > 0) {
+              // If stock balance is greater than 10, show modal
+              if (stockBalances[partNumber] > 10) {
+                showQuantityModal(partNumber, itemType, currentValue, inputField, quantityDisplay);
+              } else {
+                // Standard increment for smaller quantities
+                incrementQuantity(partNumber, currentValue, inputField, quantityDisplay);
+              }
+            }
+          });
+        });
+
+        // Modify decrease-qty handler to also open modal for large quantities
+        document.querySelectorAll(".decrease-qty").forEach(function (button) {
+          button.addEventListener("click", function () {
+            const partNumber = this.dataset.partNumber;
+            const itemType = this.dataset.itemType;
+            const inputField = this.parentNode.querySelector(".quantity-input");
+            const quantityDisplay = this.parentNode.querySelector(".quantity-display");
+            const currentValue = parseFloat(inputField.value) || 0;
+
+            // Only decrease if the current value is greater than 0
+            if (currentValue > 0) {
+              // If current value is greater than 10, show modal
+              if (currentValue > 10) {
+                showQuantityModal(partNumber, itemType, currentValue, inputField, quantityDisplay);
+              } else {
+                // Standard decrement for smaller quantities
+                decrementQuantity(partNumber, currentValue, inputField, quantityDisplay);
+              }
+            }
+          });
+        });
+
+        // Function to show the quantity modal
+        function showQuantityModal(partNumber, itemType, currentValue, inputField, quantityDisplay) {
+          // Set up modal
+          const modal = new bootstrap.Modal(document.getElementById("quantityModal"));
+          const quantityInput = document.getElementById("quantityInput");
+          const availableQuantitySpan = document.getElementById("availableQuantity");
+          const maxAvailable = stockBalances[partNumber] + currentValue;
+
+          // Set initial values
+          quantityInput.value = currentValue;
+          quantityInput.max = maxAvailable;
+          availableQuantitySpan.textContent = maxAvailable;
+
+          // Set the action for the "Set Quantity" button
+          document.getElementById("setQuantityBtn").onclick = function () {
+            const newValue = parseInt(quantityInput.value) || 0;
+
+            // Validate the input
+            if (newValue >= 0 && newValue <= maxAvailable) {
+              // Update the input field and display
+              inputField.value = newValue;
+              quantityDisplay.textContent = newValue;
+
+              // Update stock balance
+              const difference = newValue - currentValue;
+              stockBalances[partNumber] -= difference;
+
+              // Update all stock balance displays for this part number
+              updateStockBalanceDisplays(partNumber);
+
+              // Close the modal
+              modal.hide();
+            } else {
+              alert("Please enter a valid quantity (0-" + maxAvailable + ")");
+            }
+          };
+
+          // Show the modal
+          modal.show();
         }
-      });
-    });
 
-    // Function to show the quantity modal
-    function showQuantityModal(partNumber, itemType, currentValue, inputField, quantityDisplay) {
-      // Set up modal
-      const modal = new bootstrap.Modal(document.getElementById("quantityModal"));
-      const quantityInput = document.getElementById("quantityInput");
-      const availableQuantitySpan = document.getElementById("availableQuantity");
-      const maxAvailable = stockBalances[partNumber] + currentValue;
+        // Helper function to increment quantity
+        function incrementQuantity(partNumber, currentValue, inputField, quantityDisplay) {
+          // Increment the input value
+          inputField.value = currentValue + 1;
+          quantityDisplay.textContent = currentValue + 1;
 
-      // Set initial values
-      quantityInput.value = currentValue;
-      quantityInput.max = maxAvailable;
-      availableQuantitySpan.textContent = maxAvailable;
-
-      // Set the action for the "Set Quantity" button
-      document.getElementById("setQuantityBtn").onclick = function () {
-        const newValue = parseInt(quantityInput.value) || 0;
-
-        // Validate the input
-        if (newValue >= 0 && newValue <= maxAvailable) {
-          // Update the input field and display
-          inputField.value = newValue;
-          quantityDisplay.textContent = newValue;
-
-          // Update stock balance
-          const difference = newValue - currentValue;
-          stockBalances[partNumber] -= difference;
+          // Decrease the stock balance
+          stockBalances[partNumber] -= 1;
 
           // Update all stock balance displays for this part number
           updateStockBalanceDisplays(partNumber);
-
-          // Close the modal
-          modal.hide();
-        } else {
-          alert("Please enter a valid quantity (0-" + maxAvailable + ")");
         }
-      };
 
-      // Show the modal
-      modal.show();
-    }
+        // Helper function to decrement quantity
+        function decrementQuantity(partNumber, currentValue, inputField, quantityDisplay) {
+          // Decrement the input value
+          inputField.value = currentValue - 1;
+          quantityDisplay.textContent = currentValue - 1;
 
-    // Helper function to increment quantity
-    function incrementQuantity(partNumber, currentValue, inputField, quantityDisplay) {
-      // Increment the input value
-      inputField.value = currentValue + 1;
-      quantityDisplay.textContent = currentValue + 1;
+          // Increase the stock balance (returning the item to stock)
+          stockBalances[partNumber] += 1;
 
-      // Decrease the stock balance
-      stockBalances[partNumber] -= 1;
+          // Update all stock balance displays for this part number
+          updateStockBalanceDisplays(partNumber);
+        }
 
-      // Update all stock balance displays for this part number
-      updateStockBalanceDisplays(partNumber);
-    }
+        // Function to update all stock balance displays for a given part number
+        function updateStockBalanceDisplays(partNumber) {
+          // Update all stock balance displays for this part number
+          document.querySelectorAll(`.stock-balance[data-part-number="${partNumber}"]`).forEach(function (element) {
+            element.textContent = stockBalances[partNumber];
+            element.parentElement.classList.add("fw-bold", "text-danger");
+          });
 
-    // Helper function to decrement quantity
-    function decrementQuantity(partNumber, currentValue, inputField, quantityDisplay) {
-      // Decrement the input value
-      inputField.value = currentValue - 1;
-      quantityDisplay.textContent = currentValue - 1;
+          // Disable increase buttons if stock balance is 0
+          if (stockBalances[partNumber] <= 0) {
+            document.querySelectorAll(`.increase-qty[data-part-number="${partNumber}"]`).forEach(function (button) {
+              button.disabled = true;
+            });
+          } else {
+            document.querySelectorAll(`.increase-qty[data-part-number="${partNumber}"]`).forEach(function (button) {
+              button.disabled = false;
+            });
+          }
+        }
 
-      // Increase the stock balance (returning the item to stock)
-      stockBalances[partNumber] += 1;
+        // Initial update for all rows
+        // Object.keys(stockBalances).forEach(updateStockBalanceDisplays);
 
-      // Update all stock balance displays for this part number
-      updateStockBalanceDisplays(partNumber);
-    }
-
-    // Function to update all stock balance displays for a given part number
-    function updateStockBalanceDisplays(partNumber) {
-      // Update all stock balance displays for this part number
-      document.querySelectorAll(`.stock-balance[data-part-number="${partNumber}"]`).forEach(function (element) {
-        element.textContent = stockBalances[partNumber];
-        element.parentElement.classList.add("fw-bold", "text-danger");
-      });
-
-      // Disable increase buttons if stock balance is 0
-      if (stockBalances[partNumber] <= 0) {
-        document.querySelectorAll(`.increase-qty[data-part-number="${partNumber}"]`).forEach(function (button) {
-          button.disabled = true;
+        // Disable direct editing of quantity inputs
+        document.querySelectorAll(".quantity-input").forEach(function (input) {
+          input.addEventListener("keydown", function (e) {
+            e.preventDefault();
+            return false;
+          });
         });
-      } else {
-        document.querySelectorAll(`.increase-qty[data-part-number="${partNumber}"]`).forEach(function (button) {
-          button.disabled = false;
-        });
-      }
-    }
-
-    // Initial update for all rows
-    // Object.keys(stockBalances).forEach(updateStockBalanceDisplays);
-
-    // Disable direct editing of quantity inputs
-    document.querySelectorAll(".quantity-input").forEach(function (input) {
-      input.addEventListener("keydown", function (e) {
-        e.preventDefault();
-        return false;
       });
-    });
-  });
-</script>
-{% endblock %}
+    </script>
+    {% endblock %}
+  </form>
+</div>

@@ -7,8 +7,8 @@ class RoleChoices(models.TextChoices):
 	CO = 'CO', _('CO 27MSW')
 	INVENTORY_MANAGER = 'IM', _('Inventory Personnel')
 	ECO = 'ECO', _('ECO')
+	ECO_PERSONNEL = 'EP', _('ECO Personnel')
 	# TODO: Add an additional role for department users
-	# DA = 'DA', _('Department Head')
 	AV = 'AV', _('Avionics 43EW')
 	AF = 'AF', _('Airframe 40EW')
 	EG = 'EG', _('Engine 47EW')
@@ -49,6 +49,16 @@ class StateChoices(models.TextChoices):
 	FORWARDED = 'FOR', 'Forwarded'
 	APPR_RET = 'APR', 'Approved Return Request'
 
-class ActionType(models.TextChoices):
-	pass
+class UnitChoices(models.TextChoices):
+	PCS = "pcs", "PSC"
+	LITER = "ltr", "LTR"
+	EACH = "each", "EA"
+	CAN = "can", "CAN"
+	PACKS = "pcks", "PCKS"
+	KILOGRAM = "kg", "KG"
+	GRAMS = "grams", "Grams"
 	
+
+class VolumeTypeChoices(models.TextChoices):
+	STOCKABLE = "stockable", "Discrete"
+	NON_STOCKABLE = "non-stockable", "Fluid"

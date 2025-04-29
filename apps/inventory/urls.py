@@ -9,7 +9,7 @@ from .views import (
     InventoryItemDetailView,
     InventoryStockCreateOrUpdateView,
     InventoryStockDeleteView,
-    NonStockableItemTransactionCreateOrUpdateView,
+    FluidInventoryStockCreateOrUpdateView,
     InventoryStockDetailView,
     ExpiringByDateListView,
     ExpiringByWarrantyListView,
@@ -31,19 +31,16 @@ from .views import (
     LocationUpdateView,
     LocationDeleteView,
     CheckoutPageView,
-    CheckoutConfirmationView,
+    RequestCheckoutConfirmationView,
     CollectionPreviewView,
     BadStockListView,
-    RemoveBadStocksView, CollectorPageView, WorkOrderListView, WorkOrderCreateView,
-    WorkOrderRequestView, StockReturnView, AddCollectorView,
+    RemoveBadStocksView, CollectorPageView, AddCollectorView,
     DACollectionRequestCreateView, DARequestListView, DADeclineRequestView,
-    PendingRequestListView, WorkOrderRequisitionView, SelectRequestReturnView,
-    search_items, SelectStockPage, ReturnRequestList, ReturnRequestDetail, StockReturnVoucherView, RejectRequestView,
+    PendingRequestListView,
+    search_items, RequestSelectStockPage, RejectRequestView,
     BatchActionView, BatchRequestEditView, BatchRejectRequestView, BatchIssueRequestView,
     RequisitionFormView, RequisitionFormView
 )
-from . import views
-from django.contrib.auth import views as auth_views
 
 urlpatterns = [
     path('', Index.as_view(), name='index'),
@@ -58,7 +55,7 @@ urlpatterns = [
     path('inventory/<int:id>/add/', InventoryStockCreateOrUpdateView.as_view(), name='add-stock'),
     path('inventory/<int:pk>/delete/', InventoryStockDeleteView.as_view(), name='delete-stock'),
     path('inventory/<int:id>/add/<int:pk>', InventoryStockCreateOrUpdateView.as_view(), name='update-stock'),
-    path('inventory/non-stockable/<int:id>/add/', NonStockableItemTransactionCreateOrUpdateView.as_view(), name='add-nonstockable'),
+    path('inventory/non-stockable/<int:id>/add/', FluidInventoryStockCreateOrUpdateView.as_view(), name='add-nonstockable'),
     path('inventory/<int:pk>/', InventoryStockDetailView.as_view(), name='stock-detail'),
     path('inventory/expiring-stocks/', ExpiringByDateListView.as_view(), name='expiring_stocks'),
     path('inventory/expiring-stocks/warranty/', ExpiringByWarrantyListView.as_view(), name='expiring_warranty'),
@@ -110,33 +107,14 @@ urlpatterns = [
 
 
     path('checkout/', CheckoutPageView.as_view(), name='checkout_page'),
-    path('checkout/<uuid:pk>/confirm/', CheckoutConfirmationView.as_view(), name='checkout_confirm'),
+    path('checkout/<uuid:pk>/confirm/', RequestCheckoutConfirmationView.as_view(), name='checkout_confirm'),
     path('checkout/preview/<uuid:pk>/', CollectionPreviewView.as_view(), name='preview'),
-    path('checkout/select-stocks/<uuid:pk>/', SelectStockPage.as_view(), name='select_stocks'),
+    path('checkout/select-stocks/<uuid:pk>/', RequestSelectStockPage.as_view(), name='select_stocks'),
     path('checkout/select-collector/<uuid:pk>/', CollectorPageView.as_view(), name='select_collector'),
     path('checkout/add-collector/', AddCollectorView.as_view(), name='add-collector'),
 
     path('remove/bad-stocks/', BadStockListView.as_view(), name='bad_stock_list'),
     path('remove-bad-stocks/', RemoveBadStocksView.as_view(), name='remove_bad_stocks'),
     
-    
-    path('work-order/', WorkOrderListView.as_view(), name='work_order'),
-    path('work-order/create/', WorkOrderCreateView.as_view(), name='create_work_order'),
-    path('work-order/da-collection-list/', DARequestListView.as_view(), name='da_request_list'),
-    path('work-order/detail/<int:pk>/', WorkOrderRequestView.as_view(), name='work_order_detail'),
-    path('work-order/form/<int:pk>/', WorkOrderRequisitionView.as_view(), name='work_order_form'),
-    
-    path('return/', StockReturnView.as_view(), name='return_page'),
-    path('return-create/', SelectRequestReturnView.as_view(), name='select_return_request'),
-    path('return-create/<uuid:pk>/', SelectStockPage.as_view(), name='select_return_stock'),
-    path('return-request/', ReturnRequestList.as_view(), name='return_request'),
-    path('return-request/<int:pk>', ReturnRequestDetail.as_view(), name='return_request_detail'),
-    path('return-request/reject/<int:pk>', ReturnRequestDetail.as_view(), name='reject_return_request'),
-    path('return-voucher/<int:pk>', StockReturnVoucherView.as_view(), name='return_request_voucher'),
-    
-    
     path('search-item', search_items, name='search_items'),
-    
-    
-    
 ]

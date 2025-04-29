@@ -1,0 +1,493 @@
+{% extends 'base.html' %} {% load form_filters %} {% load tool_filters %} {% block content %}
+<style>
+  .voucher-form {
+    background-color: white;
+    margin: 40px auto;
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+  }
+  .form-title {
+    font-size: 24px;
+    font-weight: 600;
+    padding: 15px 20px;
+    border-bottom: 1px solid #dee2e6;
+  }
+  .form-content {
+    padding: 0;
+  }
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  th,
+  td {
+    border: 1px solid #dee2e6;
+    padding: 12px 16px;
+    font-size: 14px;
+  }
+  th {
+    font-weight: 600;
+    background-color: #f8f9fa;
+    color: #212529;
+  }
+  .header-row td {
+    height: 70px;
+    vertical-align: top;
+    padding-top: 14px;
+  }
+  .items-row td {
+    height: 200px;
+    vertical-align: top;
+  }
+  .footer-row td {
+    height: 70px;
+    vertical-align: top;
+    padding-top: 14px;
+  }
+  .dates-row td {
+    height: 40px;
+  }
+  .label {
+    font-weight: normal;
+    color: #6c757d;
+  }
+  .form-bg {
+    background-color: #f8f9fa;
+  }
+  .table-bordered {
+    border: 1px solid #dee2e6;
+  }
+
+  .accordion-toggle {
+    color: #6c757d;
+    transition: all 0.2s;
+  }
+  .accordion-toggle:hover {
+    color: #212529;
+    background-color: #e9ecef;
+  }
+  .item-data-row td {
+    border-bottom: 1px solid #e9ecef;
+    border-top: 1px solid #e9ecef;
+    vertical-align: middle;
+  }
+  .shadow-lg {
+    box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.1) !important;
+  }
+
+  .table th {
+    border-bottom: 2px solid #dee2e6;
+    text-transform: uppercase;
+    font-size: 12px;
+    letter-spacing: 0.5px;
+  }
+  .submission-container {
+    background-color: white;
+    border-radius: 12px;
+    box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.05);
+    padding: 24px;
+    position: sticky;
+    bottom: 0;
+    z-index: 90;
+    margin-top: 40px;
+  }
+</style>
+<div class="container py-5">
+  <div class="container-fluid">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
+      <div class="mb-3 mb-md-0">
+        <h2 class="fw-bold mb-1">Return Voucher</h2>
+        <div class="bg-primary" style="height: 3px; width: 60px"></div>
+      </div>
+    </div>
+
+    <!-- Breadcrumb navigation -->
+    <nav aria-label="breadcrumb" class="mb-4">
+      <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'index' %}" class="text-decoration-none">Dashboard</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'return_order' %}" class="text-decoration-none">Return</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{return_request }}</li>
+      </ol>
+    </nav>
+  </div>
+
+  <div>
+    <div class="container py-4">
+      <div class="custom-card shadow-lg rounded-3 p-0 bg-white">
+        {% if messages %}
+        <div class="mb-5">
+          {% for message in messages %}
+          <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+        <div class="card-body p-4">
+          <div class="voucher-form">
+            <div class="form-content">
+              <table class="table table-bordered border">
+                {%include 'return_inventory/form_header.html'%}
+                <tr class="bg-light">
+                  <th width="15%" class="border text-center">Stock / Part No.</th>
+                  <th width="35%" class="border text-center">Description</th>
+                  <th width="12%" class="border text-center">Unit of Issue</th>
+                  <th width="12%" class="border text-center">Con. Code</th>
+                  <th width="13%" class="border text-center">Quantity Req/Returned</th>
+                  <th width="13%" class="border text-center">Quantity Received</th>
+                </tr>
+
+                <!-- Dynamic rows for items from database -->
+                {% for item in return_request.return_items %}
+                <tr class="item-data-row">
+                  <td class="text-center p-3 d-flex justify-content-around align-items-center">
+                    <a
+                      class="btn btn-sm btn-outline-secondary accordion-toggle rounded-circle"
+                      style="width: 28px; height: 28px; padding: 0; display: flex; align-items: center; justify-content: center"
+                      data-bs-toggle="collapse"
+                      data-bs-target="#details-{{ item.item_info.item__part_number }}"
+                      aria-expanded="false"
+                      aria-controls="details-{{ item.item_info.item__part_number }}"
+                    >
+                      <i class="fas fa-chevron-down"></i>
+                    </a>
+                    <span class="fw-semibold">{{ item.item.part_number }}</span>
+                  </td>
+                  <td class="text-center p-3">{{ item.item.name }}</td>
+                  <td class="text-center p-3">{{ item.item.unit_of_measurement }}</td>
+                  <td class="text-center p-3">{{ item.con_code }}</td>
+                  <td class="text-center p-3">{{ item.mod_amt }}</td>
+                  <td class="text-center p-3 text-danger fw-bold">{{item.returned_qty|default:"--"}}</td>
+                </tr>
+                <tr class="accordion-row">
+                  <td colspan="6" class="p-0 border-0">
+                    <div class="collapse show border-top-0" id="details-{{ item.item_info.item__part_number }}">
+                      <div class="p-4 bg-light" style="min-height: 300px">
+                        <div class="row mb-4">
+                          <div class="col-12">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                              <h5 class="mb-0 fw-bold text-primary">Selected Items</h5>
+                              <div class="d-flex gap-3"></div>
+                            </div>
+                            <div class="bg-primary" style="height: 2px; width: 40px; margin-bottom: 1rem"></div>
+                          </div>
+                        </div>
+
+                        <!-- Selected items container -->
+                        <div id="da-req-container-{{ da_request.pk }}" class="row row-cols-1 row-cols-md-4 g-4">
+                          {% for stock in item.stocks.all %}
+                          <div class="col">
+                            <div class="custom-card consumable-card h-100 rounded-4 shadow-sm border-0" data-item-id="{{ item.id }}" data-stock-id="{{ stock.id }}">
+                              <div class="card-body px-3">
+                                <div class="d-flex justify-content-start mb-2">
+                                  <span class="badge bg-success rounded-pill">{{stock.get_status_display}}</span>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                  <h5 class="card-title mb-0 text-primary">{{stock.serial_number}}</h5>
+                                  <span class="badge bg-secondary rounded-pill">#{{stock.id}}</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2">
+                                  <small class="text-muted">Location:</small>
+                                  <span class="fw-semibold">{{stock.shelf_locationName}}</span>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                  <small class="text-muted">Expiry Date:</small>
+                                  <span class="fw-semibold">{{stock.expiry_date}}</span>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                          {% endfor %} {%if item.consumable%}
+                          <div class="col">
+                            <div class="custom-card consumable-card h-100 rounded-4 shadow-sm border-0" data-item-id="{{ item.id }}" data-stock-id="F-{{item.consumable.pk}}">
+                              <div class="card-body px-3">
+                                <div class="d-flex justify-content-start mb-2">
+                                  <span class="badge bg-success rounded-pill">Return</span>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                  <h5 class="card-title mb-0 text-primary">{{item.consumable.inventory_item}}</h5>
+                                  <span class="badge bg-secondary rounded-pill">#F-{{item.consumable.pk}}</span>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                  <small class="text-muted">quantity:</small>
+                                  <span class="fw-semibold">{{item.mod_amt}} {{item.item.unit_of_measurement}}</span>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                          {%endif%}
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+                {% endfor %} {%include 'return_inventory/form_footer.html'%}
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="submission-container">
+  <div class="row align-items-center">
+    <div class="col-md-5">
+      <p class="mb-0 text-muted">Review all items before submitting your request.</p>
+    </div>
+    <div class="col-md-7 text-end d-flex gap-3 justify-content-end">
+      <button type="button" class="btn btn-outline-primary d-flex align-items-center" id="toggleSelectMode">
+        <i class="fa fa-check-square me-2"></i>
+        Select Items
+      </button>
+      <button
+        type="button"
+        class="btn btn-success btn-lg"
+        onclick="confirmAction('Approve Return Request', 'Are you sure you want to approve this return request?', '?collect=true&type={% if return_request.type_ == 'collected_inventory' %}collected{% else %}new{% endif %}')"
+      >
+        <i class="bi bi-check-circle me-2"></i>Approve Return Request
+      </button>
+    </div>
+  </div>
+</div>
+<div class="modal fade" id="confirmActionModal" tabindex="-1" aria-labelledby="confirmActionModalLabel" aria-hidden="true" style="background: rgba(0, 0, 0, 0.3); backdrop-filter: blur(15px)">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="confirmActionModalLabel">Confirm Action</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="confirmActionMessage">Are you sure you want to proceed?</div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="confirmActionBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function confirmAction(label, message, approveLink) {
+    // Update modal content
+    document.getElementById("confirmActionModalLabel").textContent = label;
+    document.getElementById("confirmActionMessage").textContent = message;
+
+    // Configure button style based on action
+    const confirmBtn = document.getElementById("confirmActionBtn");
+
+    // Show the modal
+    const modal = new bootstrap.Modal(document.getElementById("confirmActionModal"));
+    modal.show();
+
+    confirmBtn.onclick = function () {
+      // Get the href value from the link
+
+      // Redirect to the approve URL
+      window.location.href = approveLink;
+
+      modal.hide();
+    };
+  }
+  document.addEventListener("DOMContentLoaded", function () {
+    const toggleButton = document.getElementById("toggleSelectMode");
+    let selectMode = false;
+
+    // Store selected items in the new format: [{item_id: int, stock_ids: [int]}]
+    const selectedItemsMap = new Map(); // Map to store item_id -> stock_ids[]
+
+    toggleButton.addEventListener("click", function () {
+      selectMode = !selectMode;
+
+      if (selectMode) {
+        // Enable select mode
+        toggleButton.innerHTML = '<i class="fa fa-times-circle me-2"></i>Cancel Selection';
+        toggleButton.classList.replace("btn-outline-primary", "btn-outline-secondary");
+
+        // Add selection functionality to cards
+        const cards = document.querySelectorAll(".consumable-card");
+        cards.forEach((card) => {
+          card.classList.add("selectable");
+          card.addEventListener("click", toggleCardSelection);
+        });
+
+        // Add reject selected button if it doesn't exist
+        if (!document.getElementById("rejectSelected")) {
+          const rejectSelectedBtn = document.createElement("button");
+          rejectSelectedBtn.id = "rejectSelected";
+          rejectSelectedBtn.className = "btn btn-danger d-flex align-items-center";
+          rejectSelectedBtn.disabled = true;
+          rejectSelectedBtn.innerHTML = '<i class="fa fa-trash me-2"></i>Remove Selected (0)';
+          rejectSelectedBtn.addEventListener("click", function () {
+            const selectedItems = getFormattedSelectedItems();
+            confirmAction("Remove Selected Items", `Are you sure you want to reject the selected items?`, selectedItems);
+          });
+
+          toggleButton.parentNode.appendChild(rejectSelectedBtn);
+        }
+      } else {
+        // Disable select mode
+        toggleButton.innerHTML = '<i class="fa fa-check-square me-2"></i>Select Items';
+        toggleButton.classList.replace("btn-outline-secondary", "btn-outline-primary");
+
+        // Remove selection functionality from cards
+        const cards = document.querySelectorAll(".custom-card");
+        cards.forEach((card) => {
+          card.classList.remove("selectable", "selected");
+          card.removeEventListener("click", toggleCardSelection);
+        });
+
+        // Remove reject selected button
+        const rejectSelectedBtn = document.getElementById("rejectSelected");
+        if (rejectSelectedBtn) {
+          rejectSelectedBtn.remove();
+        }
+
+        // Clear selected items
+        selectedItemsMap.clear();
+      }
+    });
+
+    // Function to toggle card selection
+    function toggleCardSelection(event) {
+      const card = this;
+      const itemId = card.dataset.itemId;
+      const stockId = card.dataset.stockId.replace("#", "");
+
+      if (card.classList.contains("selected")) {
+        card.classList.remove("selected");
+        // Remove stock ID from the item's stock list
+        if (selectedItemsMap.has(itemId)) {
+          const stockIds = selectedItemsMap.get(itemId);
+          const index = stockIds.indexOf(stockId);
+          if (index > -1) {
+            stockIds.splice(index, 1);
+          }
+          // If no stocks left for this item, remove the item entry
+          if (stockIds.length === 0) {
+            selectedItemsMap.delete(itemId);
+          }
+        }
+      } else {
+        card.classList.add("selected");
+        // Add stock ID to the item's stock list
+        if (!selectedItemsMap.has(itemId)) {
+          selectedItemsMap.set(itemId, [stockId]);
+        } else {
+          selectedItemsMap.get(itemId).push(stockId);
+        }
+      }
+
+      // Update reject button count
+      updateRejectButtonCount();
+    }
+
+    // Function to get the selected items in the required format
+    function getFormattedSelectedItems() {
+      const formattedItems = [];
+      selectedItemsMap.forEach((stockIds, itemId) => {
+        formattedItems.push({
+          item_id: parseInt(itemId),
+          stock_ids: stockIds.map((id) => (id.startsWith("F-") ? id : parseInt(id))),
+        });
+      });
+      return formattedItems;
+    }
+
+    // Function to update the reject button count
+    function updateRejectButtonCount() {
+      const rejectSelectedBtn = document.getElementById("rejectSelected");
+      if (rejectSelectedBtn) {
+        let totalItems = 0;
+        selectedItemsMap.forEach((stockIds) => {
+          totalItems += stockIds.length;
+        });
+        rejectSelectedBtn.innerHTML = `<i class="fa fa-trash me-2"></i>Remove Selected (${totalItems})`;
+        rejectSelectedBtn.disabled = totalItems === 0;
+      }
+    }
+
+    // Confirmation action function
+    function confirmAction(title, message, selectedItems) {
+      // Update modal content
+      document.getElementById("confirmActionModalLabel").textContent = title;
+      document.getElementById("confirmActionMessage").textContent = message;
+
+      // Show the modal
+      const modal = new bootstrap.Modal(document.getElementById("confirmActionModal"));
+      modal.show();
+      const type = "{% if return_request.type_ == 'collected_inventory' %}collected{% else %}new{% endif %}";
+
+      // Get the confirmation button and set its click handler
+      document.getElementById("confirmActionBtn").onclick = function () {
+        // Format the selected items into the required structure
+        const formattedItems = [];
+        selectedItemsMap.forEach((stockIds, itemId) => {
+          formattedItems.push({
+            item_id: parseInt(itemId),
+            stock_ids: stockIds.map((id) => (id.startsWith("F-") ? id : parseInt(id))),
+          });
+        });
+
+        // Convert the formatted items to a URL-safe string
+        const rejectItemsParam = encodeURIComponent(JSON.stringify(formattedItems));
+
+        // Build the URL with query parameters
+        const url = `${window.location.pathname}?reject_items=${rejectItemsParam}&type=${type}`;
+
+        // Navigate to the URL (GET request)
+        window.location.href = url;
+
+        modal.hide();
+      };
+    }
+
+    // Function to get CSRF token
+    function getCsrfToken() {
+      const cookies = document.cookie.split(";");
+      for (let cookie of cookies) {
+        const [name, value] = cookie.trim().split("=");
+        if (name === "csrftoken") {
+          return value;
+        }
+      }
+      return "";
+    }
+
+    // Add necessary styles
+    const style = document.createElement("style");
+    style.textContent = `
+      .custom-card.selectable {
+        cursor: pointer;
+        transition: all 0.2s ease;
+        position: relative;
+      }
+      .custom-card.selectable:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1) !important;
+      }
+      .custom-card.selected {
+        border: 2px solid #0d6efd !important;
+        background-color: rgba(13, 110, 253, 0.1);
+      }
+      .custom-card.selected::after {
+        content: "✓";
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        width: 20px;
+        height: 20px;
+        background-color: #0d6efd;
+        color: white;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+      }
+    `;
+    document.head.appendChild(style);
+  });
+</script>
+{% endblock %}

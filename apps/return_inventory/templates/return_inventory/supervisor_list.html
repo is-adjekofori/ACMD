@@ -18,8 +18,8 @@
 
     <ul class="nav nav-tabs mb-3">
         <li class="nav-item">
-            <a class="nav-link fs-5 {% if tab == 'supervisor' %}active{% endif %}"
-               href="?tab=supervisor" role="tab">CO 27MSW</a>
+            <a class="nav-link fs-5 {% if tab == 'new' %}active{% endif %}"
+               href="?tab=new" role="tab">New Request</a>
         </li>
         <li class="nav-item">
             <a class="nav-link fs-5 {% if tab == 'personnel' %}active{% endif %}"
@@ -54,7 +54,6 @@
                                         <th class="text-center">Status</th>
                                     {% endif %}
                                 {% endif %}
-                                <th class="text-center">Voucher</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -67,7 +66,7 @@
                                 {% if request.user.role == CO %}
                                     {% if tab == "supervisor" %}
                                         <td class="text-center">
-                                            <a href="{% url 'return_request_detail' req.id %}" class="btn btn-outline-primary btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" title="View Details">
+                                            <a href="{% url 'co_approve_return' req.id %}" class="btn btn-outline-primary btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" title="View Details">
                                                 <i class="bi bi-eye-fill"></i> Details
                                             </a>
                                         </td>
@@ -85,9 +84,9 @@
                                         </td>
                                     {% endif %}
                                 {% else %}
-                                     {% if tab == "personnel" %}
+                                     {% if tab == "new" %}
                                         <td class="text-center">
-                                            <a href="{% url 'return_request_detail' req.id %}" class="btn btn-outline-primary btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" title="View Details">
+                                            <a href="{% url 'personnel_approve_return' req.id %}" class="btn btn-outline-primary btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" title="View Details">
                                                 <i class="bi bi-eye-fill"></i> Details
                                             </a>
                                         </td>
@@ -105,15 +104,7 @@
                                         </td>
                                     {% endif %}
                                 {% endif %}
-                                <td class="text-center">
-                                    {% if req.status == 'returned' or req.status == 'approved' %}
-                                        <a href="{% url 'return_request_voucher' req.id %}" class="btn btn-outline-info btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" title="View Voucher">
-                                            <i class="bi bi-receipt-fill"></i> Voucher
-                                        </a>
-                                    {% else %}
-                                        <span class="text-muted"><i class="bi bi-receipt-fill"></i></span>
-                                    {% endif %}
-                                </td>
+
                             </tr>
                             {% empty %}
                             <tr>

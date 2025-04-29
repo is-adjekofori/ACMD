@@ -22,6 +22,8 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('apps.inventory.urls')),
     path('user/', include('apps.user.urls')),
+    path('return/', include('apps.return_inventory.urls')),
+    path('work-order/', include('apps.work_order.urls')),
 ]
 
 if settings.DEBUG:

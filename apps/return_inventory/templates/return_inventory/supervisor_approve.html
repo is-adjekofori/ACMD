@@ -1,0 +1,277 @@
+{% extends 'base.html' %} {% load form_filters %} {% load tool_filters %} {% block content %}
+<style>
+  .voucher-form {
+    background-color: white;
+    margin: 40px auto;
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+  }
+  .form-title {
+    font-size: 24px;
+    font-weight: 600;
+    padding: 15px 20px;
+    border-bottom: 1px solid #dee2e6;
+  }
+  .form-content {
+    padding: 0;
+  }
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  th,
+  td {
+    border: 1px solid #dee2e6;
+    padding: 12px 16px;
+    font-size: 14px;
+  }
+  th {
+    font-weight: 600;
+    background-color: #f8f9fa;
+    color: #212529;
+  }
+  .header-row td {
+    height: 70px;
+    vertical-align: top;
+    padding-top: 14px;
+  }
+  .items-row td {
+    height: 200px;
+    vertical-align: top;
+  }
+  .footer-row td {
+    height: 70px;
+    vertical-align: top;
+    padding-top: 14px;
+  }
+  .dates-row td {
+    height: 40px;
+  }
+  .label {
+    font-weight: normal;
+    color: #6c757d;
+  }
+  .form-bg {
+    background-color: #f8f9fa;
+  }
+  .table-bordered {
+    border: 1px solid #dee2e6;
+  }
+
+  .accordion-toggle {
+    color: #6c757d;
+    transition: all 0.2s;
+  }
+  .accordion-toggle:hover {
+    color: #212529;
+    background-color: #e9ecef;
+  }
+  .item-data-row td {
+    border-bottom: 1px solid #e9ecef;
+    border-top: 1px solid #e9ecef;
+    vertical-align: middle;
+  }
+  .shadow-lg {
+    box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.1) !important;
+  }
+
+  .table th {
+    border-bottom: 2px solid #dee2e6;
+    text-transform: uppercase;
+    font-size: 12px;
+    letter-spacing: 0.5px;
+  }
+  .submission-container {
+    background-color: white;
+    border-radius: 12px;
+    box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.05);
+    padding: 24px;
+    position: sticky;
+    bottom: 0;
+    z-index: 90;
+    margin-top: 40px;
+  }
+</style>
+<div class="container py-5">
+  <div class="container-fluid">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
+      <div class="mb-3 mb-md-0">
+        <h2 class="fw-bold mb-1">Return Voucher</h2>
+        <div class="bg-primary" style="height: 3px; width: 60px"></div>
+      </div>
+    </div>
+
+    <!-- Breadcrumb navigation -->
+    <nav aria-label="breadcrumb" class="mb-4">
+      <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'index' %}" class="text-decoration-none">Dashboard</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'return_order' %}" class="text-decoration-none">Return</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{return_request }}</li>
+      </ol>
+    </nav>
+  </div>
+
+  <div>
+    <div class="container py-4">
+      <div class="custom-card shadow-lg rounded-3 p-0 bg-white">
+        {% if messages %}
+        <div class="mb-5">
+          {% for message in messages %}
+          <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+        <div class="card-body p-4">
+          <div class="voucher-form">
+            <div class="form-content">
+              <table class="table table-bordered border">
+                {%include 'return_inventory/form_header.html'%}
+
+                <tr class="bg-light">
+                  <th width="15%" class="border text-center">Stock / Part No.</th>
+                  <th width="35%" class="border text-center">Description</th>
+                  <th width="12%" class="border text-center">Unit of Issue</th>
+                  <th width="12%" class="border text-center">Con. Code</th>
+                  <th width="13%" class="border text-center">Quantity Req/Returned</th>
+                  <th width="13%" class="border text-center">Quantity Received</th>
+                </tr>
+                <!-- Dynamic rows for items from database -->
+                {% for item in return_request.return_items %}
+                <tr class="item-data-row">
+                  <td class="text-center p-3 d-flex justify-content-around align-items-center">{{ item.item.part_number|default:"--" }}</td>
+                  <td class="text-center p-3">{{ item.item.name }}</td>
+                  <td class="text-center p-3">{{ item.item.unit_of_measurement }}</td>
+                  <td class="text-center p-3">{{ item.con_code }}</td>
+                  <td class="text-center p-3">{{ item.mod_amt }}</td>
+                  <td class="text-center p-3 text-danger fw-bold">{{item.returned_qty|default:"--"}}</td>
+                </tr>
+                <tr class="accordion-row">
+                  <td colspan="6" class="p-0 border-0">
+                    <div class="collapse border-top-0" id="details-{{ item.item.part_number }}">
+                      <div class="p-4 bg-light" style="min-height: 300px">
+                        <div class="row mb-4">
+                          <div class="col-12">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                              <h5 class="mb-0 fw-bold text-primary">Selected Items</h5>
+                              <div class="d-flex gap-3"></div>
+                            </div>
+                            <div class="bg-primary" style="height: 2px; width: 40px; margin-bottom: 1rem"></div>
+                          </div>
+                        </div>
+
+                        <!-- Selected items container -->
+                        <div id="da-req-container-{{ da_request.pk }}" class="row row-cols-1 row-cols-md-4 g-4">
+                          {% for stock in item.stocks.all %}
+                          <div class="col">
+                            <div class="custom-card h-100 rounded-4 shadow-sm border-0">
+                              <div class="card-body px-3">
+                                <div class="d-flex justify-content-start mb-2">
+                                  <span class="badge bg-success rounded-pill">{{stock.get_status_display}}</span>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                  <h5 class="card-title mb-0 text-primary">{{stock.serial_number}}</h5>
+                                  <span class="badge bg-secondary rounded-pill">#{{stock.id}}</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2">
+                                  <small class="text-muted">Location:</small>
+                                  <span class="fw-semibold">{{stock.shelf_locationName}}</span>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                  <small class="text-muted">Expiry Date:</small>
+                                  <span class="fw-semibold">{{stock.expiry_date}}</span>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                          {% endfor %}
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+                {% endfor %} {% for item in consumables %}
+                <tr class="item-data-row">
+                  <td class="text-center p-3">{{ item.item__part_number }}</td>
+                  <td class="text-center p-3">{{ item.item__name }}</td>
+                  <td class="text-center p-3">{{ item.item__unit_of_measurement }}</td>
+                  <td class="text-center p-3">{{ item.con_code }}</td>
+                  <td class="text-center p-3">{{ item.count }}</td>
+                  <td class="text-center p-3 text-danger">NaN</td>
+                </tr>
+                {% endfor %} {%include 'return_inventory/form_footer.html'%}
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="submission-container">
+  <div class="row align-items-center">
+    <div class="col-md-6">
+      <p class="mb-0 text-muted">Review all items before submitting your request.</p>
+    </div>
+    <div class="col-md-6 text-end d-flex gap-3 justify-content-end">
+      <button
+        type="button"
+        class="btn btn-outline-danger d-flex align-items-center"
+        onclick="confirmAction('Reject Return Request', 'Are you sure you want to reject this return request?', '?reject=true&type={% if return_request.type_ == 'collected_inventory' %}collected{% else %}new{% endif %}')"
+      >
+        <i class="fa fa-box-open me-2"></i>
+        Reject
+      </button>
+      <button
+        type="button"
+        class="btn btn-success btn-lg"
+        onclick="confirmAction('Approve Return Request', 'Are you sure you want to approve this return request?', '?appr=true&type={% if return_request.type_ == 'collected_inventory' %}collected{% else %}new{% endif %}')"
+      >
+        <i class="bi bi-check-circle me-2"></i>Approve Return Request
+      </button>
+    </div>
+  </div>
+</div>
+<div class="modal fade" id="confirmActionModal" tabindex="-1" aria-labelledby="confirmActionModalLabel" aria-hidden="true" style="background: rgba(0, 0, 0, 0.3); backdrop-filter: blur(15px)">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="confirmActionModalLabel">Confirm Action</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="confirmActionMessage">Are you sure you want to proceed?</div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="confirmActionBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function confirmAction(label, message, approveLink) {
+    // Update modal content
+    document.getElementById("confirmActionModalLabel").textContent = label;
+    document.getElementById("confirmActionMessage").textContent = message;
+
+    // Configure button style based on action
+    const confirmBtn = document.getElementById("confirmActionBtn");
+
+    // Show the modal
+    const modal = new bootstrap.Modal(document.getElementById("confirmActionModal"));
+    modal.show();
+
+    confirmBtn.onclick = function () {
+      // Get the href value from the link
+
+      // Redirect to the approve URL
+      window.location.href = approveLink;
+
+      modal.hide();
+    };
+  }
+</script>
+{% endblock %}

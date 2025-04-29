@@ -1,0 +1,85 @@
+<tr class="footer-row">
+  <td width="20%" class="border py-2 px-3">
+    <div class="d-flex flex-column justify-content-between h-100">
+      <div class="w-100">
+        <div class="mb-3">
+          <div class="fw-bold text-secondary mb-1">Approved by:</div>
+          <div class="py-1 fs-6">{{ return_request.stamp_info.by|default:"--" }}</div>
+        </div>
+        <div class="mb-3">
+          <div class="fw-bold text-secondary mb-1">Date:</div>
+          <div class="py-1 fs-6">{{ return_request.stamp_info.at|default:"--" }}</div>
+        </div>
+      </div>
+
+      <div class="mb-2 w-100">
+        <div class="fw-bold text-secondary mb-1">Signature:</div>
+        <div class="w-100 text-center mt-2">
+          <img class="object-fit-cover w-100" style="max-height: 5rem; max-width: 350px" src="{{ return_request.stamp_info.by.signature.url }}" alt="Commander Signature" />
+        </div>
+      </div>
+    </div>
+  </td>
+
+  <td width="80%" colspan="5" class="border py-2 px-3">
+    <div class="row g-0">
+      <!-- Remarks Section -->
+      <div class="col-6 pe-3">
+        <div class="fw-bold text-secondary mb-2">Remarks:</div>
+        <div class="py-1 fs-6 min-height-4rem">{{ return_request.remarks|default:"--" }}</div>
+      </div>
+
+      <!-- Posted By Section -->
+      <div class="col-3 border-start border-2 ps-3">
+        <div class="mb-2">
+          <div class="fw-bold text-secondary mb-1">Posted By:</div>
+          <div class="py-1 fs-6">{{ return_request.create_info.by|default:"--" }}</div>
+        </div>
+        <div class="mb-2">
+          <div class="fw-bold text-secondary mb-1">SVC No:</div>
+          <div class="py-1 fs-6">{{ return_request.create_info.by.service_number|default:"--" }}</div>
+        </div>
+        <div class="mb-2">
+          <div class="fw-bold text-secondary mb-1">Rank:</div>
+          <div class="py-1 fs-6">{{ return_request.create_info.by.get_rank_display|default:"--" }}</div>
+        </div>
+        <div class="mb-2">
+          <div class="fw-bold text-secondary mb-1">Date:</div>
+          <div class="py-1 fs-6">{{ return_request.create_info.at|date:"Y-m-d" }}</div>
+        </div>
+        <div class="mb-1">
+          <div class="fw-bold text-secondary mb-1">Signature:</div>
+          <div class="w-100 text-center mt-1">
+            <img class="object-fit-cover w-100" style="max-height: 5rem; max-width: 350px" src="{{ return_request.create_info.by.signature.url }}" alt="ECO PERSONNEL Signature" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Received/Approved By Section -->
+      <div class="col-3 border-start border-2 ps-3">
+        <div class="mb-2">
+          <div class="fw-bold text-secondary mb-1">Received By:</div>
+          <div class="py-1 fs-6">{{ return_request.collect_info.by|default:"--" }}</div>
+        </div>
+        <div class="mb-2">
+          <div class="fw-bold text-secondary mb-1">SVC No:</div>
+          <div class="py-1 fs-6">{{ return_request.collect_info.service_no|default:"--" }}</div>
+        </div>
+        <div class="mb-2">
+          <div class="fw-bold text-secondary mb-1">Rank:</div>
+          <div class="py-1 fs-6">{{ return_request.collect_info.by.get_rank_display|default:"--" }}</div>
+        </div>
+        <div class="mb-2">
+          <div class="fw-bold text-secondary mb-1">Date:</div>
+          <div class="py-1 fs-6">{{ return_request.stamp_info.at|date:"Y-m-d" }}</div>
+        </div>
+        <div class="mb-1">
+          <div class="fw-bold text-secondary mb-1">Signature:</div>
+          <div class="py-1 fs-6 min-height-4rem">
+            <!-- Space for signature if needed -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </td>
+</tr>

@@ -1,0 +1,360 @@
+{% extends 'base.html' %} {% load form_filters %} {% load tool_filters %} {% load crispy_forms_tags %} {% block content %}
+<style>
+  .voucher-form {
+    background-color: white;
+    margin: 40px auto;
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+  }
+  .form-title {
+    font-size: 24px;
+    font-weight: 600;
+    padding: 15px 20px;
+    border-bottom: 1px solid #dee2e6;
+  }
+  .form-content {
+    padding: 0;
+  }
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  th,
+  td {
+    border: 1px solid #dee2e6;
+    padding: 12px 16px;
+    font-size: 14px;
+  }
+  th {
+    font-weight: 600;
+    background-color: #f8f9fa;
+    color: #212529;
+  }
+  .header-row td {
+    height: 70px;
+    vertical-align: top;
+    padding-top: 14px;
+  }
+  .items-row td {
+    height: 200px;
+    vertical-align: top;
+  }
+  .footer-row td {
+    height: 70px;
+    vertical-align: top;
+    padding-top: 14px;
+  }
+  .dates-row td {
+    height: 40px;
+  }
+  .label {
+    font-weight: normal;
+    color: #6c757d;
+  }
+  .form-bg {
+    background-color: #f8f9fa;
+  }
+  .table-bordered {
+    border: 1px solid #dee2e6;
+  }
+
+  .accordion-toggle {
+    color: #6c757d;
+    transition: all 0.2s;
+  }
+  .accordion-toggle:hover {
+    color: #212529;
+    background-color: #e9ecef;
+  }
+  .item-data-row td {
+    border-bottom: 1px solid #e9ecef;
+    border-top: 1px solid #e9ecef;
+    vertical-align: middle;
+  }
+  .shadow-lg {
+    box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.1) !important;
+  }
+
+  .table th {
+    border-bottom: 2px solid #dee2e6;
+    text-transform: uppercase;
+    font-size: 12px;
+    letter-spacing: 0.5px;
+  }
+  .submission-container {
+    background-color: white;
+    border-radius: 12px;
+    box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.05);
+    padding: 24px;
+    position: sticky;
+    bottom: 0;
+    z-index: 90;
+    margin-top: 40px;
+  }
+</style>
+<form method="post" enctype="multipart/form-data" id="inventoryForm">
+  <div class="container py-5">
+    <div class="container-fluid">
+      <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
+        <div class="mb-3 mb-md-0">
+          <h2 class="fw-bold mb-1">Return Voucher</h2>
+          <div class="bg-primary" style="height: 3px; width: 60px"></div>
+        </div>
+      </div>
+
+      <!-- Breadcrumb navigation -->
+      <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb small">
+          <li class="breadcrumb-item"><a href="{% url 'index' %}" class="text-decoration-none">Dashboard</a></li>
+          <li class="breadcrumb-item"><a href="{% url 'return_order' %}" class="text-decoration-none">Return</a></li>
+          <li class="breadcrumb-item active" aria-current="page">{{return_request }}</li>
+        </ol>
+      </nav>
+    </div>
+
+    <div>
+      <div class="container py-4">
+        <div class="custom-card shadow-lg rounded-3 p-0 bg-white">
+          {% if messages %}
+          <div class="mb-5">
+            {% for message in messages %}
+            <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %} alert-dismissible fade show" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+          <div class="card-body p-4">
+            <div class="voucher-form">
+              <div class="form-content">
+                <table class="table table-bordered border">
+                  {%include 'return_inventory/form_header.html'%}
+
+                  <tr class="bg-light">
+                    <th width="15%" class="border text-center">Stock / Part No.</th>
+                    <th width="35%" class="border text-center">Description</th>
+                    <th width="12%" class="border text-center">Unit of Issue</th>
+                    <th width="12%" class="border text-center">Con. Code</th>
+                    <th width="13%" class="border text-center">Quantity Req/Returned</th>
+                    <th width="13%" class="border text-center">Quantity Received</th>
+                  </tr>
+
+                  <!-- Dynamic rows for items from database -->
+                  {% for item in return_request.return_items %}
+                  <tr class="item-data-row">
+                    <td class="text-center p-3 d-flex justify-content-around align-items-center">
+                      <span class="fw-semibold"> Null</span>
+                    </td>
+                    <td class="text-center p-3">{{ item.item.name }}</td>
+                    <td class="text-center p-3">{{ item.item.unit_of_measurement }}</td>
+                    <td class="text-center p-3">{{ item.con_code }}</td>
+                    <td class="text-center p-3">{{ item.mod_amt }}</td>
+                    <td class="text-center p-3 text-danger">NaN</td>
+                  </tr>
+                  <tr class="accordion-row">
+                    <td colspan="6" class="p-0 border-0">
+                      <div class="collapse show border-top-0" id="details-{{ item.item_info.item__part_number }}">
+                        <div class="p-4 bg-light" style="min-height: 300px">
+                          <div class="row mb-4">
+                            <div class="col-12">
+                              <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h5 class="mb-0 fw-bold text-primary">New Item</h5>
+                                <div class="d-flex gap-3"></div>
+                              </div>
+                              <div class="bg-primary" style="height: 2px; width: 40px; margin-bottom: 1rem"></div>
+                            </div>
+                          </div>
+
+                          <div class="card-body">
+                            {% csrf_token %}
+
+                            <!-- Main Item Details -->
+                            <div class="row g-3">
+                              <div class="col-md-6">{{ form.name|as_crispy_field }}</div>
+                              <div class="col-md-6">{{ form.part_number|as_crispy_field }}</div>
+                            </div>
+
+                            <div class="row g-3 mt-1">
+                              <div class="col-md-4">{{ form.category|as_crispy_field }}</div>
+                              <div class="col-md-4">{{ form.volume_type|as_crispy_field }}</div>
+                              <div class="col-md-4">{{ form.unit_of_measurement|as_crispy_field }}</div>
+                            </div>
+
+                            <div class="row g-3 mt-1">
+                              <div class="col-md-6">{{ form.limit|as_crispy_field }}</div>
+                              <div class="col-md-6">{{ form.item_image|as_crispy_field }}</div>
+                            </div>
+
+                            <!-- Stock Section -->
+                            <div class="mt-4">
+                              <h5 class="card-title border-bottom pb-2">Stock Information</h5>
+
+                              <div id="stock-formset">
+                                {{ formset.management_form }}
+
+                                <div class="table-responsive">
+                                  <table class="table table-sm table-hover">
+                                    <thead class="table-light">
+                                      <tr>
+                                        <th>Serial Number</th>
+                                        <th>Location</th>
+                                        <th>Expiry Date</th>
+                                        <th>Warranty</th>
+                                        <th></th>
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      {% for stock_form in formset %}
+                                      <tr class="stock-form stock-form-row">
+                                        {{ stock_form.status.as_hidden }}{{ stock_form.purchase_date.as_hidden }}
+                                        <td>
+                                          {{ stock_form.id }} {{ stock_form.item }} {% if stock_form.serial_number.errors %}
+                                          <div class="invalid-feedback d-block">{% for error in stock_form.serial_number.errors %} {{ error }} {% endfor %}</div>
+                                          {% endif %} {{ stock_form.serial_number|as_crispy_field }}
+                                        </td>
+                                        <td>{{ stock_form.shelf_location|as_crispy_field }}</td>
+                                        <td>{{ stock_form.expiry_date|as_crispy_field }}</td>
+                                        <td>{{ stock_form.warranty|as_crispy_field }}</td>
+                                        <td>
+                                          <button type="button" class="btn btn-sm btn-outline-danger remove-form">Remove</button>
+                                        </td>
+                                      </tr>
+                                      {% endfor %}
+                                    </tbody>
+                                  </table>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                  {% endfor %} {% for item in consumables %}
+                  <tr class="item-data-row">
+                    <td class="text-center p-3">{{ item.item__part_number }}</td>
+                    <td class="text-center p-3">{{ item.item__name }}</td>
+                    <td class="text-center p-3">{{ item.item__unit_of_measurement }}</td>
+                    <td class="text-center p-3">{{ item.con_code }}</td>
+                    <td class="text-center p-3">{{ item.count }}</td>
+                    <td class="text-center p-3 text-danger">NaN</td>
+                  </tr>
+                  {% endfor %} {%include 'return_inventory/form_footer.html'%}
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="submission-container">
+    <div class="row align-items-center">
+      <div class="col-md-5">
+        <p class="mb-0 text-muted">Review all items before submitting your request.</p>
+      </div>
+      <div class="col-md-7 text-end d-flex gap-3 justify-content-end">
+        <button type="button" class="btn btn-outline-primary d-flex align-items-center" id="toggleSelectMode">
+          <i class="fa fa-check-square me-2"></i>
+          Select Items
+        </button>
+        <button type="submit" class="btn btn-success btn-lg" onclick="return confirm('Are you sure you want to approve this return request?')"><i class="bi bi-check-circle me-2"></i>Approve Return Request</button>
+      </div>
+    </div>
+  </div>
+</form>
+
+<div class="modal fade" id="confirmActionModal" tabindex="-1" aria-labelledby="confirmActionModalLabel" aria-hidden="true" style="background: rgba(0, 0, 0, 0.3); backdrop-filter: blur(15px)">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="confirmActionModalLabel">Confirm Action</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="confirmActionMessage">Are you sure you want to proceed?</div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="confirmActionBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  $(document).ready(function () {
+    // Define your formset prefix - make sure this matches your Django formset prefix
+    var formsetPrefix = "stocks";
+
+    // Use event delegation for the remove button to handle dynamically added rows
+    $(document).on("click", ".remove-form", function () {
+      var row = $(this).closest(".stock-form-row");
+
+      // Check if this is an existing form or a new one
+      // Typically done by checking for a hidden ID field with a value
+      var formId = row.find('input[name$="-id"]').val();
+
+      if (formId) {
+        // For existing forms, mark for deletion but keep in DOM
+        row.hide();
+        row.find('input[name$="-DELETE"]').prop("checked", true);
+      } else {
+        // For new forms, remove from DOM completely
+        row.remove();
+      }
+
+      // Update form indices and count
+      updateFormIndices();
+    });
+
+    function updateFormIndices() {
+      // Count visible forms
+      var totalForms = $(".stock-form-row:visible").length;
+
+      // Update form counter
+      $("#id_" + formsetPrefix + "-TOTAL_FORMS").val(totalForms);
+
+      // Optionally renumber the visible form indices
+      $(".stock-form-row:visible").each(function (index) {
+        $(this)
+          .find("input, select")
+          .each(function () {
+            var name = $(this).attr("name");
+            if (name) {
+              var newName = name.replace(/-\d+-/, "-" + index + "-");
+              $(this).attr("name", newName);
+
+              var id = $(this).attr("id");
+              if (id) {
+                var newId = id.replace(/-\d+-/, "-" + index + "-");
+                $(this).attr("id", newId);
+              }
+            }
+          });
+      });
+    }
+  });
+  function confirmAction(label, message, approveLink) {
+    // Update modal content
+    document.getElementById("confirmActionModalLabel").textContent = label;
+    document.getElementById("confirmActionMessage").textContent = message;
+
+    // Configure button style based on action
+    const confirmBtn = document.getElementById("confirmActionBtn");
+
+    // Show the modal
+    const modal = new bootstrap.Modal(document.getElementById("confirmActionModal"));
+    modal.show();
+
+    confirmBtn.onclick = function () {
+      // Get the href value from the link
+
+      // Redirect to the approve URL
+      window.location.href = approveLink;
+
+      modal.hide();
+    };
+  }
+</script>
+{% endblock %}

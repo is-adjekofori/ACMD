@@ -1,0 +1,76 @@
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous" />
+
+    <title>Document</title>
+    <style>
+      .stocks-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 16px;
+        margin-top: 10px;
+      }
+
+      .stock-card {
+        background: #f8f9fa; /* Light background for cards */
+        padding: 16px;
+        border: 1px solid #e1e1e1; /* Subtle border */
+        border-radius: 8px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); /* Shadow effect */
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+      }
+
+      .stock-card:hover {
+        transform: translateY(-4px); /* Subtle lift effect */
+        box-shadow: 0 6px 10px rgba(0, 0, 0, 0.15); /* Stronger shadow on hover */
+      }
+
+      .stock-card div {
+        margin-bottom: 8px; /* Spacing between fields */
+        font-size: 16px;
+        line-height: 1.5;
+      }
+
+      .stock-card div strong {
+        color: #343a40; /* Darker text for labels */
+      }
+      .card-overlay {
+        background: rgba(0, 0, 0, 0.2);
+        backdrop-filter: blur(5px);
+        opacity: 1;
+        transition: all 0.3s ease;
+      }
+
+      .card-overlay:hover {
+        opacity: 0;
+      }
+      .confirmation-alert {
+        background-color: rgba(255, 243, 205, 0.5);
+        border-left: 4px solid #ffc107;
+        padding: 15px;
+        border-radius: 4px;
+        margin-bottom: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container py-4">
+      <p><strong>Cart ID:</strong> {{ cart.id }}</p>
+      <p><strong>Requested By:</strong> {{ cart.forward_info.by }}</p>
+      <p><strong>Collected By:</strong> {{ collector }}</p>
+      <p><strong>Issued By:</strong> {{ cart.issue_info.by }}</p>
+      <p><strong>Checkout By:</strong> {{ checked_out_by }}</p>
+      <p>
+        <strong>Status:</strong>
+        <span class="badge {% if cart.status == APPROVED %}bg-success{% elif cart.status == RETURNED %}bg-danger{% else %}bg-warning text-dark{% endif %}"> {{ cart.get_status_display }} </span>
+      </p>
+     <p><strong>Request Date:</strong> {{ cart.forward_info.at|date:"Y-m-d H:i" }}</p>
+
+
+        {% block content %} {% endblock content %}
+      </div>
+    </div>
+  </body>
+</html>

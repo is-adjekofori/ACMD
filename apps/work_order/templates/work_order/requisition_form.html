@@ -109,7 +109,6 @@
                     <th class="text-center">Cat or Part No</th>
                     <th class="text-center">Requested Qty</th>
                     <th class="text-center">Approved Qty</th>
-                    <th class="text-center">Returned Qty</th>
                                         <th class="text-center">DOQ</th>
                     <th class="text-center">Status</th>
 
@@ -125,7 +124,6 @@
                             <td class="text-center">{{ item.item.part_number }}</td>
                             <td class="text-center">{{ item.forwarded_quantity }}</td>
                             <td class="text-center">{{ item.approved_quantity }}</td>
-                            <td class="text-center text-danger">{{ item.returned_quantity }}</td>
                             <td class="text-center">{{ item.item.get_unit_of_measurement_display }}</td>
                             <td class="text-center text-danger">{{item.get_status_display}}</td>
                         </tr>

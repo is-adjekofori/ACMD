@@ -565,17 +565,17 @@ class ExpiringByDateListView(StaffMixin, ListView):
     model = InventoryStock
     template_name = 'admin/expiring_stocks.html'
     context_object_name = 'expiring_stocks'
-    paginate_by = 4
+    paginate_by = 10
 
     def get_queryset(self):
-        filter_value = self.request.GET.get('filter', '3')
+        filter_value = self.request.GET.get('filter', '0')
         months = int(filter_value)  # Convert the filter value to an integer
         today = timezone.now().date()
         future_date = today + relativedelta(months=months)
         if months ==  0:
-            queryset = InventoryStock.objects.filter(expiry_date__lte=today, collected=False, disposed=False).order_by('expiry_date')
+            queryset = InventoryStock.objects.filter(expiry_date__lte=today, collection_status=InventoryStock.InventoryStockCollectionChoices.IN_STOCK, disposed=False).order_by('expiry_date')
         else:
-            queryset = InventoryStock.objects.filter(expiry_date__lte=future_date, collected=False, disposed=False).order_by('expiry_date')
+            queryset = InventoryStock.objects.filter(expiry_date__lte=future_date, collection_status=InventoryStock.InventoryStockCollectionChoices.IN_STOCK, disposed=False).order_by('expiry_date')
 
         return queryset
 
@@ -584,7 +584,7 @@ class ExpiringByDateListView(StaffMixin, ListView):
         context = super().get_context_data(**kwargs)
         context['active_tab'] = 'expiry_date'
         context['total'] = self.get_queryset().count()  # Count of total items
-        context['selected_filter'] = self.request.GET.get('filter', '3')
+        context['selected_filter'] = self.request.GET.get('filter', '0')
         return context
 
 
@@ -595,13 +595,13 @@ class ExpiringByWarrantyListView(StaffMixin, ListView):
     paginate_by = 10
 
     def get_queryset(self):
-        filter_value = self.request.GET.get('filter', '3')
+        filter_value = self.request.GET.get('filter', '0')
         months = int(filter_value)
         today = timezone.now().date()
         future_date = today + relativedelta(months=months)
 
         # Filter and calculate warranty end date
-        stocks = InventoryStock.objects.filter(collected=False)
+        stocks = InventoryStock.objects.filter(collection_status=InventoryStock.InventoryStockCollectionChoices.IN_STOCK)
         expiring_warranty_stocks = []
 
         for stock in stocks:
@@ -621,7 +621,7 @@ class ExpiringByWarrantyListView(StaffMixin, ListView):
         context = super().get_context_data(**kwargs)
         context['active_tab'] = 'warranty'
         context['total'] = len(context['expiring_warranties'])
-        context['selected_filter'] = self.request.GET.get('filter', '3')
+        context['selected_filter'] = self.request.GET.get('filter', '0')
         return context
 
 

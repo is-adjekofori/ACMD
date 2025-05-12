@@ -222,7 +222,7 @@
                 <tbody>
                   {% for stock in stocks %}
                   <tr class="border-bottom">
-                    <td class="text-center py-3">{{ forloop.counter }}</td>
+                    <td class="text-center py-3">{{ forloop.counter0|add:offset|add:1 }}</td>
                     <td class="text-center py-3 fw-medium text-primary">{{ stock.serial_number }}</td>
                     <td class="text-center py-3">{{ stock.warranty }}</td>
                     <td class="text-center py-3">{{ stock.expiry_date }}</td>

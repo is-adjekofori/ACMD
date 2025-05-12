@@ -691,6 +691,8 @@ class InventoryItemDetailView(LoginRequiredMixin, DetailView):
 
         # Paginate the filtered queryset
         context['stocks'] = self.get_paginated_queryset(filtered_queryset)
+        context['offset'] = (context['stocks'].number - 1) * self.paginate_by
+
 
         return context
 

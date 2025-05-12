@@ -186,10 +186,19 @@
                             <div class="stat-icon text-danger">
                                 <i class="fas fa-exclamation-triangle"></i>
                             </div>
-                            <div class="stat-value text-danger">{{ expiring_stock }}</div>
-                            <h5 class="card-title h6 text-muted mb-3">Expiring Stocks</h5>
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <p class="stat-value text-danger ">{{ expiring_stock }}</p>
+                                    <h5 class="card-title h6 text-muted mb-3">Date</h5>
+                                </div>
+                                <div>
+                                    <p class="stat-value text-danger ">{{ expiring_warranty }}</p>
+                                    <h5 class="card-title h6 text-muted mb-3">Warranty</h5>
+                                </div>
+                            </div>
+                            {% comment %} <h5 class="card-title h6 text-muted mb-3">Expiring</h5> {% endcomment %}
                             <a href="{% url 'expiring_stocks' %}" class="btn btn-danger action-btn">
-                                <i class="fas fa-list me-1"></i> View Stocks
+                                <i class="fas fa-list me-1"></i> Expired Stocks
                             </a>
                         </div>
                     </div>

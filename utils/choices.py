@@ -50,7 +50,7 @@ class StateChoices(models.TextChoices):
 	APPR_RET = 'APR', 'Approved Return Request'
 
 class UnitChoices(models.TextChoices):
-	PCS = "pcs", "PSC"
+	PCS = "pcs", "PCS"
 	LITER = "ltr", "LTR"
 	EACH = "each", "EA"
 	CAN = "can", "CAN"

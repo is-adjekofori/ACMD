@@ -891,7 +891,7 @@ class InventoryStockCreateOrUpdateView(SupervisorPersonnelMixin, View):
         if pk:
             action = 'UPDATE'
             obj = get_object_or_404(self.model, pk=pk)
-            if obj.collected:
+            if obj.collected_by:
                 form = self.form_class(request.POST, instance=obj)
                 messages.error(request, f"You cannot update a collected or reserved stock")
                 return render(request, self.template_name, {'form': form, 'product_id':id})

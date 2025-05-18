@@ -200,8 +200,8 @@
                 <th class="text-center">Part Number</th>
                 <th class="text-center">Designation</th>
                 <th class="text-center">Stock Balance</th>
-                <th class="text-center">Requested Quantity</th>
-                <th class="text-center">Approve Quantity</th>
+                <th class="text-center">Quantity Requested</th>
+                <th class="text-center">Quantity Approve</th>
               </tr>
             </thead>
             {{ parent_formset.management_form }} {% for parent_form in parent_formset %} {{ parent_form.work_order.as_hidden }} {{ parent_form.id.as_hidden }} {% with da_formset=da_formsets|get_item:forloop.counter0 %} {{ da_formset.management_form}}
@@ -242,7 +242,7 @@
                         <span class="text-muted">{{ unit }}</span>
                       </div>
                     </div>
-                    <button type="button" class="quantity-btn increase-qty" data-part-number="{{ subform.instance.item.part_number }}">+</button>
+                    <button type="button" class="quantity-btn increase-qty" data-part-number="{{ subform.instance.item.part_number }}" data-max-input="{{ subform.instance.requested_quantity  }}">+</button>
                   </div>
                   {% if subform.approved_quantity.errors %} {{ subform.approved_quantity.errors }} {% endif %}
                 </td>
@@ -333,6 +333,7 @@
     </div>
 
     <script>
+      () => {};
       function confirmAction(label, message, formId) {
         // Update modal content
         document.getElementById("confirmActionModalLabel").textContent = label;
@@ -596,15 +597,16 @@
             const inputField = this.parentNode.querySelector(".quantity-input");
             const quantityDisplay = this.parentNode.querySelector(".quantity-display");
             const currentValue = parseFloat(inputField.value) || "";
+            const requestedQuantity = this.dataset.maxInput;
 
             // Check if we have stock balance available
             if (stockBalances[partNumber] > 0) {
               // If stock balance is greater than 10, show modal
               if (stockBalances[partNumber] > 10) {
-                showQuantityModal(partNumber, itemType, currentValue, inputField, quantityDisplay);
+                showQuantityModal(partNumber, itemType, currentValue, inputField, quantityDisplay, requestedQuantity);
               } else {
                 // Standard increment for smaller quantities
-                incrementQuantity(partNumber, currentValue, inputField, quantityDisplay);
+                incrementQuantity(partNumber, currentValue, inputField, quantityDisplay, requestedQuantity);
               }
             }
           });
@@ -633,12 +635,12 @@
         });
 
         // Function to show the quantity modal
-        function showQuantityModal(partNumber, itemType, currentValue, inputField, quantityDisplay) {
+        function showQuantityModal(partNumber, itemType, currentValue, inputField, quantityDisplay, requestedQuantity) {
           // Set up modal
           const modal = new bootstrap.Modal(document.getElementById("quantityModal"));
           const quantityInput = document.getElementById("quantityInput");
           const availableQuantitySpan = document.getElementById("availableQuantity");
-          const maxAvailable = stockBalances[partNumber] + currentValue;
+          const maxAvailable = Math.min(stockBalances[partNumber] + currentValue, requestedQuantity);
 
           // Set initial values
           quantityInput.value = currentValue;
@@ -674,15 +676,16 @@
         }
 
         // Helper function to increment quantity
-        function incrementQuantity(partNumber, currentValue, inputField, quantityDisplay) {
-          // Increment the input value
-          inputField.value = currentValue + 1;
-          quantityDisplay.textContent = currentValue + 1;
+        function incrementQuantity(partNumber, currentValue, inputField, quantityDisplay, requestedQuantity) {
+          if (currentValue >= requestedQuantity) {
+            inputField.value = requestedQuantity;
+            quantityDisplay.textContent = requestedQuantity;
+          } else {
+            inputField.value = currentValue + 1;
+            quantityDisplay.textContent = currentValue + 1;
+            stockBalances[partNumber] -= 1;
+          }
 
-          // Decrease the stock balance
-          stockBalances[partNumber] -= 1;
-
-          // Update all stock balance displays for this part number
           updateStockBalanceDisplays(partNumber);
         }
 

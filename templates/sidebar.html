@@ -141,9 +141,12 @@
         <div class="text-uppercase text-muted small fw-bold px-3">Department</div>
       </li>
       <li class="nav-item">
-        <a class="side-nav-link d-flex align-items-center {% if 'work-order' in request.path %}text-white bg-{{fg_color_theme}}{% else %}text-body{% endif %} rounded-2 py-2 px-3" href="{% url 'da_request_list' %}">
+        <a class="side-nav-link d-flex align-items-center  position-relative  {% if 'work-order' in request.path %}text-white bg-{{fg_color_theme}}{% else %}text-body{% endif %} rounded-2 py-2 px-3" href="{% url 'da_request_list' %}">
           <i class="bi bi-list-check me-3"></i>
           <span>Work Order</span>
+          {% if new_work_order > 0 %}
+          <span class="badge bg-danger rounded-pill position-absolute end-0 me-3">{{ new_work_order }}</span>
+          {% endif %}
         </a>
       </li>
       <!-- ECO role specific -->

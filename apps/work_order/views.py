@@ -127,6 +127,8 @@ class WorkOrderRequestView(LoginRequiredMixin, ListView):
 		if request.GET.get('cl') == 'true':
 			obj.close_order()
 			return redirect(reverse_lazy('work_order_form', kwargs={'pk': kwargs.get('pk')}))
-		
+		if not obj.seen and  request.user.role == obj.department:
+			obj.seen = True
+			obj.save(update_fields=['seen'])
 		return super().get(request, *args, **kwargs)
 

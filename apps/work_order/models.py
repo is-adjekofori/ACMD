@@ -23,6 +23,7 @@ class WorkOrder(models.Model):
 	closed_at = models.DateTimeField(null=True, blank=True)
 	is_active = models.BooleanField(default=True)
 	department = models.CharField(max_length=10, choices=DepartmentChoice)
+	seen = models.BooleanField(default=False)
 	
 	def get_info(self):
 		requests = getattr(self, 'collection_request')
@@ -39,6 +40,7 @@ class WorkOrder(models.Model):
 			'created_by': self.created_by,
 			'department': self.get_department_display(),
 			'description': self.description,
+			'seen': self.seen,
 		}
 		
 		return data

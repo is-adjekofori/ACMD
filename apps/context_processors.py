@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
 
+from apps.work_order.models import WorkOrder
 from utils.choices import RoleChoices, StateChoices
 from apps.inventory.models import StockCollectionRequest, InventoryStock, RequestCart
 from apps.return_inventory.models import ReturnOrder
@@ -14,18 +15,47 @@ def pending_user_count(request):
 
 
 def pending_requests_count(request):
+    """
+    Calculate counts of various pending requests based on user role.
+
+    Args:
+        request: The HTTP request object containing the authenticated user
+
+    Returns:
+        dict: Dictionary containing counts of different types of pending requests
+    """
+    user = request.user
     admin_pending_request = 0
-    checkout = RequestCart.objects.filter(status=StateChoices.ISSUED, collect_info__isnull=True).count()
-    if request.user.is_authenticated:
-        if request.user.role == RoleChoices.CO:
-            admin_pending_request = RequestCart.objects.filter(status=StateChoices.APPROVED).count()
-        elif request.user.role == RoleChoices.COMMANDER:
-            admin_pending_request = RequestCart.objects.filter(status=StateChoices.FORWARDED).count()
+    new_work_order = 0
+    
+    checkout = RequestCart.objects.filter(
+        status=StateChoices.ISSUED,
+        collect_info__isnull=True
+    ).count()
+    
+    if user.is_authenticated:
+        if user.role == RoleChoices.CO:
+            admin_pending_request = RequestCart.objects.filter(
+                status=StateChoices.APPROVED
+            ).count()
+        elif user.role == RoleChoices.COMMANDER:
+            admin_pending_request = RequestCart.objects.filter(
+                status=StateChoices.FORWARDED
+            ).count()
+        elif user.role in (RoleChoices.AF, RoleChoices.AV, RoleChoices.EG):
+            new_work_order = WorkOrder.objects.filter(seen=False, is_active=True).count()
+    
+    # Return all counts in a dictionary
     return {
-        'eco_pending_request': StockCollectionRequest.objects.filter(status=StateChoices.PENDING).count(),
+        'eco_pending_request': StockCollectionRequest.objects.filter(
+            status=StateChoices.PENDING
+        ).count(),
         'checkout': checkout,
-        'approved_return_request': ReturnOrder.objects.filter(status=StateChoices.APPROVED).count(),
+        'approved_return_request': ReturnOrder.objects.filter(
+            status=StateChoices.APPROVED
+        ).count(),
         'admin_pending_request': admin_pending_request,
+        'new_work_order': new_work_order
     }
 
 

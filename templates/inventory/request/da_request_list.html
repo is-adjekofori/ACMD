@@ -52,8 +52,13 @@
         <small class="text-muted"><i class="bi bi-building me-1"></i>{{ work_order.department }}</small>
       </div>
       <div class="d-flex justify-content-between gap-1 align-items-center">
-        {% if work_order.is_active %}
+        {% if work_order.is_active %} {% if not work_order.seen %}
+        <span class="badge bg-light text-danger border me-2">
+          <span class=""> <i class="fas fa-bell"></i> New</span>
+        </span>
+        {%else%}
         <span class="badge bg-light text-dark border me-2">ID: {{ work_order.id }}</span>
+        {% endif %}
         <a href="{% url 'work_order_detail' work_order.id %}" class="btn btn-sm btn-outline-primary"> <i class="bi bi-file-earmark-text me-1"></i>View Details </a>
         <a href="{% url 'work_order_detail'  work_order.id  %}?tab=add-request" type="button" class="btn btn-sm btn-outline-success ms-2"><i class="bi bi-x-circle me-1"></i>Add Request</a>
         {% else %}

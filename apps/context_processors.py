@@ -45,6 +45,8 @@ def pending_requests_count(request):
             ).count()
         elif user.role in (RoleChoices.AF, RoleChoices.AV, RoleChoices.EG):
             new_work_order = WorkOrder.objects.filter(seen=False, is_active=True, department=user.role).count()
+        elif user.role == RoleChoices.ECO:
+            pending_return_order = ReturnOrder.objects.filter(status=StateChoices.PENDING, stamp_info__isnull=True).count()
     
     # Return all counts in a dictionary
     return {

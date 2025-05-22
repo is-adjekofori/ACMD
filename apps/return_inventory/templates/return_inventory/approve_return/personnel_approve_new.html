@@ -171,19 +171,19 @@
 
                             <!-- Main Item Details -->
                             <div class="row g-3">
-                              <div class="col-md-6">{{ form.name|as_crispy_field }}</div>
-                              <div class="col-md-6">{{ form.part_number|as_crispy_field }}</div>
+                              <div class="col-md-6">{{ parent_form.name|as_crispy_field }}</div>
+                              <div class="col-md-6">{{ parent_form.part_number|as_crispy_field }}</div>
                             </div>
 
                             <div class="row g-3 mt-1">
-                              <div class="col-md-4">{{ form.category|as_crispy_field }}</div>
-                              <div class="col-md-4">{{ form.volume_type|as_crispy_field }}</div>
-                              <div class="col-md-4">{{ form.unit_of_measurement|as_crispy_field }}</div>
+                              <div class="col-md-4">{{ parent_form.category|as_crispy_field }}</div>
+                              <div class="col-md-4">{{ parent_form.volume_type|as_crispy_field }}</div>
+                              <div class="col-md-4">{{ parent_form.unit_of_measurement|as_crispy_field }}</div>
                             </div>
 
                             <div class="row g-3 mt-1">
-                              <div class="col-md-6">{{ form.limit|as_crispy_field }}</div>
-                              <div class="col-md-6">{{ form.item_image|as_crispy_field }}</div>
+                              <div class="col-md-6">{{ parent_form.limit|as_crispy_field }}</div>
+                              <div class="col-md-6">{{ parent_form.item_image|as_crispy_field }}</div>
                             </div>
 
                             <!-- Stock Section -->
@@ -191,9 +191,10 @@
                               <h5 class="card-title border-bottom pb-2">Stock Information</h5>
 
                               <div id="stock-formset">
-                                {{ formset.management_form }}
+                                {{ child_form.management_form }}
 
                                 <div class="table-responsive">
+                                  {%if form_type == 'discrete'%}
                                   <table class="table table-sm table-hover">
                                     <thead class="table-light">
                                       <tr>
@@ -205,7 +206,7 @@
                                       </tr>
                                     </thead>
                                     <tbody>
-                                      {% for stock_form in formset %}
+                                      {% for stock_form in child_form %}
                                       <tr class="stock-form stock-form-row">
                                         {{ stock_form.status.as_hidden }}{{ stock_form.purchase_date.as_hidden }}
                                         <td>
@@ -223,6 +224,24 @@
                                       {% endfor %}
                                     </tbody>
                                   </table>
+                                  {%else%} {{ child_form.transaction_type }} {{ child_form.user }}
+                                  <!-- Quantity Changed -->
+                                  <div class="mb-3">
+                                    <label for="{{ form.quantity_changed.id_for_label }}" class="form-label">
+                                      <i class="fas fa-calculator me-1"></i>
+                                      Quantity *
+                                    </label>
+                                    <div class="input-group">
+                                      {{ child_form.quantity_changed }}
+                                      <span class="input-group-text">units</span>
+                                    </div>
+                                    {% if child_form.quantity_changed.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.quantity_changed.errors }}</div>
+                                    {% endif %}
+                                    <div class="form-text">Enter the quantity to add.</div>
+                                  </div>
+
+                                  {%endif%}
                                 </div>
                               </div>
                             </div>
@@ -284,7 +303,7 @@
 
 <script>
   $(document).ready(function () {
-    // Define your formset prefix - make sure this matches your Django formset prefix
+    // Define your child_form prefix - make sure this matches your Django formset prefix
     var formsetPrefix = "stocks";
 
     // Use event delegation for the remove button to handle dynamically added rows

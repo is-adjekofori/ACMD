@@ -2,7 +2,7 @@ import json
 import urllib.parse
 from django.forms import inlineformset_factory
 
-from apps.inventory.models import RequestCart, InventoryStock, InventoryItem, ActionInfo
+from apps.inventory.models import RequestCart, InventoryStock, InventoryItem, ActionInfo, FluidInventoryStock
 from utils.tools import group_queryset_by_date
 from .form import NewStockReturnOrderForm
 from .models import ReturnOrder, NewStockReturnOrder, CollectedStockReturnOrder
@@ -10,14 +10,14 @@ from utils.permission import ECOMixin
 from django.views.generic import View, ListView, DetailView
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
-from utils.choices import RoleChoices, StateChoices
+from utils.choices import RoleChoices, StateChoices, VolumeTypeChoices
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.views.generic import CreateView
 from django.urls import reverse_lazy
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 
-from ..inventory.forms import InventoryItemForm, InventoryStockForm
+from ..inventory.forms import InventoryItemForm, InventoryStockForm, NonStockableTransactionForm
 from ..inventory.views import BaseSelectStockPage
 from django.db import transaction
 from django.forms.models import model_to_dict
@@ -149,32 +149,50 @@ class InventoryManagerCollectReturnView(BaseReturnRequestView):
 		return_request = self.get_object(**self.kwargs)
 		if not self._type == "new":
 			return {'return_request': return_request}
-		initial_data = []
-		for i in range(return_request.quantity):
-			initial_data.append({
-				'purchase_date': timezone.now().date()
-				# Convert to date to avoid time validation issues
-			})
 		
-		if self.request.POST:
-			StockFormSet = inlineformset_factory(InventoryItem, InventoryStock,
-			                                     form=InventoryStockForm)
-			
-			context = {
-				"formset": StockFormSet(self.request.POST, prefix="stocks"),  # Add the prefix here
-				'form': InventoryItemForm(self.request.POST),
-				'return_request': return_request
-			}
+		if return_request.volume_type == VolumeTypeChoices.STOCKABLE:
+			if self.request.POST:
+				StockFormSet = inlineformset_factory(InventoryItem, InventoryStock, form=InventoryStockForm)
+				context = {
+					"child_form": StockFormSet(self.request.POST, prefix="child"),  # Add the prefix here
+					'parent_form': InventoryItemForm(self.request.POST, prefix='parent'),
+					'return_request': return_request
+				}
+			else:
+				initial_data = []
+				for i in range(return_request.quantity):
+					initial_data.append({
+						'purchase_date': timezone.now().date()
+					})
+				StockFormSet = inlineformset_factory(InventoryItem, InventoryStock,
+				                                     form=InventoryStockForm,
+				                                     extra=return_request.quantity)
+				context = {
+					"child_form": StockFormSet(initial=initial_data, prefix="child"),
+					'parent_form': InventoryItemForm(initial=model_to_dict(return_request), prefix="parent"),
+					'return_request': return_request
+				}
+			context['form_type'] = "discrete"
+
 		else:
-			StockFormSet = inlineformset_factory(InventoryItem, InventoryStock,
-			                                     form=InventoryStockForm,
-			                                     extra=return_request.quantity)
+			if self.request.POST:
+				context = {
+					"child_form": NonStockableTransactionForm(self.request.POST, prefix="child"),  # Add the prefix here
+					'parent_form': InventoryItemForm(self.request.POST, prefix="parent"),
+					'return_request': return_request
+				}
+			else:
+				context = {
+					"child_form": NonStockableTransactionForm(prefix='child', initial={
+						'transaction_type': FluidInventoryStock.TRANSACTION_TYPES.ADDITION,
+						'user': self.request.user,
+						
+					}),
+					'parent_form': InventoryItemForm(initial=model_to_dict(return_request), prefix="parent"),
+					'return_request': return_request
+				}
+			context['form_type'] = "fluid"
 			
-			context = {
-				"formset": StockFormSet(initial=initial_data, prefix="stocks"),
-				'form': InventoryItemForm(initial=model_to_dict(return_request)),
-				'return_request': return_request
-			}
 		return context
 	
 	def get(self, request, **kwargs):
@@ -198,38 +216,48 @@ class InventoryManagerCollectReturnView(BaseReturnRequestView):
 			return render(request, self.get_template_name(), context=context)
 	
 	def post(self, request, **kwargs):
+		
 		with transaction.atomic():
 			context = self.get_context()
-			form = context['form']
-			formset = context['formset']
+			child_form = context['child_form']
+			parent_form = context['parent_form']
 			return_request = context['return_request']
 			
-			if form.is_valid() and formset.is_valid():
-				inventory_item = form.save(commit=False)
-				# Process the formset
-				instances = formset.save(commit=False)
-				# Count how many stock items were actually saved
-				saved_count = len(instances)
-				inventory_item.quantity = saved_count
-				inventory_item.save()
-				for instance in instances:
-					instance.item = inventory_item
-					instance.save()
+			
+			if parent_form.is_valid() and child_form.is_valid():
+				inventory_item = parent_form.save(commit=False)
+				instances = child_form.save(commit=False)
+				if context['form_type'] == 'fluid':
+					save_quantity = inventory_item.quantity = instances.quantity_changed
+					inventory_item.save()
+					instances.inventory_item = inventory_item
+					instances.save()
+					messages.success(request, f"{instances} was successfully added.")
+					
+				else:
+					# Process the formset
+					# Count how many stock items were actually saved
+					save_quantity = len(instances)
+					inventory_item.quantity = save_quantity
+					inventory_item.save()
+					for instance in instances:
+						instance.item = inventory_item
+						instance.save()
+	
+					# Update the return request status if needed
+					if save_quantity > 0:
+						if save_quantity < return_request.quantity:
+							messages.warning(request, f"Only {save_quantity} of {return_request.quantity} items were added.")
+						else:
+							messages.success(request, f"All {save_quantity} items have been successfully added.")
 
-				# Update the return request status if needed
-				if saved_count > 0:
-					if saved_count < return_request.quantity:
-						messages.warning(request, f"Only {saved_count} of {return_request.quantity} items were added.")
-					else:
-						messages.success(request, f"All {saved_count} items have been successfully added.")
-				
-				return_request.collect_return(request.user, inventory_item, saved_count)
+				return_request.collect_return(request.user, inventory_item, save_quantity)
 				return redirect(reverse_lazy("return_order"))
 			else:
-				for i, error in enumerate(formset.errors):
+				for i, error in enumerate(child_form.errors):
 					if error:
 						messages.error(request, f"Error in stock #{i + 1}: {error.as_text()}")
-				
+
 				return render(request, self.get_template_name(), context=context)
 	
 	def _handle_collection(self, request, return_order):
@@ -304,7 +332,6 @@ class ReturnOrderListView(LoginRequiredMixin, ListView):
 		self.current_tab = self.request.GET.get('tab', default_tab)
 		
 		# Query construction based on tab
-		print(self.current_tab)
 		if self.current_tab == 'new-returns':
 			# New requests for ECO to stamp (no stamp_info yet)
 			return ReturnOrder.objects.filter(
@@ -429,7 +456,6 @@ class RequestCheckoutConfirmationView(ReturnSelectStockPage):
 		request = self.request
 		collection_requests = context['cart'].collection_request.exclude(status=StateChoices.REJECTED)
 		with transaction.atomic():
-			print(da_req_items.keys() )
 			collection_ids = []
 			for collection_request in collection_requests:
 				collection_request.init_return_request(da_req_items, request.user)

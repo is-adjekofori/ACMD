@@ -115,7 +115,7 @@ class WorkOrderRequestView(LoginRequiredMixin, ListView):
 			return obj.collection_request.all().order_by('-create_info__at')
 		elif tab == 'new-requests':
 			return obj.collection_request.filter(status=StateChoices.PENDING).order_by('-create_info__at')
-		elif tab == 'completed_request':
+		elif tab == 'completed-request':
 			return obj.collection_request.filter(
 				status__in=(StateChoices.APPROVED, StateChoices.COLLECTED, StateChoices.ISSUED)).order_by(
 				'-create_info__at')

@@ -1,10 +1,9 @@
-{% extends 'base.html' %}
-{% block content %}
-<div class="container mt-5">
-     <div class="container-fluid">
+{% extends 'base.html' %} {% block content %}
+<div class="container mt-4 mb-5">
+  <div class="container-fluid">
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
       <div class="mb-3 mb-md-0">
-        <h2 class="fw-bold mb-1">Approved Collection Requests</h2>
+        <h2 class="fw-bold mb-1">Collection Requests</h2>
         <div class="bg-dark" style="height: 3px; width: 60px"></div>
       </div>
     </div>
@@ -13,99 +12,188 @@
     <nav aria-label="breadcrumb" class="mb-4">
       <ol class="breadcrumb small">
         <li class="breadcrumb-item"><a href="{% url 'index' %}" class="text-decoration-none">Dashboard</a></li>
-        <li class="breadcrumb-item active" aria-current="page">Completed Request</li>
+        <li class="breadcrumb-item active" aria-current="page">Requests</li>
       </ol>
     </nav>
+
+    <ul class="nav nav-tabs my-5" id="expiring-tab" role="tablist">
+      <!-- If the user is a Commander, show Commander tab first -->
+
+      <li class="nav-item">
+        <a class="nav-link fs-5 {% if tab == 'pending-requests' %}active{% endif %}" href="?tab=pending-requests" role="tab">Pending Request</a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link fs-5 {% if tab == 'completed-requests' %}active{% endif %}" href="?tab=completed-requests" role="tab">Completed Requests</a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link fs-5 {% if tab == 'collected-requests' %}active{% endif %}" href="?tab=collected-requests" role="tab">Collected Requests</a>
+      </li>
+    </ul>
   </div>
 
-    <div class="custom-card shadow-sm mb-4">
-        <div class="card-body">
-            <form method="GET" class="row g-3 align-items-center">
-                <div class="col-md-8">
-                    <div class="input-group">
-                        <span class="input-group-text bg-light text-secondary"><i class="bi bi-search"></i></span>
-                        <input type="text" name="search" class="form-control border-light shadow-sm" placeholder="Search by item, user, status or stock" value="{{ request.GET.search }}">
+  {%comment%}
+  <div class="custom-card shadow-sm mb-4">
+    <div class="card-body">
+      <form method="GET" class="row g-3 align-items-center">
+        <div class="col-md-8">
+          <div class="input-group">
+            <span class="input-group-text bg-light text-secondary"><i class="bi bi-search"></i></span>
+            <input type="text" name="search" class="form-control border-light shadow-sm" placeholder="Search by item, user, status or stock" value="{{ request.GET.search }}" />
+          </div>
+        </div>
+        <div class="col-md-4">
+          <button type="submit" class="btn btn-outline-success w-100"><i class="bi bi-filter me-2"></i> Search & Sort</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  {%endcomment%} {% if request_status %} {% for date, requests in request_status.items %}
+  <div class="card mt-4">
+    <div class="card-header bg-white">
+      <h5 class="date-header mb-0">{{ date|date:"l, d F Y" }}</h5>
+    </div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <div class="table-responsive">
+          <table class="table table-borderless mb-0">
+            <thead class="bg-light border-bottom">
+              <tr>
+                <th class="px-4 py-3">Work Order</th>
+                <th class="py-3">Total Items</th>
+                <th class="py-3">Status</th>
+                <th class="py-3">Created At</th>
+                <th class="py-3 text-end pe-4">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for req in requests %}
+              <tr class="border-bottom">
+                <td class="px-4 py-3 fw-medium {%if not req.work_order.is_active%}text-danger fw-bold{%endif%}">
+                  # {{ req.work_order }} {%if request.user.role not in DH%}<span class="text-muted d-block fw-light" style="font-size: smaller">{{req.work_order.get_department_display}}</span>{%endif%}
+                </td>
+                <td class="py-3">{{ req.da_request.count }} items</td>
+                <td class="py-3">
+                  {% if req.status == 'pending' %}
+                  <span class="badge bg-warning text-dark">{{ req.get_status_display }}</span>
+                  {% elif req.status == 'approved' %}
+                  <span class="badge bg-success">{{ req.get_status_display }}</span>
+                  {% elif req.status == 'rejected' %}
+                  <span class="badge bg-danger">{{ req.get_status_display }}</span>
+                  {% else %}
+                  <span class="badge bg-secondary">{{ req.get_status_display }}</span>
+                  {% endif %}
+                </td>
+                <td class="py-3 text-muted">{{ req.create_info.at|date:"H:i A" }}</td>
+                <td class="py-3 text-end pe-4">
+                  <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#details-{{ req.id }}" aria-expanded="false" aria-controls="details-{{ req.id }}">
+                    <i class="bi bi-chevron-down me-1"></i>Details
+                  </button>
+                </td>
+              </tr>
+              <tr class="border-bottom">
+                <td colspan="5" class="p-0">
+                  <div class="collapse" id="details-{{ req.id }}">
+                    <div class="p-4 bg-light">
+                      <div class="d-flex flex-wrap mb-3">
+                        <div class="me-4 mb-2">
+                          <span class="text-muted small">Work Order</span>
+                          <div class="fw-medium">{{ req.work_order }}</div>
+                        </div>
+                        <div class="me-4 mb-2">
+                          <span class="text-muted small">Total Items</span>
+                          <div class="fw-medium">{{ req.da_request.count }}</div>
+                        </div>
+                        <div class="me-4 mb-2">
+                          <span class="text-muted small">Status</span>
+                          <div class="fw-medium">{{ req.get_status_display }}</div>
+                        </div>
+                        <div class="mb-2">
+                          <span class="text-muted small">Created</span>
+                          <div class="fw-medium">{{ req.create_info.at|date:"F d, Y H:i A" }}</div>
+                        </div>
+                      </div>
+
+                      <div class="table-responsive">
+                        <table class="table table-sm table-striped align-middle mb-0 border">
+                          <thead class="table-light">
+                            <tr>
+                              <th class="ps-3">Item</th>
+                              <th class="text-center">Requested Qty</th>
+                              <th class="text-center">Forwarded Qty</th>
+                              <th class="text-center pe-3">Approved Qty</th>
+                              <th class="text-center pe-3">Status</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {% for da_req in req.da_request.all %}
+                            <tr>
+                              <td class="ps-3 py-2">{{ da_req.item }}</td>
+                              <td class="text-center py-2">{{ da_req.requested_quantity }}</td>
+                              {% if da_req.forwarded_quantity %}
+                              <td class="text-center pe-3 py-2">{{ da_req.forwarded_quantity }}</td>
+                              {% else %}
+                              <td class="text-center fw-bold pe-3 py-2">NaN</td>
+                              {% endif %} {% if da_req.approved_quantity %}
+                              <td class="text-center pe-3 py-2">{{ da_req.approved_quantity }}</td>
+                              {% else %}
+                              <td class="text-center fw-bold pe-3 py-2">NaN</td>
+                              {% endif %}
+                              <td class="text-center fw-bold text-primary pe-3 py-2">{{ da_req.get_status_display }}</td>
+                            </tr>
+                            {% endfor %}
+                          </tbody>
+                        </table>
+                      </div>
                     </div>
-                </div>
-                <div class="col-md-4">
-                    <button type="submit" class="btn btn-outline-success w-100"><i class="bi bi-filter me-2"></i> Search & Sort</button>
-                </div>
-            </form>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
         </div>
+      </div>
     </div>
-
-    <div class="custom-card shadow-sm">
-        <div class="card-body">
-            <div class="table-responsive">
-                <table class="table table-striped table-hover table-borderless">
-                    <thead class="bg-light">
-                        <tr>
-                            <th>Cart ID</th>
-                            <th>Checkout Date</th>
-                            <th class="text-center">Status</th>
-                            <th class="text-center">Details</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                    {{cart.collection_request }}
-                        {% for req in cart.all %}
-                            <tr>
-                                <td>
-                                    <span class="fw-medium text-muted" title="{{ req.id }}" data-bs-toggle="tooltip" data-bs-placement="top"> {{ req.id.hex|truncatechars:15 }} </span>
-                                  </td>
-                                  <td>
-                                    <div>{{ req.modified_at|date:"d M, Y" }}</div>
-                                    <div class="small text-primary">{{ req.modified_at|time:"H:i" }}</div>
-                                  </td>
-                                  <td class="text-center">
-
-                                    {% if req.get_status_display.upper == 'REJECTED' %}
-                                        <span class="badge bg-danger">{{ req.get_status_display.upper }}</span>
-                                    {% else %}
-                                        <span class="badge bg-success">{{ req.get_status_display.upper }}</span>
-                                    {% endif %}
-                                </td>
-                                <td class="text-center">
-                                    <div class="d-flex justify-content-center gap-2">
-                                        <a href="{% url 'preview' req.id %}" class="btn btn-outline-success btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" title="View Voucher">
-                                            <i class="bi bi-receipt-cutoff-fill"></i> Voucher
-                                        </a>
-                                        <a href="{% url 'requisition_form' req.id %}" class="btn btn-outline-primary btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" title="View Requisition Form">
-                                            <i class="bi bi-file-earmark-text-fill"></i> Form
-                                        </a>
-                                        {% if request.user.role in STAFF_ROLES %}
-                                        {% comment %}
-                                            <a href="{% url 'collection_request_detail' req.id %}" class="btn btn-outline-info btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" title="View Details">
-                                                <i class="bi bi-info-circle-fill"></i> Details
-                                            </a>
-                                        {% endcomment %}
-                                        {% endif %}
-                                    </div>
-                                </td>
-                            </tr>
-                        {% empty %}
-                            <tr>
-                                <td colspan="5" class="text-center py-3">
-                                    <i class="bi bi-exclamation-triangle-fill text-warning me-2"></i> No approved requests found.
-                                </td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-        {% if page_obj.has_other_pages %}
-        <div class="card-footer py-3">
-            {% include 'pagination.html' %}
-        </div>
-        {% endif %}
+  </div>
+  {% endfor %} {% else %}
+  <div class="p-4 text-center">
+    <div class="py-5">
+      <i class="bi bi-inbox text-secondary" style="font-size: 3rem"></i>
+      {% if tab == 'completed-request' %}
+      <h5 class="mt-3">No Request Have Been Issued</h5>
+      {% else %}
+      <h5 class="mt-3">No Collection Requests</h5>
+      <p class="text-muted mb-4">There are no collection requests available at the moment.</p>
+      {% endif %}
     </div>
+  </div>
+  {% endif %} {% if page_obj.has_other_pages %}
+  <nav aria-label="Pagination">
+    <ul class="pagination">
+      {% if page_obj.has_previous %}
+      <li class="page-item">
+        <a class="page-link" href="?page={{ page_obj.previous_page_number }}&tab={{ tab }}" aria-label="Previous">
+          <i class="bi bi-chevron-left"></i>
+        </a>
+      </li>
+      {% endif %} {% for i in page_obj.paginator.page_range %} {% if page_obj.number == i %}
+      <li class="page-item active">
+        <span class="page-link">{{ i }}</span>
+      </li>
+      {% elif i > page_obj.number|add:'-3' and i < page_obj.number|add:'3' %}
+      <li class="page-item">
+        <a class="page-link" href="?page={{ i }}&tab={{ tab }}">{{ i }}</a>
+      </li>
+      {% endif %} {% endfor %} {% if page_obj.has_next %}
+      <li class="page-item">
+        <a class="page-link" href="?page={{ page_obj.next_page_number }}&tab={{ tab }}" aria-label="Next">
+          <i class="bi bi-chevron-right"></i>
+        </a>
+      </li>
+      {% endif %}
+    </ul>
+  </nav>
+  {% endif %}
 </div>
 
-<script>
-    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
-    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
-      return new bootstrap.Tooltip(tooltipTriggerEl)
-    })
-</script>
 {% endblock %}

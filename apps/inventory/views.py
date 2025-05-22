@@ -346,6 +346,9 @@ class Index(LoginRequiredMixin, View):
             pending_requests_count = StockCollectionRequest.objects.filter(
                 status=StateChoices.PENDING
             ).count()
+            completed_requests_count = StockCollectionRequest.objects.filter(
+                Q(status=StateChoices.ISSUED) | Q(status=StateChoices.REJECTED),
+            ).count()
         elif request.user.role in (RoleChoices.AF, RoleChoices.AV, RoleChoices.EG):
             pending_requests_count = StockCollectionRequest.objects.filter(
                 create_info__by=request.user
@@ -354,18 +357,19 @@ class Index(LoginRequiredMixin, View):
                 Q(status=StateChoices.APPROVED) |
                 Q(status=StateChoices.FORWARDED)
             ).count()
+            completed_requests_count = StockCollectionRequest.objects.filter(
+                Q(status=StateChoices.ISSUED) | Q(status=StateChoices.REJECTED),
+                create_info__by=user
+            ).count()
         else:
             pending_requests_count = 0
+            completed_requests_count = StockCollectionRequest.objects.filter(
+                Q(status=StateChoices.ISSUED) | Q(status=StateChoices.REJECTED),
+            ).count()
         
         # Active Collections
         active_collections_count = StockCollectionRequest.objects.filter(
             Q(status=StateChoices.PENDING) | Q(status=StateChoices.FORWARDED),
-            create_info__by=user
-        ).count()
-        
-        # Completed Requests
-        completed_requests_count = StockCollectionRequest.objects.filter(
-            Q(status=StateChoices.ISSUED) | Q(status=StateChoices.REJECTED),
             create_info__by=user
         ).count()
         
@@ -909,8 +913,8 @@ class InventoryStockCreateOrUpdateView(SupervisorPersonnelMixin, View):
                 if obj.pk is None:  # This is a create operation
                     obj.user = request.user
                     changes = f"Created new stock for item {item.name} {obj.serial_number}"
+                    item.quantity = item.update_quantity(1)  # Use the helper method
                 obj.save()
-                item.quantity = item.update_quantity(1)  # Use the helper method
 
                 AuditLog.objects.create(
                     user=request.user,
@@ -1076,7 +1080,7 @@ class CollectionRequestDetailView(LoginRequiredMixin, DetailView):
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['requested_items'] = self.object.da_request.select_related('item').prefetch_related('stocks')
+        # context['requested_items'] = self.object.da_request.select_related('item').prefetch_related('stocks')
         return context
 
 
@@ -1163,7 +1167,6 @@ class PendingRequestListView(ECOAdminMixin, ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['tab'] = self.request.GET.get('tab', self._role_tab_map[self.request.user.role])
-        
         context['pending_requests'], context['new_requests_count'] = group_queryset_by_date(context['pending_requests'])
         return context
 
@@ -1184,41 +1187,34 @@ class CommanderPendingCollectionRequestsView(AdminMixin, ListView):
 
 
 class CompletedRequestsView(LoginRequiredMixin, ListView):
-    model = RequestCart
     template_name = 'inventory/checkout/approved_requests.html'
-    context_object_name = 'cart'
+    context_object_name = 'request_status'
     paginate_by = 20  # Number of requests per page
 
 
     def get_queryset(self):
-        # Get the base queryset for approved requests
-        queryset = self.model.objects.prefetch_related('collection_request', 'collection_request__da_request').filter(
-            status=StateChoices.COLLECTED
-        ).order_by('-collect_info__at')
-        print(queryset)
-
-        # Handle search query
-        # search_query = self.request.GET.get('search', '')
-        # if search_query:
-        #     queryset = queryset.filter(
-        #         Q(eco__first_name__icontains=search_query) |
-        #         Q(_user_collector__first_name__icontains=search_query) |
-        #         Q(_collector_collector__first_name__icontains=search_query)
-        #     ).distinct().order_by('-created_at')
-
-        # # Handle sorting
-        # sort_by = self.request.GET.get('sort', 'created_at')  # Default to sorting by request date
-        # if sort_by:
-        #     if sort_by == 'quantity':
-        #         queryset = queryset.order_by('quantity')
-        #     elif sort_by == 'item':
-        #         queryset = queryset.order_by('item__name')
-        #     elif sort_by == 'user':
-        #         queryset = queryset.order_by('user__email')
-        #     elif sort_by == 'stocks':
-        #         queryset = queryset.order_by('stocks__serial_number')
-
+        tab = self.request.GET.get('tab', 'pending-requests')
+        
+        if tab == 'pending-requests':
+            queryset = StockCollectionRequest.objects.filter(status__in=(
+                StateChoices.PENDING, StateChoices.FORWARDED, StateChoices.APPROVED
+            ))
+        elif tab == 'completed-requests':
+            queryset = StockCollectionRequest.objects.filter(status__in=(StateChoices.ISSUED, StateChoices.REJECTED))
+        elif tab == 'collected-requests':
+            
+            queryset = StockCollectionRequest.objects.filter(status=StateChoices.COLLECTED)
+        if self.request.user.role in (RoleChoices.AF, RoleChoices.AV, RoleChoices.EG):
+            queryset = queryset.filter(work_order__department=self.request.user.role)
+        queryset = queryset.annotate(date=TruncDate('modified_at')).order_by('-date', '-modified_at')
         return queryset
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['tab'] = self.request.GET.get('tab', 'pending-requests')
+        context['request_status'], context['request_status_count'] = group_queryset_by_date(context['request_status'])
+
+        return context
 
 
 class AuditLogView(StaffMixin, ListView):

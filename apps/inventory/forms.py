@@ -70,12 +70,12 @@ class NonStockableTransactionForm(forms.ModelForm):
         if initial_transaction_type:
             self.fields['transaction_type'].initial = initial_transaction_type
 
-        # Readonly input for transaction type display
-        self.fields['transaction_type_display'] = forms.CharField(
-            initial=initial_transaction_type,
-            widget=forms.TextInput(attrs={'class': 'form-control', 'readonly': 'readonly', 'required': False}),
-            label='Transaction Type'
-        )
+        # # Readonly input for transaction type display
+        # self.fields['transaction_type_display'] = forms.CharField(
+        #     initial=initial_transaction_type,
+        #     widget=forms.TextInput(attrs={'class': 'form-control', 'readonly': 'readonly', 'required': False}),
+        #     label='Transaction Type'
+        # )
 
     def clean_transaction_type(self):
         # Ensure the value is submitted from the hidden field
@@ -87,6 +87,8 @@ class NonStockableTransactionForm(forms.ModelForm):
         transaction_type = cleaned_data.get('transaction_type')
         quantity_changed = cleaned_data.get('quantity_changed')
 
+        if not inventory_item:
+            return cleaned_data
         if inventory_item.volume_type != VolumeTypeChoices.NON_STOCKABLE:
             raise forms.ValidationError("You can only create transactions for non-stockable items.")
 

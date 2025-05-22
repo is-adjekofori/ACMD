@@ -233,7 +233,7 @@ class FluidInventoryStock(models.Model):
     status = models.CharField(max_length=5, default=StatusChoice.FULL)
 
     def __str__(self):
-        return f"{self.transaction_type.capitalize()} - {self.quantity_changed} {self.inventory_item.unit_of_measurement} of {self.inventory_item.name}"
+        return f"{self.quantity_changed} {self.inventory_item.unit_of_measurement} of {self.inventory_item.name}"
 
 
 class StockCollectionRequest(models.Model):
@@ -503,7 +503,7 @@ class StockCollectionRequest(models.Model):
                 f"Your Team"
             ),
             from_email=settings.DEFAULT_FROM_EMAIL,  # Change this to your actual sender email
-            recipient_list=[self.forward_info.by]
+            recipient_list=[self.forward_info.by.email]
         )
         
         send_mail(

@@ -13,7 +13,6 @@ def pending_user_count(request):
 
     return {'pending_user_count': pending_count}
 
-
 def pending_requests_count(request):
     """
     Calculate counts of various pending requests based on user role.
@@ -27,6 +26,7 @@ def pending_requests_count(request):
     user = request.user
     admin_pending_request = 0
     new_work_order = 0
+    pending_return_order = 0
     
     checkout = RequestCart.objects.filter(
         status=StateChoices.ISSUED,
@@ -38,12 +38,13 @@ def pending_requests_count(request):
             admin_pending_request = RequestCart.objects.filter(
                 status=StateChoices.APPROVED
             ).count()
+            pending_return_order = ReturnOrder.objects.filter(status=StateChoices.PENDING).count()
         elif user.role == RoleChoices.COMMANDER:
             admin_pending_request = RequestCart.objects.filter(
                 status=StateChoices.FORWARDED
             ).count()
         elif user.role in (RoleChoices.AF, RoleChoices.AV, RoleChoices.EG):
-            new_work_order = WorkOrder.objects.filter(seen=False, is_active=True).count()
+            new_work_order = WorkOrder.objects.filter(seen=False, is_active=True, department=user.role).count()
     
     # Return all counts in a dictionary
     return {
@@ -55,9 +56,9 @@ def pending_requests_count(request):
             status=StateChoices.APPROVED
         ).count(),
         'admin_pending_request': admin_pending_request,
-        'new_work_order': new_work_order
+        'new_work_order': new_work_order,
+        'pending_return_order': pending_return_order,
     }
-
 
 def staff_roles(request):
     admin_roles = RoleChoices.COMMANDER, RoleChoices.CO
@@ -89,7 +90,6 @@ def status(request):
     "FORWARDED": StateChoices.FORWARDED,
     "INIT_RETURN": StateChoices.INIT_RETRUN,
 }
-
 
 def bad_stocks(request):
     bad_stocks_count = InventoryStock.objects.filter(status=InventoryStock.BAD, disposed=False).count()

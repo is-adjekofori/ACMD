@@ -85,7 +85,7 @@ urlpatterns = [
     path('view-request/<uuid:pk>/', RequisitionFormView.as_view(), name='view_request'),
     
     
-    path('approved-requests/', CompletedRequestsView.as_view(), name='approved_requests'),
+    path('collection-requests/', CompletedRequestsView.as_view(), name='approved_requests'),
     path('approved-requests/collection-request/<uuid:pk>/', CollectionRequestDetailView.as_view(), name='collection_request_detail'),
     path('docs/requisition_form/<uuid:pk>/', RequisitionFormView.as_view(), name='requisition_form'),
 

@@ -74,9 +74,11 @@
               <td>
                 <div class="d-flex justify-content-end gap-2">
                   <a href="{% url 'select_collector' cart.id %}" class="btn btn-outline-success btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" title="Initiate Checkout"> <i class="bi bi-cart-check-fill"></i> Checkout </a>
+                  {%comment%}
                   <a href="{% url 'collection_request_detail' cart.id %}?from_checkout=true" class="btn btn-outline-primary btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" title="View Request Details">
                     <i class="bi bi-eye-fill"></i> Details
                   </a>
+                  {%endcomment%}
                 </div>
               </td>
             </tr>

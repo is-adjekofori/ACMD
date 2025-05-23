@@ -181,9 +181,11 @@
                             </div>
                             <div class="stat-value text-success">{{ completed_requests_count }}</div>
                             <h5 class="card-title h6 text-muted mb-3">Completed Requests</h5>
-                            <a href="{% url 'collection_request_info' %}?tab=completed-requests" class="btn btn-success action-btn">
+
+                            <a href="{% if request.user.role in DH  %}{% url 'collection_request_info' %}?tab=completed-requests  {% else %} {% url 'pending_requests' %} {% endif %}" class="btn btn-success action-btn">
                                 <i class="fas fa-history me-1"></i> View History
                             </a>
+
                         </div>
                     </div>
                 </div>

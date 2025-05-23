@@ -346,9 +346,10 @@ class Index(LoginRequiredMixin, View):
             pending_requests_count = StockCollectionRequest.objects.filter(
                 status=StateChoices.PENDING
             ).count()
-            completed_requests_count = StockCollectionRequest.objects.filter(
+            completed_requests_count = RequestCart.objects.filter(
                 Q(status=StateChoices.ISSUED) | Q(status=StateChoices.REJECTED),
             ).count()
+            print(completed_requests_count)
         elif request.user.role in (RoleChoices.AF, RoleChoices.AV, RoleChoices.EG):
             pending_requests_count = StockCollectionRequest.objects.filter(
                 create_info__by=request.user
@@ -363,7 +364,7 @@ class Index(LoginRequiredMixin, View):
             ).count()
         else:
             pending_requests_count = 0
-            completed_requests_count = StockCollectionRequest.objects.filter(
+            completed_requests_count = RequestCart.objects.filter(
                 Q(status=StateChoices.ISSUED) | Q(status=StateChoices.REJECTED),
             ).count()
         

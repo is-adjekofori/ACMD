@@ -162,7 +162,7 @@
                             <div class="stat-value text-warning">{{ pending_requests_count }}</div>
                             <h5 class="card-title h6 text-muted mb-3">Pending Requests</h5>
                             {% if request.user.role in DH or request.user.role == ECO_PERSONNEL %}
-                            <a href="{% url 'approved_requests' %}" class="btn btn-warning action-btn">
+                            <a href="{% url 'collection_request_info' %}" class="btn btn-warning action-btn">
                                 <i class="fas fa-list me-1"></i> View Requests
                             </a>
                             {% else %}
@@ -181,7 +181,7 @@
                             </div>
                             <div class="stat-value text-success">{{ completed_requests_count }}</div>
                             <h5 class="card-title h6 text-muted mb-3">Completed Requests</h5>
-                            <a href="{% url 'approved_requests' %}?tab=completed-requests" class="btn btn-success action-btn">
+                            <a href="{% url 'collection_request_info' %}?tab=completed-requests" class="btn btn-success action-btn">
                                 <i class="fas fa-history me-1"></i> View History
                             </a>
                         </div>

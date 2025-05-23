@@ -20,7 +20,7 @@ from .views import (
     CollectionRequestDetailView,
     CommanderPendingCollectionRequestsView,
     ApproveCollectionActionView,
-    CompletedRequestsView,
+    RequestInfoListView,
     AuditLogView,
     CategoryCreateView,
     CategoryListView,
@@ -39,7 +39,7 @@ from .views import (
     PendingRequestListView,
     search_items, RequestSelectStockPage, RejectRequestView,
     BatchActionView, BatchRequestEditView, BatchRejectRequestView, BatchIssueRequestView,
-    RequisitionFormView, RequisitionFormView
+    RequisitionFormView, RequisitionFormView, CompletedRequestsView
 )
 
 urlpatterns = [
@@ -85,7 +85,8 @@ urlpatterns = [
     path('view-request/<uuid:pk>/', RequisitionFormView.as_view(), name='view_request'),
     
     
-    path('collection-requests/', CompletedRequestsView.as_view(), name='approved_requests'),
+    path('collection-requests-info/', RequestInfoListView.as_view(), name='collection_request_info'),
+    path('completed-requests/', CompletedRequestsView.as_view(), name='approved_request'),
     path('approved-requests/collection-request/<uuid:pk>/', CollectionRequestDetailView.as_view(), name='collection_request_detail'),
     path('docs/requisition_form/<uuid:pk>/', RequisitionFormView.as_view(), name='requisition_form'),
 

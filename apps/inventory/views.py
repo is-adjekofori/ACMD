@@ -1186,12 +1186,12 @@ class CommanderPendingCollectionRequestsView(AdminMixin, ListView):
         return context
 
 
-class CompletedRequestsView(LoginRequiredMixin, ListView):
+class RequestInfoListView(LoginRequiredMixin, ListView):
     template_name = 'inventory/checkout/approved_requests.html'
     context_object_name = 'request_status'
     paginate_by = 20  # Number of requests per page
 
-
+    
     def get_queryset(self):
         tab = self.request.GET.get('tab', 'pending-requests')
         
@@ -1215,6 +1215,25 @@ class CompletedRequestsView(LoginRequiredMixin, ListView):
         context['request_status'], context['request_status_count'] = group_queryset_by_date(context['request_status'])
 
         return context
+
+
+class CompletedRequestsView(LoginRequiredMixin, ListView):
+    model = RequestCart
+    template_name = 'inventory/checkout/completed_request_list.html'
+    context_object_name = 'cart'
+    paginate_by = 20  # Number of requests per page
+
+
+    def get_queryset(self):
+        # Get the base queryset for approved requests
+        queryset = self.model.objects.prefetch_related('collection_request', 'collection_request__da_request').filter(
+            status=StateChoices.COLLECTED
+        ).order_by('-collect_info__at')
+        print(queryset)
+
+    
+
+        return queryset
 
 
 class AuditLogView(StaffMixin, ListView):

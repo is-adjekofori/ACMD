@@ -89,7 +89,7 @@ class NonStockableTransactionForm(forms.ModelForm):
 
         if not inventory_item:
             return cleaned_data
-        if inventory_item.volume_type != VolumeTypeChoices.NON_STOCKABLE:
+        if inventory_item.volume_type not in (VolumeTypeChoices.Expendables, VolumeTypeChoices.Consumables):
             raise forms.ValidationError("You can only create transactions for non-stockable items.")
 
         if transaction_type == FluidInventoryStock.TRANSACTION_TYPES.REMOVAL and inventory_item.quantity < quantity_changed:

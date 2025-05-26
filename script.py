@@ -11,7 +11,7 @@ def clean_table():
 		stocks = item.stocks.all()
 		stocks.update(collection_status=InventoryStock.InventoryStockCollectionChoices.IN_STOCK)
 		item.reserved_quantity = 0
-		if item.volume_type == VolumeTypeChoices.NON_STOCKABLE:
+		if item.volume_type in (VolumeTypeChoices.Consumables, VolumeTypeChoices.Expendables):
 			item.quantity = 0
 		else:
 			item.quantity = stocks.count()

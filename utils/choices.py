@@ -60,5 +60,6 @@ class UnitChoices(models.TextChoices):
 	
 
 class VolumeTypeChoices(models.TextChoices):
-	STOCKABLE = "stockable", "Discrete"
-	NON_STOCKABLE = "non-stockable", "Fluid"
+	Rotables = "stockable", "Rotables"
+	Expendables = "non-stockable", "Expendables"
+	Consumables = "cons", "Consumables"

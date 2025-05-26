@@ -36,7 +36,7 @@ class ReturnOrder(models.Model):
 	
 class NewStockReturnOrder(ReturnOrder):
 	name = models.CharField(max_length=200, unique=True)
-	volume_type = models.CharField(max_length=20, choices=VolumeTypeChoices, default=VolumeTypeChoices.STOCKABLE)
+	volume_type = models.CharField(max_length=20, choices=VolumeTypeChoices, default=VolumeTypeChoices.Rotables)
 	unit_of_measurement = models.CharField(max_length=20, choices=UnitChoices, default=UnitChoices.PCS)
 	quantity = models.PositiveIntegerField(default=0)
 	returned_qty = models.PositiveIntegerField(null=True, blank=True)
@@ -82,7 +82,6 @@ class NewStockReturnOrder(ReturnOrder):
 		self.save(update_fields=['collect_info', 'items', 'status', 'returned_qty'])
 		
 
-
 class CollectedStockReturnOrder(ReturnOrder):
 	collection_request = models.ForeignKey(StockCollectionRequest, on_delete=models.CASCADE, related_name='return_order')
 	items = models.ManyToManyField(InventoryItem, related_name='return_instance', through='ReturnOrderInventoryItems')
@@ -115,7 +114,7 @@ class CollectedStockReturnOrder(ReturnOrder):
 			ids = {i['item_id']: i['stock_ids'] for i in ids}
 			return_inv = ReturnOrderInventoryItems.objects.filter(return_order=self, id__in=ids.keys())
 			for item in return_inv:
-				if item.item.volume_type == VolumeTypeChoices.STOCKABLE:
+				if item.item.volume_type == VolumeTypeChoices.Rotables:
 					item.stocks.filter(id__in=ids[item.pk]).update(collection_status=StateChoices.COLLECTED)
 					item.stocks.remove(*ids[item.pk])
 					print(ids[item.pk])
@@ -132,7 +131,7 @@ class CollectedStockReturnOrder(ReturnOrder):
 		self.collect_info = ActionInfo.objects.create(by=user)
 		inventory_items = ReturnOrderInventoryItems.objects.select_related('item').filter(return_order=self)
 		for item in inventory_items:
-			if item.item.volume_type == VolumeTypeChoices.STOCKABLE:
+			if item.item.volume_type == VolumeTypeChoices.Rotables:
 				item.return_stocks()
 			else:
 				item.mod_consumable()
@@ -163,9 +162,5 @@ class ReturnOrderInventoryItems(models.Model):
 		self.item.update_quantity(self.returned_qty)
 		self.save(update_fields=['returned_qty'])
 		
-
-
-	
-	
 		
 

@@ -37,8 +37,9 @@ class ShelfLocation(models.Model):
 
 class InventoryItem(models.Model):
     
+    
     name = models.CharField(max_length=200, unique=True)
-    volume_type = models.CharField(max_length=20, choices=VolumeTypeChoices, default=VolumeTypeChoices.STOCKABLE)
+    volume_type = models.CharField(max_length=20, choices=VolumeTypeChoices, default=VolumeTypeChoices.Rotables)
     unit_of_measurement = models.CharField(max_length=20, choices=UnitChoices, default=UnitChoices.PCS)
     quantity = models.PositiveIntegerField(default=0)
     # stock_bal = models.PositiveIntegerField( default=0)
@@ -222,7 +223,7 @@ class FluidInventoryStock(models.Model):
         InventoryItem,
         on_delete=models.CASCADE,
         related_name='non_stock_transactions',
-        limit_choices_to={'volume_type': VolumeTypeChoices.NON_STOCKABLE},
+        limit_choices_to={'volume_type': (VolumeTypeChoices.Expendables, VolumeTypeChoices.Consumables)},
         null=True,
         blank=True
     )
@@ -575,7 +576,7 @@ class DACollectionRequest(models.Model):
     
     @property
     def collected_quantity(self):
-        if self.item.volume_type == VolumeTypeChoices.STOCKABLE:
+        if self.item.volume_type == VolumeTypeChoices.Rotables:
             return  self.stocks.count()
         elif self.consumables:
             return self.consumables.quantity_changed
@@ -700,7 +701,7 @@ class DACollectionRequest(models.Model):
         self.item.save(update_fields=['reserved_quantity'])
     
     def collect(self, stocks):
-        if self.item.volume_type == VolumeTypeChoices.STOCKABLE:
+        if self.item.volume_type == VolumeTypeChoices.Rotables:
             self.stocks.add(*self.item.alloc_stockable_stocks(stocks or [], self.approved_quantity))
         else:
             self.consumables = self.item.alloc_non_stockable_stocks((stocks or [0])[0], self.approved_quantity)
@@ -708,7 +709,7 @@ class DACollectionRequest(models.Model):
     
     def return_request(self, data, return_order):
         stock = data['stocks']
-        if self.item.volume_type == VolumeTypeChoices.STOCKABLE:
+        if self.item.volume_type == VolumeTypeChoices.Rotables:
             stock = self.stocks.filter(id__in=stock, collection_status=StateChoices.COLLECTED)
             qty = return_order.add_stock(self.item, stock, data['serviceable'])
         else:
@@ -719,7 +720,7 @@ class DACollectionRequest(models.Model):
         
         
     # def finish_return(self):
-    #     if self.item.volume_type == VolumeTypeChoices.STOCKABLE:
+    #     if self.item.volume_type == VolumeTypeChoices.Rotables:
     #         stock = self.return_order.non_consumable_stocks.all()
     #         amt = stock.update(collection_status=InventoryStock.InventoryStockCollectionChoices.IN_STOCK)
     #         self.stocks.remove(*stock)

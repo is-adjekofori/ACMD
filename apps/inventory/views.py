@@ -771,7 +771,7 @@ class FluidInventoryStockCreateOrUpdateView(SupervisorPersonnelMixin, View):
         pk = kwargs.get('pk')
         product = get_object_or_404(InventoryItem, pk=product_id)
 
-        if product.volume_type != VolumeTypeChoices.NON_STOCKABLE:
+        if product.volume_type not in (VolumeTypeChoices.Expendables, VolumeTypeChoices.Consumables):
             messages.error(request, "This view is only for non-stockable items.")
             return redirect('inventory')
 
@@ -790,11 +790,10 @@ class FluidInventoryStockCreateOrUpdateView(SupervisorPersonnelMixin, View):
     def post(self, request, *args, **kwargs):
         pk = kwargs.get('pk')
         id = kwargs.get('id')
-        obj = None
         action = 'CREATE'
         product = get_object_or_404(InventoryItem, pk=id)
 
-        if product.volume_type != VolumeTypeChoices.NON_STOCKABLE:
+        if product.volume_type not in (VolumeTypeChoices.Expendables, VolumeTypeChoices.Consumables):
             messages.error(request, "This view is only for non-stockable items.")
             return redirect('inventory')
 
@@ -1439,7 +1438,7 @@ class BaseSelectStockPage(LoginRequiredMixin, UserPassesTestMixin, View):
                 'serviceable': v.get('serviceable'),
                 'stocks': [all_stocks[stock_id] for stock_id in v['stocks'] if stock_id in all_stocks]
             }
-            if v['item__volume_type'] == VolumeTypeChoices.STOCKABLE else
+            if v['item__volume_type'] == VolumeTypeChoices.Rotables else
             {
                 'name': v['item__name'],
                 'quantity': v['stocks'][0],

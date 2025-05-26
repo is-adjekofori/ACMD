@@ -150,7 +150,7 @@ class InventoryManagerCollectReturnView(BaseReturnRequestView):
 		if not self._type == "new":
 			return {'return_request': return_request}
 		
-		if return_request.volume_type == VolumeTypeChoices.STOCKABLE:
+		if return_request.volume_type == VolumeTypeChoices.Rotables:
 			if self.request.POST:
 				StockFormSet = inlineformset_factory(InventoryItem, InventoryStock, form=InventoryStockForm)
 				context = {

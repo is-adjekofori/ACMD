@@ -6,7 +6,7 @@ from django.shortcuts import (render, redirect, get_object_or_404)
 from django.contrib.auth.mixins import (LoginRequiredMixin, UserPassesTestMixin)
 
 from config import settings
-from utils.tools import group_queryset_by_date
+from utils.tools import group_queryset_by_date, construct_search_queryset
 from .forms import (
     InventoryItemForm,
     InventoryStockForm,
@@ -31,7 +31,6 @@ from .models import (
     RequestCart,
     ActionInfo
 )
-from config.settings import LOW_QUANTITY
 from utils.permission import (
     SupervisorMixin,
     SupervisorPersonnelMixin,
@@ -500,71 +499,30 @@ class Inventory(StaffMixin, ListView):
     model = InventoryItem
     context_object_name = 'items'
     template_name = 'inventory/inventory.html'
-    paginate_by = 10
+    paginate_by = 40
+    
+    search_map = {
+        'Name': 'name__icontains',
+        'Part Number': 'part_number__icontains',
+        'Category': 'category__name__icontains',
+    }
 
     def get_queryset(self):
-        queryset = super().get_queryset()
-        search_query = self.request.GET.get('q', '')
-        category = self.request.GET.get('category', '')
-
-        # Apply search query filter if it exists
-        if search_query:
-            queryset = queryset.filter(
-                Q(name__icontains=search_query) |
-                Q(part_number=search_query)
-            )
-
-        # Apply category filter if it exists
-        if category:
-            queryset = queryset.filter(category_name=category)
-
-        return queryset
-
-    def get(self, request):
-        items = InventoryItem.objects.all().order_by('id')
-        categories = Category.objects.all()
-        search_query = self.request.GET.get('q', '')
-        selected_category = self.request.GET.get('category', '')
-
-        low_inventory = InventoryItem.objects.filter(
-            quantity__lte=LOW_QUANTITY
+        return construct_search_queryset(
+            super().get_queryset(),
+            self.search_map,
+            self.request.GET.get('q', None),
+            self.request.GET.get('search-by', None)
         )
-
-        if search_query:
-            items = items.filter(Q(name__icontains=search_query) |
-                                 Q(part_number=search_query))
-
-        if categories:
-            items = items.filter(category__name__icontains=selected_category)
-
-        if low_inventory.count() > 0:
-            if low_inventory.count() > 1:
-                messages.error(request, f'{low_inventory.count()} items have low inventory')
-            else:
-                messages.error(request, f'{low_inventory.count()} item has low inventory')
-
-        low_inventory_ids = InventoryItem.objects.filter(
-            quantity__lte=LOW_QUANTITY
-        ).values_list('id', flat=True)
-
-        context = {
-            'items': items,
-            'low_inventory_ids': low_inventory_ids,
-            'categories': categories,
-            'search_query': search_query,
-            'selected_category': selected_category
-        }
-
-        return render(request, 'inventory/inventory.html', context=context)
-
-
-    def get_context_data(self, request, **kwargs):
+    
+    def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['search_query'] = self.request.GET.get('q', '')
-        context['selected_category'] = self.request.GET.get('category', '')
-        context['categories'] = Category.objects.all()
+        context['search_by'] = self.request.GET.get('search-by', '')
+        context['search_lst'] = self.search_map.keys()
         return context
-
+    
+    
 
 class ExpiringByDateListView(StaffMixin, ListView):
     model = InventoryStock
@@ -650,7 +608,11 @@ class InventoryItemDetailView(LoginRequiredMixin, DetailView):
     model = InventoryItem
     template_name = 'inventory/item_detail.html'
     context_object_name = 'item'
-    paginate_by = 10
+    paginate_by = 30
+    
+    search_map = {
+        'Serial Number': 'serial_number__icontains',
+    }
 
     def get_paginated_queryset(self, queryset):
         """Helper method to paginate a queryset."""
@@ -665,20 +627,17 @@ class InventoryItemDetailView(LoginRequiredMixin, DetailView):
             # If page is out of range, deliver last page of results.
             stocks_page = paginator.page(paginator.num_pages)
         return stocks_page
-
-    def get_filtered_queryset(self, base_queryset, search_query):
-        """Helper method to filter the queryset based on a search query."""
-        if search_query:
-            base_queryset = base_queryset.filter(serial_number__icontains=search_query)
-        return base_queryset
+ 
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         tab = self.request.GET.get('tab', 'available')  # Get the tab from the query string, default to 'available'
-        search_query = self.request.GET.get('search', '')  # Get the search query
+        search_query = self.request.GET.get('q', '')  # Get the search query
         context['tab'] = tab
         context['search_query'] = search_query  # Pass the search query back to the template for persistence
-
+        context['search_by'] = self.request.GET.get('search-by', '')
+        context['search_lst'] = self.search_map.keys()
+        
         # Base queryset filtered by tab
         if tab == 'available':
             base_queryset = self.object.stocks.filter(collection_status=InventoryStock.InventoryStockCollectionChoices.IN_STOCK, status=InventoryStock.GOOD).order_by('created_at')
@@ -692,7 +651,12 @@ class InventoryItemDetailView(LoginRequiredMixin, DetailView):
             base_queryset = self.object.stocks.none()
 
         # Apply search filter
-        filtered_queryset = self.get_filtered_queryset(base_queryset, search_query)
+        filtered_queryset = construct_search_queryset(
+            base_queryset,
+            self.search_map,
+            search_query,
+            self.request.GET.get('search-by', None)
+        )
 
         # Paginate the filtered queryset
         context['stocks'] = self.get_paginated_queryset(filtered_queryset)
@@ -849,7 +813,7 @@ class FluidInventoryStockCreateOrUpdateView(SupervisorPersonnelMixin, View):
 
 class InventoryItemDelete(SupervisorPersonnelMixin, DeleteView):
     model = InventoryItem
-    success_url = reverse_lazy('product')
+    success_url = reverse_lazy('inventory')
     context_object_name = 'items'
     template_name = 'inventory/item_delete.html'
 
@@ -947,15 +911,14 @@ class InventoryStockDeleteView(SupervisorMixin, DeleteView):
     def post(self, request, *args, **kwargs):
         obj = self.get_object()
         item = get_object_or_404(InventoryItem, id=obj.item.id)
-        if obj.reserved or obj.collected:
+        if obj.can_delete():
+            response = self.delete(request, *args, **kwargs)
+            item.quantity -= 1
+            item.save(update_fields=['quantity'])
+        else:
             messages.error(request, "You cannot delete a reserved or collected stock.")
             return redirect(self.get_success_url())
-        response = super().delete(request, *args, **kwargs)
-        item.quantity = item.calculate_stock_quantity()
-        item.save()
 
-
-        # Log the deletion to audit
         AuditLog.objects.create(
             action='DELETE',
             user=request.user,
@@ -967,104 +930,6 @@ class InventoryStockDeleteView(SupervisorMixin, DeleteView):
 
     def get_success_url(self) -> str:
         return reverse_lazy('product-detail', kwargs={'pk':self.get_object().item.id})
-
-
-class SupervisorActiveUsersView(AdminMixin, ListView):
-    User = get_user_model()
-    template_name = 'admin/active_users.html'
-    context_object_name = 'users'
-    paginate_by = 10  # Number of users per page
-
-    def get_queryset(self):
-        # Start with active users
-        queryset = self.User.objects.filter(is_active=True).order_by('rank')
-
-        # Handle search query
-        query = self.request.GET.get('q')
-        if query:
-            queryset = queryset.filter(
-                Q(first_name__icontains=query) |
-                Q(last_name__icontains=query) |
-                Q(rank__icontains=query)
-            ).distinct().order_by('rank')
-
-        return queryset
-
-
-class SupervisorAddUser(SupervisorMixin, View):
-    model = get_user_model()
-    context_object_name = 'users'
-    success_url = reverse_lazy('supervisor_pending_users')
-
-    def get(self, request):
-        return redirect(f"{reverse('signup')}?fr=sp")
-
-
-class ActiveUsersUpdateView(AdminMixin, UpdateView):
-    model = CustomUser
-    fields = ['email', 'first_name', 'last_name', 'rank', 'role']
-    template_name = 'admin/user_update.html'
-    success_url = reverse_lazy('supervisor_active_users')
-
-    def dispatch(self, request, *args, **kwargs):
-        user = self.get_object()
-        if not user.is_active:
-            return redirect(reverse_lazy('supervisor_pending_users'))
-        return super().dispatch(request, *args, **kwargs)
-
-    def form_valid(self, form):
-        original_data = model_to_dict(self.get_object())
-        changes = get_changes(original_data, form.cleaned_data)
-        # If the form is valid, save the user object
-
-        if form.cleaned_data.get('role', '').lower() == RoleChoices.COMMANDER:
-            users = CustomUser.objects.filter(role=RoleChoices.COMMANDER)
-            for user in users:
-                user.role = RoleChoices.ECO
-                user.save()
-
-        user = form.save()
-
-        # Log the update action in the AuditLog
-        AuditLog.objects.create(
-            user=self.request.user,  # The user who made the change
-            action=f"UPDATE",
-            item= f'{self.get_object().__str__()}',
-            details=f'UPDATE: {changes} by {self.request.user.__str__()}'
-        )
-        return super().form_valid(form)
-
-
-class SupervisorUserDetailView(AdminMixin, DetailView):
-    model = CustomUser
-    template_name = 'admin/user_detail.html'
-    context_object_name = 'user'
-
-    def dispatch(self, request, *args, **kwargs):
-        user = self.get_object()
-        if not user.is_active:
-            messages.error(request, "User must be active to view details.")
-            return redirect('user-list')
-        return super().dispatch(request, *args, **kwargs)
-
-    def post(self, request, *args, **kwargs):
-        user = self.get_object()
-        if 'delete' in request.POST:
-            if request.user.role != RoleChoices.CO:
-                return HttpResponseForbidden("You do not have permission to perform this action.")
-            user.deleted = True
-            user.save()
-
-            AuditLog.objects.create(
-                user=request.user,
-                action='DELETE',
-                item=f"Delete #{user}",
-                details=f"Delete user by {user.__str__()} {request.user}"
-            )
-
-            messages.success(request, "User has been marked as deleted.")
-            return redirect('supervisor_active_users')
-        return super().post(request, *args, **kwargs)
 
 
 class CollectionRequestDetailView(LoginRequiredMixin, DetailView):

@@ -19,7 +19,7 @@ class ActionInfo(models.Model):
 
 
 class Category(models.Model):
-    name = models.CharField(max_length=200)
+    name = models.CharField(max_length=200, db_index=True)
 
     class Meta:
         verbose_name_plural = 'categories'
@@ -38,13 +38,13 @@ class ShelfLocation(models.Model):
 class InventoryItem(models.Model):
     
     
-    name = models.CharField(max_length=200, unique=True)
+    name = models.CharField(max_length=200, unique=True, db_index=True)
     volume_type = models.CharField(max_length=20, choices=VolumeTypeChoices, default=VolumeTypeChoices.Rotables)
     unit_of_measurement = models.CharField(max_length=20, choices=UnitChoices, default=UnitChoices.PCS)
     quantity = models.PositiveIntegerField(default=0)
     # stock_bal = models.PositiveIntegerField( default=0)
     category = models.ForeignKey('Category', on_delete=models.SET_NULL, blank=True, null=True, related_name='items')
-    part_number = models.CharField(max_length=200, blank=False, null=False, unique=True)
+    part_number = models.CharField(max_length=200, blank=False, null=False, unique=True, db_index=True)
     item_image = models.ImageField(upload_to='inventory_images/', blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -113,6 +113,9 @@ class InventoryItem(models.Model):
             )
             send_mail(subject, message, settings.DEFAULT_FROM_EMAIL, [user.email for user in CustomUser.objects.filter(role=RoleChoices.INVENTORY_MANAGER)] + [])
         return super().save(*args, **kwargs)
+    
+    def can_delete(self):
+        return self.quantity > self.reserved_quantity
 
 
     def __str__(self):
@@ -138,16 +141,11 @@ class InventoryStock(models.Model):
     warranty = models.PositiveIntegerField(blank=True, null=True)
     purchase_date = models.DateField(null=False)
     status = models.CharField(max_length=1, choices=STOCK_STATUS_CHOICES, default=GOOD)
-    # reserved = models.BooleanField(default=False)
     shelf_location = models.ForeignKey('ShelfLocation', on_delete=models.SET_NULL, blank=False, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=False)
     collection_status = models.CharField(max_length=5, choices=InventoryStockCollectionChoices, default=InventoryStockCollectionChoices.IN_STOCK)
-    # collected_by = models.ForeignKey(
-    #     settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='collector'
-    # )
-    # collection_date = models.DateTimeField(null=True, blank=True)
     disposed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='disposed_by'
     )
@@ -158,9 +156,6 @@ class InventoryStock(models.Model):
         constraints = [
             models.UniqueConstraint(fields=['item', 'serial_number'], name='unique_item_stock')
     ]
-    
-    
-    
     
     @property
     def collected_by(self):
@@ -199,6 +194,8 @@ class InventoryStock(models.Model):
             return self.purchase_date + relativedelta(months=self.warranty)
         return None
     
+    def can_delete(self):
+        return self.collection_status == self.InventoryStockCollectionChoices.IN_STOCK and self.item.can_delete()
 
     def __str__(self):
         return f"{self.item.name} # SN - {self.serial_number} "

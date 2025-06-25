@@ -1,6 +1,6 @@
 from itertools import groupby
 from operator import attrgetter
-
+from django.db.models import Q
 from django.core.mail import send_mail
 from django.utils.crypto import get_random_string
 from django.conf import settings
@@ -28,3 +28,15 @@ def group_queryset_by_date(queryset):
         count += 1
         
     return grouped_result, count
+
+
+def construct_search_queryset(queryset, search_map, query, search_by):
+    if query:
+        if search_by:
+            queryset = queryset.filter(**{search_map[search_by]: query})
+        else:
+            _filter = Q()
+            for i in search_map.values():
+                _filter = _filter | Q(**{i: query})
+            queryset = queryset.filter(_filter)
+    return queryset

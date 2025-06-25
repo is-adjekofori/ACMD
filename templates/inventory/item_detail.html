@@ -15,7 +15,7 @@
         <nav aria-label="breadcrumb" class="mb-4">
           <ol class="breadcrumb small">
             <li class="breadcrumb-item"><a href="{% url 'index' %}" class="text-decoration-none">Dashboard</a></li>
-            <li class="breadcrumb-item active" aria-current="page"><a href="{% url 'da_request_list' %}" class="text-decoration-none">Parts</a></li>
+            <li class="breadcrumb-item active" aria-current="page"><a href="{% url 'inventory' %}" class="text-decoration-none">Inventory</a></li>
             <li class="breadcrumb-item active" aria-current="page">{{ item.name }}</li>
           </ol>
         </nav>
@@ -26,7 +26,7 @@
         {% else %}
         <a href="{% url 'add-nonstockable' item.id %}" class="btn btn-primary"> <i class="bi bi-plus-circle me-1"></i>Add Item </a>
         {% endif %} {% endif %}
-        <a href="{% url 'inventory' %}" class="btn btn-outline-secondary ms-2"> <i class="bi bi-arrow-left me-1"></i>Back </a>
+        <a href="{% url 'delete_product' item.id %}" class="btn btn-outline-danger ms-2"><i class="bi bi-trash"></i> Delete </a>
       </div>
     </div>
 
@@ -185,25 +185,27 @@
         <!-- Tab Content -->
         <div class="tab-content mt-2 mb-2">
           <div class="tab-pane fade show active">
-            <!-- Tab Title -->
-            <h5 class="text-secondary mb-3">{% if tab == 'available' %}Available Stock {% elif tab == 'bad'%}Defective Stock {% elif tab == 'collected'%}Collected Stock {% endif %}</h5>
+            <div class="d-flex justify-content-between align-items-center">
+              <!-- Tab Title -->
+              <h5 class="text-secondary mb-3">{% if tab == 'available' %}Available Stock {% elif tab == 'bad'%}Defective Stock {% elif tab == 'collected'%}Collected Stock {% endif %}</h5>
 
-            <!-- Search Bar in Template 2 Style -->
-            <div class="mb-4">
-              <form method="get" action="" class="row g-2">
-                <input type="hidden" name="tab" value="{{ tab }}" />
-                <div class="col-md-10">
-                  <div class="input-group">
-                    <span class="input-group-text bg-light border-end-0">
-                      <i class="bi bi-search text-primary"></i>
-                    </span>
-                    <input type="text" name="search" class="form-control border-start-0" placeholder="Search by Serial Number" value="{{ request.GET.search|default:"" }}">
-                  </div>
+              <!-- Search and Filters -->
+              <div class="row mb-4">
+                <div class="col-md-8">
+                  <form method="get" class="d-flex gap-2" style="width: 650px">
+                    <select name="search-by" class="form-select border-0 form-select-sm" aria-label="Default select example" style="width: 25%">
+                      <option value="">All</option>
+                      {% for i in search_lst %}
+				              <option value="{{i}}" {% if search_by == i %}selected{% endif %}>{{i}}</option>
+                      {% endfor %}
+                    </select>
+                    <div class="input-group">
+                      <input type="text" name="q" placeholder="Search by Designation or Part Number" class="form-control form-control-sm" value="{{ request.GET.q }}" />
+                      <button type="submit" class="btn btn-outline-secondary px-4"><i class="bi bi-search me-1"></i>Search</button>
+                    </div>
+                  </form>
                 </div>
-                <div class="col-md-2">
-                  <button type="submit" class="btn btn-primary w-100"><i class="bi bi-search me-1"></i>Search</button>
-                </div>
-              </form>
+              </div>
             </div>
 
             <!-- Data Table in Template 2 Style -->

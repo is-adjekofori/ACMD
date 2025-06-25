@@ -27,12 +27,13 @@
       <!-- Search and action buttons section -->
       <div class="d-flex flex-column flex-sm-row gap-2 align-items-stretch align-items-sm-center">
         <form method="GET" action="{% url 'inventory' %}" class="d-flex">
-          <div class="input-group">
+          <div class="input-group rounded-3" style="width: 600px">
             <input type="text" name="q" class="form-control border-end-0" placeholder="Search for items" aria-label="Search for items" />
-            <span class="input-group-text bg-white border-start-0">
+
+            <button class="btn btn-outline-light" type="submit" id="button-addon1">
               <i class="bi bi-search text-muted"></i>
-            </span>
-            <button type="submit" class="btn btn-primary">Search</button>
+              Search
+            </button>
           </div>
         </form>
 

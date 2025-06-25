@@ -1,22 +1,31 @@
 from .forms import CustomUserCreationForm, CustomLoginForm, ProfileForm
-from django.contrib import messages
-from django.core.files.uploadedfile import InMemoryUploadedFile  # For handling file uploads
 from django.db import models  # For handling model instances
-from utils.tools import send_otp_to_email
+from utils.tools import send_otp_to_email, construct_search_queryset
 from django.core.mail import send_mail
 from django.contrib.auth.tokens import default_token_generator
 from django.contrib.sites.shortcuts import get_current_site
 from django.conf import settings
-from django.contrib.auth import get_user_model, login
-from django.shortcuts import render, redirect, reverse
+from django.contrib.auth import login
 from django.contrib.auth.models import auth
-from django.contrib.auth.mixins import LoginRequiredMixin
-from django.views.generic import View, UpdateView
-from django.urls import reverse_lazy
-from utils.permission import SupervisorMixin
 
+from django.http import HttpResponseForbidden
+from django.urls import reverse_lazy, reverse
+from django.views.generic import (View, UpdateView, ListView, DetailView)
+from django.shortcuts import (render, redirect)
+from django.contrib.auth.mixins import (LoginRequiredMixin)
 
-
+from config import settings
+from utils.permission import (
+    SupervisorMixin,
+    AdminMixin,
+)
+from django.contrib import messages
+from django.db.models import Q
+from django.forms.models import model_to_dict
+from django.core.files.uploadedfile import InMemoryUploadedFile  # For handling file uploads
+from django.contrib.auth import get_user_model
+from utils.choices import RoleChoices
+from ..inventory.models import AuditLog
 
 CustomUser = get_user_model()
 
@@ -213,8 +222,6 @@ def logout(request):
     auth.logout(request)
     return redirect("/")
 
-# Create your views here.
-
 
 class UpdateProfileView(LoginRequiredMixin, UpdateView):
     model = CustomUser
@@ -230,3 +237,105 @@ class UpdateProfileView(LoginRequiredMixin, UpdateView):
         # Additional logic before saving, if necessary
         return super().form_valid(form)
 
+
+class SupervisorActiveUsersView(AdminMixin, ListView):
+    model = get_user_model()
+    template_name = 'user/active_users.html'
+    context_object_name = 'users'
+    paginate_by = 30  # Number of users per page
+    
+    search_map = {
+        'Name': 'last_name__icontains',
+        'Email': 'email__icontains',
+       
+    }
+    
+    def get_queryset(self):
+        return construct_search_queryset(
+            super().get_queryset(),
+            self.search_map,
+            self.request.GET.get('q', None),
+            self.request.GET.get('search-by', None)
+        )
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['search_query'] = self.request.GET.get('q', '')
+        context['search_by'] = self.request.GET.get('search-by', '')
+        context['search_lst'] = self.search_map.keys()
+        return context
+
+class SupervisorAddUser(SupervisorMixin, View):
+    model = get_user_model()
+    context_object_name = 'users'
+    success_url = reverse_lazy('supervisor_pending_users')
+
+    def get(self, request):
+        return redirect(f"{reverse('signup')}?fr=sp")
+
+
+class ActiveUsersUpdateView(AdminMixin, UpdateView):
+    model = CustomUser
+    template_name = 'user/user_update.html'
+    fields = ['email', 'first_name', 'last_name', 'rank', 'role']
+    success_url = reverse_lazy('supervisor_active_users')
+
+    def dispatch(self, request, *args, **kwargs):
+        user = self.get_object()
+        if not user.is_active:
+            return redirect(reverse_lazy('supervisor_pending_users'))
+        return super().dispatch(request, *args, **kwargs)
+
+    def form_valid(self, form):
+        original_data = model_to_dict(self.get_object())
+        changes = get_changes(original_data, form.cleaned_data)
+        # If the form is valid, save the user object
+
+        if form.cleaned_data.get('role', '').lower() == RoleChoices.COMMANDER:
+            users = CustomUser.objects.filter(role=RoleChoices.COMMANDER)
+            for user in users:
+                user.role = RoleChoices.ECO
+                user.save()
+
+        user = form.save()
+
+        # Log the update action in the AuditLog
+        AuditLog.objects.create(
+            user=self.request.user,  # The user who made the change
+            action=f"UPDATE",
+            item= f'{self.get_object().__str__()}',
+            details=f'UPDATE: {changes} by {self.request.user.__str__()}'
+        )
+        return super().form_valid(form)
+
+
+class SupervisorUserDetailView(AdminMixin, DetailView):
+    model = CustomUser
+    template_name = 'user/user_detail.html'
+    context_object_name = 'user'
+
+    def dispatch(self, request, *args, **kwargs):
+        user = self.get_object()
+        if not user.is_active:
+            messages.error(request, "User must be active to view details.")
+            return redirect('user-list')
+        return super().dispatch(request, *args, **kwargs)
+
+    def post(self, request, *args, **kwargs):
+        user = self.get_object()
+        if 'delete' in request.POST:
+            if request.user.role != RoleChoices.CO:
+                return HttpResponseForbidden("You do not have permission to perform this action.")
+            user.deleted = True
+            user.save()
+
+            AuditLog.objects.create(
+                user=request.user,
+                action='DELETE',
+                item=f"Delete #{user}",
+                details=f"Delete user by {user.__str__()} {request.user}"
+            )
+
+            messages.success(request, "User has been marked as deleted.")
+            return redirect('supervisor_active_users')
+        return super().post(request, *args, **kwargs)

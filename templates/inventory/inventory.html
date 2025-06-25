@@ -1,127 +1,139 @@
-{% extends 'base.html' %}
-{% block css %}
+{% extends 'admin/admin_base.html' %} {% block content %}
+<div class="container-fluid py-4">
+  <div class="row mb-4">
+    <div class="col-12">
+      <div class="container-fluid mb-5">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
+          <div class="mb-3 mb-md-0">
+            <h2 class="fw-bold mb-1">Inventory</h2>
+            <div class="bg-dark" style="height: 3px; width: 60px"></div>
+          </div>
+
+          <a href="{%url 'add_inventory'%}" class="btn btn-outline-primary"> <i class="fas fa-plus-circle me-2"></i>Add New Inventory </a>
+        </div>
+
+        <!-- Optional breadcrumb navigation -->
+        <nav aria-label="breadcrumb" class="mb-4">
+          <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="{% url 'index' %}" class="text-decoration-none">Dashboard</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Inventory</li>
+          </ol>
+        </nav>
+      </div>
+
+      <div class="custom-card shadow-sm border-0">
+        <div class="card-body">
+          <!-- Search and Filters -->
+          <div class="row mb-4">
+            <div class="col-md-8">
+              <form method="get" class="d-flex gap-2" style="width: 650px">
+                <select name="search-by" class="form-select border-0 form-select-sm" aria-label="Default select example" style="width: 25%">
+                  <option value="">All</option>
+                  {% for i in search_lst %}
+
+				  <option value="{{i}}" {% if search_by == i %}selected{% endif %}>{{i}}</option>
+				  {% endfor %}
+                </select>
+                <div class="input-group">
+                  <input type="text" name="q" placeholder="Search by Designation or Part Number" class="form-control form-control-sm" value="{{ request.GET.q }}" />
+                  <button type="submit" class="btn btn-outline-secondary px-4"><i class="bi bi-search me-1"></i>Search</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Users Table -->
+          <div class="table-responsive">
+            <table class="table table-hover align-middle">
+              <thead class="table-light">
+                <tr>
+                  <th scope="col" style="width: 5%">#</th>
+                  <th scope="col" style="width: 20%">Image</th>
+                  <th scope="col" style="width: 15%">Designation</th>
+                  <th scope="col" style="width: 15%">Category</th>
+                  <th scope="col" style="width: 15%">Part Number</th>
+                  <th scope="col" style="width: 15%">Quantity</th>
+                  <th scope="col" style="width: 15%" class="text-center">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in items %}
+                <tr>
+                  <td>{{ forloop.counter }}</td>
+                  <td class="align-middle">
+                    {% if item.item_image %}
+                    <img src="{{item.item_image.url}}" class="item-image" alt="item_image" />
+                    {% else %}
+                    <img src="../../media/inventory_images/placeholder.jpg" class="item-image" alt="item_image" />
+                    {% endif %}
+                  </td>
+                  <td>
+                    <span class="text-dark">{{ item.name }}</span>
+                  </td>
+                  <td>
+                    <span class="badge bg-light text-dark">{{ item.category.name }}</span>
+                  </td>
+                  <td>
+                    <small>{{ item.part_number }}</small>
+                  </td>
+                  {% if item.id in low_inventory_ids %}
+                  <td class="text-danger">{{ item.quantity }} {{ item.unit_of_measurement }}</td>
+                  {% else %}
+                  <td class="text-success fw-bold">{{ item.quantity }} {{ item.unit_of_measurement }}</td>
+                  {% endif %}
+                  <td class="text-center">
+                    <a href="{% url 'inventory_detail' item.id %}" class="btn btn-outline-primary btn-sm"> <i class="bi bi-eye me-1"></i>Details </a>
+                  </td>
+                </tr>
+                {% empty %}
+                <tr>
+                  <td colspan="7" class="text-center py-4">
+                    <div class="empty-state">
+                      <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                      <p class="text-muted">No Item In Inventory.</p>
+                    </div>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination -->
+          {% if page_obj.has_other_pages %}
+          <div class="d-flex justify-content-between align-items-center mt-4">
+            <p class="text-muted small">Showing {{ page_obj.start_index }} to {{ page_obj.end_index }} of {{ page_obj.paginator.count }} users</p>
+            {% include 'pagination.html' %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <style>
-.item-image {
+  .avatar-circle {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+  }
+
+  .item-image {
     width: 4rem;
     height: 3.5rem;
-}
-
-.dropdown-item.active a {
-	color: white;
-}
+  }
 </style>
-{% endblock css %}
-{% block content %}
-	{% if messages %}
-		<div class="row mt-3">
-			{% for message in messages %}
-				{% if message.tags == 'error' %}
-					<div class="col-md-10 col-12 mx-auto alert alert-danger">
-						{{ message }}
-					</div>
-				{% else %}
-					<div class="col-md-10 col-12 mx-auto alert alert-success">
-						{{ message }}
-					</div>
-				{% endif %}
-			{% endfor %}
-		</div>
-	{% endif %}
-	<div class="row w-100 p-0 m-0">
-		<!-- This portion was altered by Ayomide Atoro -->
-		<div class="col-md-12 col-12 mx-auto mt-5">
-			<div class="row justify-content-between flex-nowrap">
-				<div class="col-8">
-					<div class="row w-100">
-						<form method="GET" action="{% url 'inventory' %}" class="col-lg-9 col-8 form-inline d-flex gap-3">
-							<div class="form-group"></div>
-							<input type="text" name="q" class="form-control mr-2 shadow-lg border border-success" placeholder="Search for items">
-							<button type="submit" class="btn btn-success">Search</button>
-						</form>
-						<div class="dropdown col-4 col-lg-3 flex-nowrap">
-							{% comment %} <span class="pe-3 fw-bold fs-5">Category:</span> {% endcomment %}
-							<button class="btn btn-outline-success dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-								{% if not selected_category %}
-									All
-								{% else %}
-									{{selected_category}}
-								{% endif %}
-							</button>
-							<ul class="dropdown-menu">
-							<li><a class="dropdown-item {% if not selected_category %}active text-white{% endif %}" href="{% url 'inventory' %}?q={{ search_query }}">All</a></li>
-							{% for category in categories %}
-								<li  class="{% if category.name == selected_category %}active text-white bg-success{% endif %} dropdown-item"><a class=" text-success {% if category.name == selected_category %} text-white {% endif %}" href="{% url 'inventory' %}?q={{ search_query }}&category={{ category.name }}">{{ category.name }}</a></option>
-							{% endfor %}
-							</ul>
-						</div>
-					</div>
-				</div>
-				{% if request.user.role == DA %}
-					<div class="col-4 text-center align-middle px-3">
-						<div class="w-100">
-							<a href="{% url 'da_request_collection' %}" class="w-100 btn btn-outline-secondary">Collect Items</a>
-						</div>
-					</div> 
-				{% endif %}
-			</div>
-
-			<table class="table table-hover table-striped mt-5">
-				<thead>
-					<tr>
-						<th class="text-center align-middle" scope="col">ID</th>
-						<th class="text-center align-middle" scope="col">Image</th>
-						<th class="text-center align-middle" scope="col">Designation</th>
-						<th class="text-center align-middle" scope="col">Qty</th>
-						<th class="text-center align-middle" scope="col">Category</th>
-						<!-- This line was added by Ayomide Atoro -->
-						<!-- <th scope="col">Part number</th>
-						<th scope="col">SN number</th>  -->
-						<th scope="col"></th>
-					</tr>
-				</thead>
-				<tbody>
-					{% if items|length == 0 %}
-					<tr>
-						<th class="text-center align-middle" scope="row">-</th>
-						<td class="text-center align-middle">-</td>
-						<td class="text-center align-middle">-</td>
-						<td class="text-center align-middle">-</td>
-						<td class="text-center align-middle">-</td>
-					</tr>
-					{% endif %}
-
-					{% for item in items %}
-					<tr>
-						<th scope="row" class="text-center align-middle">{{ forloop.counter }}</th>
-						<td class="text-center align-middle">
-							{% if item.item_image %}
-								<img src="{{item.item_image.url}}" class="item-image" alt="item_image">
-							{% else %}
-								<img src="../../media/inventory_images/placeholder.jpg" class="item-image"  alt="item_image">
-							{% endif %}
-						</td>
-						<td class="text-center align-middle">{{ item.name }}</td>
-						{% if item.id in low_inventory_ids %}
-							<td class="text-center align-middle text-danger">{{ item.quantity }} {{ item.unit_of_measurement }}</td>
-						{% else %}
-							<td class="text-center align-middle text-success">{{ item.quantity }} {{ item.unit_of_measurement }}</td>
-						{% endif %}
-						<td class="text-center align-middle">{{ item.category.name }}</td>
-					
-						<td class="text-center align-middle"><a href="{% url 'product-detail' item.id %}" class="btn btn-outline-primary">Details</a></td>
-						<!-- This next line was Added by Ayomide Atoro -->
-						<!--  -->
-						{% comment %} <td><a href="{% url 'delete-item' item.id %}" class="btn btn-secondary">Delete</a></td> {% endcomment %}
-					</tr>
-					{% empty %}
-            			<p class="px-3 py-4 fw-bold">No items found.</p>
-					{% endfor %}
-				</tbody>
-			</table>
-			<!-- Pagination -->
-			{% if page_obj.has_other_pages %}
-    {% include 'pagination.html' %}
-{% endif %}
-		</div>
-	</div>
-{% endblock content %}
+{% endblock %}

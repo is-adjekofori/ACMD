@@ -1105,7 +1105,7 @@ class AuditLogView(StaffMixin, ListView):
     model = AuditLog
     template_name = 'inventory/audit_log.html'
     context_object_name = 'audit_logs'
-    paginate_by = 10
+    paginate_by = 50
 
     def get_queryset(self):
         queryset = AuditLog.objects.all().order_by('-timestamp')

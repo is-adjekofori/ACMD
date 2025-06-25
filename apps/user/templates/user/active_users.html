@@ -27,9 +27,9 @@
                 <div class="col-md-8">
                   <form method="get" class="d-flex gap-2" style="width: 650px">
                     <select name="search-by" class="form-select border-0 form-select-sm" aria-label="Default select example" style="width: 25%">
-                      <option value="">All</option>
+                      <option value="" class="fw-bold text-muted">Filter</option>
                       {% for i in search_lst %}
-				              <option value="{{i}}" {% if search_by == i %}selected{% endif %}>{{i}}</option>
+				              <option value="{{i}}" {% if search_by == i %}selected{% endif %}>By {{i}}</option>
                       {% endfor %}
                     </select>
                     <div class="input-group">

@@ -1,38 +1,188 @@
-{% extends 'base.html' %}
-
-{% block content %}
-<div class="container mt-4">
-    <h1 class="mb-4">Audit Logs</h1>
-
-    <!-- Search Form -->
-    <form method="get" action="{% url 'audit_log' %}" class="form-inline mb-4 d-flex gap-3">
-        <input type="text" name="q" class="form-control mr-2 border border-success" placeholder="Search audit logs..." value="{{ search_query }}">
-        <button type="submit" class="btn btn-success">Search</button>
-    </form>
-
-    <!-- Audit Log List -->
-    <div class="audit-log-list">
-        {% for log in audit_logs %}
-            <div class="custom-card mb-4">
-                <div class="card-header">
-                    <strong>{{ log.user }}</strong> performed <strong>{{ log.get_action_display }}</strong> on <strong>{{ log.item }}</strong>
-                    <span class="float-right">{{ log.timestamp }}</span>
-                </div>
-                <div class="card-body">
-                    <h5 class="card-title">Details:</h5>
-                    <p class="card-text">{{ log.details|default:"No details provided." }}</p>
-                </div>
-            </div>
-        {% empty %}
-            <div class="alert alert-warning" role="alert">
-                No audit logs found.
-            </div>
-        {% endfor %}
+{% extends 'base.html' %} {% block content %}
+<div class="page-container mb-4">
+  <div class="container-fluid mb-5">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
+      <div class="mb-3 pt-4">
+        <h2 class="fw-bold mb-1">Audit Logs</h2>
+        <div class="bg-dark" style="height: 3px; width: 60px"></div>
+      </div>
     </div>
 
-    <!-- Pagination -->
-    {% if page_obj.has_other_pages %}
-    {% include 'pagination.html' %}
-{% endif %}
+    <!-- Optional breadcrumb navigation -->
+    <nav aria-label="breadcrumb" class="mb-4">
+      <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'index' %}" class="text-decoration-none">Dashboard</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Audit Logs</li>
+      </ol>
+    </nav>
+  </div>
+
+  <!-- Search Results Info -->
+  {% if search_query %}
+  <div class="alert alert-info d-flex align-items-center mb-4">
+    <i class="bi bi-info-circle me-2"></i>
+    <span>Showing results for "<strong>{{ search_query }}</strong>" - {{ audit_logs|length }} log(s) found</span>
+  </div>
+  {% endif %}
+
+  <!-- Audit Logs Content -->
+  <div class="custom-card">
+    {% if audit_logs %}
+    <div class="card-header bg-light">
+      <div class="d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 fw-semibold text-dark">
+          <i class="bi bi-list-ul me-2"></i>
+          Activity Timeline
+        </h5>
+        <!-- Search and Filters -->
+        <div class="row mb-4">
+          <div class="col-md-8">
+            <form method="get" class="d-flex gap-2" style="width: 650px">
+              <select name="search-by" class="form-select border-0 form-select-sm" aria-label="Default select example" style="width: 25%">
+                <option value="" class="fw-bold text-muted">Filter</option>
+                {% for i in search_lst %} 
+                    <option value="{{i}}" {% if search_by == i %}selected{% endif %}>By {{i}}</option>
+                {% endfor %}
+              </select>
+              <div class="input-group">
+                <input type="text" name="q" placeholder="Search by Designation or Part Number" class="form-control form-control-sm" value="{{ request.GET.q }}" />
+                <button type="submit" class="btn btn-outline-secondary px-4"><i class="bi bi-search me-1"></i>Search</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-responsivbe shadow">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th scope="col" class="text-start"><i class="bi bi-person me-1"></i>User</th>
+          <th scope="col" class="text-center"><i class="bi bi-activity me-1"></i>Action</th>
+          <th scope="col" class="text-start"><i class="bi bi-box me-1"></i>Item</th>
+          <th scope="col" class="text-center"><i class="bi bi-clock me-1"></i>Timestamp</th>
+          <th scope="col" class="text-center">Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in audit_logs %}
+        <tr class="inventory-row">
+          <td>
+            <div class="d-flex align-items-center">
+              <div class="bg-secondary rounded-circle d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px; font-size: 0.75rem; color: white">
+                {{ log.user.first_name|first|upper }}{{ log.user.last_name|first|upper }}
+              </div>
+              <div>
+                <div class="fw-medium text-dark">{{ log.user }}</div>
+                <small class="text-muted">{{ log.user.get_role_display }}</small>
+              </div>
+            </div>
+          </td>
+          <td class="text-center">
+            {% if log.action == 'CREATE' %}
+            <span class="badge badge-success"> <i class="bi bi-plus-circle me-1"></i>{{ log.get_action_display }} </span>
+            {% elif log.action == 'UPDATE' %}
+            <span class="badge badge-warning"> <i class="bi bi-pencil-square me-1"></i>{{ log.get_action_display }} </span>
+            {% elif log.action == 'DELETE' %}
+            <span class="badge badge-danger"> <i class="bi bi-trash me-1"></i>{{ log.get_action_display }} </span>
+            {% else %}
+            <span class="badge bg-secondary"> <i class="bi bi-gear me-1"></i>{{ log.get_action_display }} </span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="fw-medium text-dark">{{ log.item }}</div>
+            {% if log.item.category %}
+            <small class="text-muted">{{ log.item.category }}</small>
+            {% endif %}
+          </td>
+          <td class="text-center">
+            <div class="fw-medium text-dark">{{ log.timestamp|date:"M d, Y" }}</div>
+            <small class="text-muted">{{ log.timestamp|date:"H:i A" }}</small>
+          </td>
+          <td class="text-center">
+            {% if log.details %}
+            <button class="btn btn-outline-secondary btn-sm accordion-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#details-{{ log.id }}" aria-expanded="false">
+              <i class="bi bi-chevron-down"></i>
+            </button>
+            {% else %}
+            <span class="text-muted">
+              <i class="bi bi-dash"></i>
+            </span>
+            {% endif %}
+          </td>
+        </tr>
+        {% if log.details %}
+        <tr>
+          <td colspan="5" class="p-0 border-0">
+            <div class="collapse" id="details-{{ log.id }}">
+              <div class="p-3 bg-light border-top">
+                <div class="d-flex align-items-start">
+                  <i class="bi bi-info-circle text-primary me-2 mt-1"></i>
+                  <div>
+                    <h6 class="text-dark mb-2">Activity Details</h6>
+                    <p class="text-muted mb-0">{{ log.details }}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </td>
+        </tr>
+        {% endif %} {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <!-- Empty State -->
+  <div class="empty-state">
+    <div class="empty-state-icon">
+      <i class="bi bi-journal-x"></i>
+    </div>
+    <h4 class="text-dark mb-2">No Audit Logs Found</h4>
+    <p class="text-muted mb-3">{% if search_query %} No logs match your search criteria "{{ search_query }}". {% else %} There are no audit logs to display at this time. {% endif %}</p>
+    {% if search_query %}
+    <a href="{% url 'audit_log' %}" class="btn btn-primary btn-pill">
+      <i class="bi bi-arrow-left me-1"></i>
+      View All Logs
+    </a>
+    {% endif %}
+  </div>
+  {% endif %}
 </div>
+
+<!-- Pagination -->
+{% if page_obj.has_other_pages %}
+<div class="d-flex justify-content-center mt-4">{% include 'pagination.html' %}</div>
+{% endif %}
+
+<!-- Additional Styles for Print -->
+<style>
+  @media print {
+    .actions-toolbar,
+    .pagination,
+    .btn,
+    .dropdown {
+      display: none !important;
+    }
+
+    .page-container {
+      max-width: none !important;
+      padding: 0 !important;
+    }
+
+    .custom-card {
+      box-shadow: none !important;
+      border: 1px solid #dee2e6 !important;
+    }
+
+    .table {
+      font-size: 0.875rem;
+    }
+
+    .collapse {
+      display: block !important;
+    }
+  }
+</style>
 {% endblock %}

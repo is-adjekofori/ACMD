@@ -76,7 +76,7 @@
                   <input class="form-check-input select-all-checkbox" type="checkbox" id="select-all-checkbox" />
                 </div>
               </th>
-              <th>Request ID</th>
+              <th>#</th>
               <th>Requested At</th>
               <th>Work Order</th>
               <th>Status</th>
@@ -92,7 +92,7 @@
                 </div>
               </td>
               <td>
-                <span class="fw-medium">{{ req.rid }}</span>
+                <span class="fw-bold text-muted">{{ forloop.counter }}</span>
               </td>
               <td>
                 <div>{{ req.create_info.at|date:"d M, Y" }}</div>
@@ -110,17 +110,82 @@
               </td>
               <td class="text-end">
                 <div class="d-flex gap-2 justify-content-end">
-                  <button
-                    type="button"
-                    class="btn btn-outline-danger btn-sm btn-pill reject-btn"
-                    data-bs-toggle="modal"
-                    data-bs-target="#rejectConfirmModal"
-                    data-request-id="{{ req.id }}"
-                    data-request-rid="{{ req.rid }}"
-                    data-url="{% url 'reject_request' req.id %}"
-                  >
-                    <i class="bi bi-x-circle me-1"></i>Reject
+                  <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#details-{{ req.id }}" aria-expanded="false" aria-controls="details-{{ req.id }}">
+                    <i class="bi bi-chevron-down me-1"></i>Details
                   </button>
+                </div>
+              </td>
+            </tr>
+            <tr class="border-bottom">
+              <td colspan="6" class="p-0">
+                <div class="collapse" id="details-{{ req.id }}">
+                  <div class="p-4 bg-light">
+                    <div class="d-flex justify-content-between">
+                      <div class="d-flex flex-wrap jus mb-3">
+                        <div class="me-4 mb-2">
+                          <span class="text-muted small">Request ID</span>
+                          <div class="fw-medium">{{ req.rid }}</div>
+                        </div>
+                        <div class="me-4 mb-2">
+                          <span class="text-muted small">Total Items</span>
+                          <div class="fw-medium">{{ req.da_request.count }}</div>
+                        </div>
+                        <div class="me-4 mb-2">
+                          <span class="text-muted small">Status</span>
+                          <div class="fw-medium">{{ req.get_status_display }}</div>
+                        </div>
+                        <div class="mb-2">
+                          <span class="text-muted small">Created</span>
+                          <div class="fw-medium">{{ req.create_info.at|date:"F d, Y H:i A" }}</div>
+                        </div>
+                      </div>
+                      <div class="">
+                        <button
+                          type="button"
+                          class="btn btn-outline-danger btn-sm btn-pill reject-btn"
+                          data-bs-toggle="modal"
+                          data-bs-target="#rejectConfirmModal"
+                          data-request-id="{{ req.id }}"
+                          data-request-rid="{{ req.rid }}"
+                          data-url="{% url 'reject_request' req.id %}"
+                        >
+                          <i class="bi bi-x-circle me-1"></i>Reject
+                        </button>
+                      </div>
+                    </div>
+
+                    <div class="table-responsive">
+                      <table class="table table-sm table-striped align-middle mb-0 border">
+                        <thead class="table-light">
+                          <tr>
+                            <th class="ps-3">Item</th>
+                            <th class="text-center">Requested Qty</th>
+                            <th class="text-center">Forwarded Qty</th>
+                            <th class="text-center pe-3">Approved Qty</th>
+                            <th class="text-center pe-3">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {% for da_req in req.da_request.all %}
+                          <tr>
+                            <td class="ps-3 py-2">{{ da_req.item }}</td>
+                            <td class="text-center py-2">{{ da_req.requested_quantity }}</td>
+                            {% if da_req.forwarded_quantity %}
+                            <td class="text-center pe-3 py-2">{{ da_req.forwarded_quantity }}</td>
+                            {% else %}
+                            <td class="text-center fw-bold pe-3 py-2">NaN</td>
+                            {% endif %} {% if da_req.approved_quantity %}
+                            <td class="text-center pe-3 py-2">{{ da_req.approved_quantity }}</td>
+                            {% else %}
+                            <td class="text-center fw-bold pe-3 py-2">NaN</td>
+                            {% endif %}
+                            <td class="text-center fw-bold text-primary pe-3 py-2">{{ da_req.get_status_display }}</td>
+                          </tr>
+                          {% endfor %}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
                 </div>
               </td>
             </tr>

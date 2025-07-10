@@ -60,10 +60,10 @@
       <thead>
         <tr>
           <th scope="col" class="text-start"><i class="bi bi-person me-1"></i>User</th>
-          <th scope="col" class="text-center"><i class="bi bi-activity me-1"></i>Action</th>
-          <th scope="col" class="text-start"><i class="bi bi-box me-1"></i>Item</th>
+          <th scope="col" class="text-center"><i class="bi bi-activity me-1"></i>Action Type</th>
+          <th scope="col" class="text-start"><i class="bi bi-box me-1"></i>Action</th>
           <th scope="col" class="text-center"><i class="bi bi-clock me-1"></i>Timestamp</th>
-          <th scope="col" class="text-center">Details</th>
+          <th scope="col" class="text-center">Description</th>
         </tr>
       </thead>
       <tbody>
@@ -81,48 +81,53 @@
             </div>
           </td>
           <td class="text-center">
-            {% if log.action == 'CREATE' %}
-            <span class="badge badge-success"> <i class="bi bi-plus-circle me-1"></i>{{ log.get_action_display }} </span>
-            {% elif log.action == 'UPDATE' %}
-            <span class="badge badge-warning"> <i class="bi bi-pencil-square me-1"></i>{{ log.get_action_display }} </span>
-            {% elif log.action == 'DELETE' %}
-            <span class="badge badge-danger"> <i class="bi bi-trash me-1"></i>{{ log.get_action_display }} </span>
+            {% if log.action_type == 'CREATE' %}
+            <span class="badge fw-bold badge-success"> <i class="bi bi-plus-circle me-1"></i>{{ log.get_action_type_display }} </span>
+            {% elif log.action_type == 'UPDATE' %}
+            <span class="badge fw-bold badge-primary"> <i class="bi bi-pencil-square me-1"></i>{{ log.get_action_type_display }} </span>
+            {% elif log.action_type == 'DELETE' %}
+            <span class="badge fw-bold badge-danger"> <i class="bi bi-trash me-1"></i>{{ log.get_action_type_display }} </span>
+            {% elif log.action_type == 'REJECT' %}
+            <span class="badge fw-bold badge-warning"> <i class="bi bi-trash me-1"></i>{{ log.get_action_type_display }} </span>
+            {% elif log.action_type == 'APPROVE' %}
+            <span class="badge fw-bold badge-light text-dark"> <i class="bi bi-trash me-1"></i>{{ log.get_action_type_display }} </span>
             {% else %}
-            <span class="badge bg-secondary"> <i class="bi bi-gear me-1"></i>{{ log.get_action_display }} </span>
+            <span class="badge fw-bold bg-secondary"> <i class="bi bi-gear me-1"></i>{{ log.get_action_type_display }} </span>
             {% endif %}
           </td>
           <td>
-            <div class="fw-medium text-dark">{{ log.item }}</div>
-            {% if log.item.category %}
-            <small class="text-muted">{{ log.item.category }}</small>
-            {% endif %}
+            <div class="fw-medium text-dark">{{ log.action }}</div>
+          
           </td>
           <td class="text-center">
             <div class="fw-medium text-dark">{{ log.timestamp|date:"M d, Y" }}</div>
             <small class="text-muted">{{ log.timestamp|date:"H:i A" }}</small>
           </td>
-          <td class="text-center">
-            {% if log.details %}
-            <button class="btn btn-outline-secondary btn-sm accordion-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#details-{{ log.id }}" aria-expanded="false">
-              <i class="bi bi-chevron-down"></i>
-            </button>
-            {% else %}
-            <span class="text-muted">
-              <i class="bi bi-dash"></i>
-            </span>
-            {% endif %}
+          <td class="">
+            <div class="d-flex justify-content-center">
+
+                {% if log.description %}
+                <button class="btn btn-outline-secondary btn-sm accordion-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#details-{{ log.id }}" aria-expanded="false">
+                  <i class="bi bi-chevron-down"></i>
+                </button>
+                {% else %}
+                <span class="text-muted">
+                  <i class="bi bi-dash"></i>
+                </span>
+                {% endif %}
+            </div>
           </td>
         </tr>
-        {% if log.details %}
-        <tr>
-          <td colspan="5" class="p-0 border-0">
-            <div class="collapse" id="details-{{ log.id }}">
-              <div class="p-3 bg-light border-top">
+        {% if log.description %}
+        <tr class="">
+          <td colspan="5" class="p-0 border-0 ">
+            <div class="collapse bg-light" id="details-{{ log.id }}">
+              <div class="p-3  border-top">
                 <div class="d-flex align-items-start">
                   <i class="bi bi-info-circle text-primary me-2 mt-1"></i>
                   <div>
                     <h6 class="text-dark mb-2">Activity Details</h6>
-                    <p class="text-muted mb-0">{{ log.details }}</p>
+                    <p class="text-muted mb-0">{{ log.description }}</p>
                   </div>
                 </div>
               </div>

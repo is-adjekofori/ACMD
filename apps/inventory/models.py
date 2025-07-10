@@ -201,9 +201,6 @@ class InventoryStock(models.Model):
         return f"{self.item.name} # SN - {self.serial_number} "
 
 
-# class NonStockableItemTransaction(models.Model):
-#     pass
-
 class FluidInventoryStock(models.Model):
     """Tracks updates (additions, removals, etc.) for non-stockable items."""
     
@@ -262,14 +259,6 @@ class StockCollectionRequest(models.Model):
     work_order = models.ForeignKey('work_order.WorkOrder', on_delete=models.PROTECT, related_name='collection_request', null=True, blank=True)
     cart = models.ForeignKey('RequestCart', on_delete=models.PROTECT, related_name='collection_request',  null=True, blank=True)
     init_return = models.BooleanField(default=False)
-    # reason
-    
-    # def is_valid_request_item(self):
-    #     # TODO: confirm how VolumeTypeChoices.quantity is updated to make sure that
-    #     #  self.requested_quantity is compared with the most current value
-    #
-    #     return self.requested_quantity <= getattr(self.item, "quantity")
-    
 
     def __str__(self):
         return f"Request ID: {self.id}  - Status: {self.get_status_display()}"
@@ -304,11 +293,21 @@ class StockCollectionRequest(models.Model):
         cart.forward_info = self.forward_info
         cart.save(update_fields=['forward_info'])
         self.cart = cart
-
+        
+        items = []
         for req in da_request:
+            items.append(f'{req.requested_quantity}{req.item.unit_of_measurement} of {req.item.name}')
             req.save(update_fields=['forwarded_quantity'])
 
         self.save(update_fields=['modified_at', 'forward_info', 'status', 'cart'])
+        
+        AuditLog.objects.create(
+            user=eco,
+            action_type='APPROVE',
+            action=f'Request Forwarded',
+            description=f"Request for {', '.join(items)} was been forwarded by {eco}",
+        
+        )
     
     def approve_request(self, commander, da_request):
         self.approve_info = ActionInfo.objects.create(by=commander)
@@ -547,7 +546,6 @@ class DACollectionRequest(models.Model):
         COLLECTED = StateChoices.COLLECTED
         FORWARDED = StateChoices.FORWARDED
         PENDING = StateChoices.PENDING
-    
     collection_request = models.ForeignKey('StockCollectionRequest', on_delete=models.PROTECT,
                                            related_name='da_request')
     item = models.ForeignKey("InventoryItem", on_delete=models.CASCADE, related_name='wanted_at')
@@ -559,7 +557,6 @@ class DACollectionRequest(models.Model):
     approved_quantity = models.PositiveIntegerField(default=0)
     returned_quantity = models.PositiveIntegerField(default=0)
     status = models.CharField(max_length=4, choices=StatusChoices, default=StatusChoices.PENDING)
-    
     reject_info = models.ForeignKey(ActionInfo, on_delete=models.PROTECT, related_name='+', null=True, blank=True)
     approve_info = models.ForeignKey(ActionInfo, on_delete=models.PROTECT, related_name='+', null=True, blank=True)
     collect_info = models.ForeignKey(ActionInfo, on_delete=models.PROTECT, related_name='+', null=True, blank=True)
@@ -579,7 +576,6 @@ class DACollectionRequest(models.Model):
             return self.consumables.quantity_changed
         else:
             return 0
-        
     
     def reject(self, reject_info):
         size = self.approved_quantity
@@ -619,11 +615,12 @@ class DACollectionRequest(models.Model):
         #     recipient_list=[getattr(self.requested_by, 'email')]
         # )
         #
-        AuditLog(
+        AuditLog.objects.create(
             user=reject_info.by,
-            action='DECLINE',
-            item=f'DA Request Item #{self.pk}',
-            details=f"DA Request request for '{self.item.name}' has been declined by {reject_info.by}"
+            action_type='REJECT',
+            action=f'Request Rejected',
+            description=f"Request for {self.requested_quantity}{self.item.get_unit_of_measurement_display()} {self.item.name}' was been declined by {reject_info.by}",
+        
         )
     
     def approve(self):
@@ -675,21 +672,6 @@ class DACollectionRequest(models.Model):
             self.status = self.StatusChoices.RETURNED
             self.save(update_fields=['status'])
     
-    # def return_consumable(self, qty):
-    #     with transaction.atomic():
-    #         assert self.consumables.quantity_changed > qty, f"Not enough collected for return of {qty}"
-    #
-    #         self.returned_quantity += qty
-    #         self.consumables.quantity_changed -= qty
-    #         self.item.quantity += qty
-    #         self.consumables.save(update_fields=['quantity_changed'])
-    #         self.item.save(update_fields=['quantity'])
-    #         self.save(update_fields=['returned_quantity'])
-    #
-    #     if not self.stocks.exists():
-    #         self.status = self.StatusChoices.RETURNED
-    #         self.save(update_fields=['status'])
-    
     def reserve(self):
 
         # assert self.stock_bal >= size and size * -1 < self.reserved_quantity, 'Allocation inconsistent with available quantity'
@@ -715,35 +697,6 @@ class DACollectionRequest(models.Model):
         
         return {'name': self.item.name, 'quantity': qty, 'unit': self.item.unit_of_measurement}
         
-        
-    # def finish_return(self):
-    #     if self.item.volume_type == VolumeTypeChoices.Rotables:
-    #         stock = self.return_order.non_consumable_stocks.all()
-    #         amt = stock.update(collection_status=InventoryStock.InventoryStockCollectionChoices.IN_STOCK)
-    #         self.stocks.remove(*stock)
-    #         self.item.update_quantity(amt)
-    #
-    #         self.returned_quantity += amt
-    #         self.save(update_fields=['returned_quantity'])
-    #
-    #
-    #     else:
-    #         consumable = self.return_order.consumable_stock
-    #         consumable.inventory_item = self.item
-    #         consumable.save(update_fields=['inventory_item'])
-    #         qty = consumable.quantity_changed
-    #         # assert self.consumables.quantity_changed > qty, f"Not enough collected for return of {qty}"
-    #
-    #         self.returned_quantity += qty
-    #         self.consumables.quantity_changed -= qty
-    #         self.item.update_quantity(qty)
-    #         self.consumables.save(update_fields=['quantity_changed'])
-    #         self.save(update_fields=['returned_quantity'])
-    #
-    #         # if not self.stocks.exists():
-    #         #     self.status = self.StatusChoices.RETURNED
-    #         #     self.save(update_fields=['status'])
-
 
 class RequestCart(models.Model):
     id = models.UUIDField(primary_key=True, unique=True, default=uuid.uuid4)
@@ -771,13 +724,13 @@ class AuditLog(models.Model):
     ]
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
-    action = models.CharField(max_length=10, choices=ACTION_CHOICES)
-    item = models.CharField(max_length=255, null=True, blank=True)  # You can modify this to relate to InventoryItem if needed
+    action_type = models.CharField(max_length=10, choices=ACTION_CHOICES)
+    action = models.CharField(max_length=255, null=True, blank=True)  # You can modify this to relate to InventoryItem if needed
     timestamp = models.DateTimeField(auto_now_add=True)
-    details = models.TextField(null=True, blank=True)
+    description = models.TextField(null=True, blank=True)
 
     def __str__(self):
-        return f'{self.user} performed {self.action} on {self.item} at {self.timestamp}'
+        return f'{self.action_type}'
     
     
 class Collector(models.Model):
@@ -805,16 +758,3 @@ class Collector(models.Model):
     #
     #     messages.success(request, f"Stock collection request #{collection_id} has been checked out.")
     #
-
-
-
-
-########################################################################################################################
-# THROUGH TABLES
-########################################################################################################################
-
-
-    
-########################################################################################################################
-# THROUGH TABLES
-########################################################################################################################

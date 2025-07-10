@@ -3,7 +3,6 @@ from .views import (
     Index,
     AdminDashBoard,
     Inventory,
-    ListInventoryItems,
     InventoryItemCreateOrUpdate,
     InventoryItemDelete,
     InventoryItemDetailView,
@@ -31,19 +30,16 @@ from .views import (
     CollectionPreviewView,
     BadStockListView,
     RemoveBadStocksView, CollectorPageView, AddCollectorView,
-    DACollectionRequestCreateView, DARequestListView, DADeclineRequestView,
+    DACollectionRequestCreateView, DADeclineRequestView,
     PendingRequestListView,
     search_items, RequestSelectStockPage, RejectRequestView,
-    BatchActionView, BatchRequestEditView, BatchRejectRequestView, BatchIssueRequestView,
+    BatchRequestEditView, BatchRejectRequestView, BatchIssueRequestView,
     RequisitionFormView, RequisitionFormView, CompletedRequestsView
 )
 
 urlpatterns = [
     path('', Index.as_view(), name='index'),
     path('dashboard/admin/', AdminDashBoard.as_view(), name='admin_dashboard'),
-
-    # path('parts/', ListInventoryItems.as_view(), name='product'),
-    # path('parts/update/<int:pk>/', InventoryItemCreateOrUpdate.as_view(), name='update-item'),
     path('inventory/delete/<int:pk>/', InventoryItemDelete.as_view(), name='delete_product'),
     path('inventory/', Inventory.as_view(), name='inventory'),
     path('inventory/add/', InventoryItemCreateOrUpdate.as_view(), name='add_inventory'),
@@ -56,16 +52,12 @@ urlpatterns = [
     path('inventory-stock/expiring-stocks/', ExpiringByDateListView.as_view(), name='expiring_stocks'),
     path('inventory-stock/expiring-stocks/warranty/', ExpiringByWarrantyListView.as_view(), name='expiring_warranty'),
     
-    
     re_path(r'^da-collection/(?P<request_id>[\w-]+)?/?$', DACollectionRequestCreateView.as_view(), name='da_request_collection'),
-    # path('da-collection-detail/<int:pk>', DARequestDetailView.as_view(), name='da_request_detail'),
-    # re_path(r'^approve-da-request/(?P<pk>\d+)?/?$', DAApproveRequestView.as_view(), name='approve_da_request'),
     path('da-decline/<int:pk>', DADeclineRequestView.as_view(), name='decline_da_request'),
     
     path('pending-requests/', PendingRequestListView.as_view(), name='pending_requests'),
     path('pending-requests/approve/', BatchRequestEditView.as_view(), name='approve_request'),
     path('pending-requests/approve/<uuid:pk>/', BatchRequestEditView.as_view(), name='approve_request'),
-    path('pending-requests/batch-approve/', BatchActionView.as_view(), name='batch_action'),
     path('pending-requests/batch-issue/<uuid:pk>/', BatchIssueRequestView.as_view(), name='issue_request'),
     path('pending-requests/reject/', RejectRequestView.as_view(), name='reject_request'),
     path('pending-requests/reject/<int:pk>/', BatchRejectRequestView.as_view(), name='reject_request'),
@@ -73,28 +65,22 @@ urlpatterns = [
     path('pending-requests/forwarded/', CommanderPendingCollectionRequestsView.as_view(), name='pending_requests_commander'),
     path('view-request/<uuid:pk>/', RequisitionFormView.as_view(), name='view_request'),
     
-    
     path('collection-requests-info/', RequestInfoListView.as_view(), name='collection_request_info'),
     path('completed-requests/', CompletedRequestsView.as_view(), name='approved_request'),
     path('approved-requests/collection-request/<uuid:pk>/', CollectionRequestDetailView.as_view(), name='collection_request_detail'),
     path('docs/requisition_form/<uuid:pk>/', RequisitionFormView.as_view(), name='requisition_form'),
 
-
-
     path('audit-log/', AuditLogView.as_view(), name='audit_log'),
-    
     
     path('categories/', CategoryListView.as_view(), name='category-list'),
     path('categories/add/', CategoryCreateView.as_view(), name='category-create'),
     path('categories/<int:pk>/edit/', CategoryUpdateView.as_view(), name='category-update'),
     path('categories/<int:pk>/delete/', CategoryDeleteView.as_view(), name='category-delete'),
     
-    
     path('location/', LocationListView.as_view(), name='location-list'),
     path('location/add/', LocationCreateView.as_view(), name='location-create'),
     path('location/<int:pk>/edit/', LocationUpdateView.as_view(), name='location-update'),
     path('location/<int:pk>/delete/', LocationDeleteView.as_view(), name='location-delete'),
-
 
     path('checkout/', CheckoutPageView.as_view(), name='checkout_page'),
     path('checkout/<uuid:pk>/confirm/', RequestCheckoutConfirmationView.as_view(), name='checkout_confirm'),

@@ -55,7 +55,7 @@
   </ul>
 
   {% if pending_requests %} {% for date, requests in pending_requests.items %}
-  <div class="custom-card shadow-sm border-0 mb-4">
+  <div class="card mb-4">
     <div class="card-header bg-white border-bottom border-2 py-3">
       <h5 class="card-title mb-0 fw-bold text-muted">{{ date|date:"l, d F Y" }}</h5>
     </div>
@@ -63,34 +63,112 @@
     <table class="table table-hover mb-0">
       <thead class="table-light">
         <tr>
-          <th class="text-center fw-semibold">Cart ID</th>
-          <th class="text-center fw-semibold">Created At</th>
-          <th class="text-center fw-semibold">Status</th>
-          <th class="text-center fw-semibold"></th>
+          <th class="fw-bold">#</th>
+          <th class="fw-bold">Cart ID</th>
+          <th class="fw-bold">Created At</th>
+          <th class="fw-bold">Status</th>
+          <th class="text-end fw-bold">Action</th>
         </tr>
       </thead>
       <tbody>
         {% for req in requests %}
         <tr>
-          <td class="text-center fw-medium text-muted">
+          <td class="fw-bold text-muted">{{forloop.counter}}</td>
+          <td class="fw-medium text-muted">
             <span title="{{ req.id }}" data-bs-toggle="tooltip" data-bs-placement="top"> {{ req.id.hex|truncatechars:15 }} </span>
           </td>
-          <td class="text-center">{{ req.modified_at|date:"d M, Y" }} <span class="text-primary"> @ {{ req.modified_at|time:"H:i" }}</span></td>
-          <td class="text-center text-danger fw-bold">{{ req.get_status_display }}</td>
+          <td class="">{{ req.modified_at|date:"d M, Y" }} <span class="text-primary"> @ {{ req.modified_at|time:"H:i" }}</span></td>
+          <td class="text-danger fw-bold">
+            {% if req.status == COLLECTED %}
+            <span class="badge badge-success"> <i class="bi bi-check-circle me-1"></i>{{req.get_status_display}} </span>
+            {% else %}
+            <span class="badge badge-warning"> <i class="bi bi-clock me-1"></i>{{req.get_status_display}} </span>
+            {% endif %}
+          </td>
 
           {% if tab == 'commander' %}
-          <td class="d-flex justify-content-center">
+          <td class="d-flex justify-content-end">
             <div class="d-flex gap-2">
-              <a href="{% url 'approve_request' req.id %}" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm"> <i class="bi bi-eye me-1"></i>Detail </a>
+              <div class="btn-group" role="group" aria-label="Basic example">
+                <a href="{% url 'approve_request' req.id %}" type="button" class="btn btn-sm btn-outline-primary"> <i class="bi bi-eye me-1"></i>Detail </a>
+                {% comment %}
+
+                <button class="btn accordion-toggl btn-outline-primary btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#details-{{ req.id }}" aria-expanded="false" aria-controls="details-{{ req.id }}">
+                  <i class="bi bi-chevron-down me-1"></i>
+                </button>
+                {% endcomment %}
+              </div>
             </div>
           </td>
           {% else %}
-          <td class="text-center">
-            <a href="{% url 'view_request' req.id %}" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm"> <i class="bi bi-eye me-1"></i>Detail </a>
+          <td class="text-end">
+            <a href="{% url 'view_request' req.id %}" class="btn btn-sm btn-outline-primary"> <i class="bi bi-eye me-1"></i>Detail </a>
           </td>
           {% endif %}
         </tr>
-        {% endfor %}
+        {% comment %}
+
+        <tr class="border-bottom">
+          <td colspan="6" class="p-0">
+            <div class="collapse" id="details-{{ req.id }}">
+              <div class="p-4 bg-light">
+                <div class="d-flex justify-content-between">
+                  <div class="d-flex flex-wrap jus mb-3">
+                    <div class="me-4 mb-2">
+                      <span class="text-muted small">Request ID</span>
+                      <div class="fw-medium">{{ req.rid }}</div>
+                    </div>
+                    <div class="me-4 mb-2">
+                      <span class="text-muted small">Total Items</span>
+                      <div class="fw-medium">{{ req.da_request.count }}</div>
+                    </div>
+                    <div class="me-4 mb-2">
+                      <span class="text-muted small">Status</span>
+                      <div class="fw-medium">{{ req.get_status_display }}</div>
+                    </div>
+                    <div class="mb-2">
+                      <span class="text-muted small">Created</span>
+                      <div class="fw-medium">{{ req.create_info.at|date:"F d, Y H:i A" }}</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="table-responsive">
+                  <table class="table table-sm table-striped align-middle mb-0 border">
+                    <thead class="table-light">
+                      <tr>
+                        <th class="ps-3">Item</th>
+                        <th class="text-center">Requested Qty</th>
+                        <th class="text-center">Forwarded Qty</th>
+                        <th class="text-center pe-3">Approved Qty</th>
+                        <th class="text-center pe-3">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {% for da_req in req.da_request.all %}
+                      <tr>
+                        <td class="ps-3 py-2">{{ da_req.item }}</td>
+                        <td class="text-center py-2">{{ da_req.requested_quantity }}</td>
+                        {% if da_req.forwarded_quantity %}
+                        <td class="text-center pe-3 py-2">{{ da_req.forwarded_quantity }}</td>
+                        {% else %}
+                        <td class="text-center fw-bold pe-3 py-2">NaN</td>
+                        {% endif %} {% if da_req.approved_quantity %}
+                        <td class="text-center pe-3 py-2">{{ da_req.approved_quantity }}</td>
+                        {% else %}
+                        <td class="text-center fw-bold pe-3 py-2">NaN</td>
+                        {% endif %}
+                        <td class="text-center fw-bold text-primary pe-3 py-2">{{ da_req.get_status_display }}</td>
+                      </tr>
+                      {% endfor %}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </td>
+        </tr>
+        {% endcomment %} {% endfor %}
       </tbody>
     </table>
   </div>

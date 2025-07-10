@@ -4,7 +4,7 @@ from django.shortcuts import redirect, get_object_or_404
 from django.contrib.auth.mixins import LoginRequiredMixin
 
 from apps.inventory.forms import StockCollectionRequestForm, DACollectionRequestFormSet
-from utils.permission import ECOMixin
+from utils.permission import ECOMixin, DAMixin
 from django.contrib import messages
 from utils.choices import RoleChoices, StateChoices
 from .form import WorkOrderForm
@@ -132,3 +132,31 @@ class WorkOrderRequestView(LoginRequiredMixin, ListView):
 			obj.save(update_fields=['seen'])
 		return super().get(request, *args, **kwargs)
 
+
+class WorkOrderRequestListView(DAMixin, ListView):
+	model = WorkOrder  # Specify the model to use
+	context_object_name = 'work_orders'
+	ordering = ['-created_at']  # Optional: Order the work orders (e.g., by creation date)
+	template_name = "work_order/DH_work_order_list.html"
+	paginate_by = 50
+	grouped_rec = None
+	
+	def get_queryset(self):
+		tab = self.request.GET.get('tab', 'active-work-orders')
+		if tab == 'active-work-orders':
+			return self.model.objects.prefetch_related('collection_request').filter(is_active=True,
+			                                                                        department=self.request.user.role)
+		elif tab == 'closed-work-orders':
+			return self.model.objects.prefetch_related('collection_request').filter(is_active=False,
+			                                                                        department=self.request.user.role)
+		else:
+			return self.model.objects.prefetch_related('collection_request').all()
+	
+	def get_context_data(self, **kwargs):
+		context = super().get_context_data(**kwargs)
+		context['tab'] = self.request.GET.get('tab', 'active-work-orders')
+		context['work_orders'] = [
+			{**req.get_info(), 'id': req.pk, 'is_active': req.is_active}
+			for req in self.get_queryset()
+		]
+		return context

@@ -20,6 +20,14 @@
           </ol>
         </nav>
       </div>
+	   <!-- Search Results Info -->
+  {% if search_query %}
+  <div class="alert alert-info d-flex align-items-center mb-4">
+    <i class="bi bi-info-circle me-2"></i>
+    <span>Showing results for "<strong>{{ search_query }}</strong>" - {{ items|length }} Item(s) found</span>
+  </div>
+  {% endif %}
+
 
       <div class="custom-card shadow-sm border-0">
         <div class="card-body">

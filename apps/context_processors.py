@@ -76,7 +76,8 @@ def staff_roles(request):
             'ECO': RoleChoices.ECO,
             'ECO_PERSONNEL': RoleChoices.ECO_PERSONNEL,
             'INVENTORY': RoleChoices.INVENTORY_MANAGER,
-            'DH': (RoleChoices.AF, RoleChoices.AV, RoleChoices.EG)
+            'DH': (RoleChoices.AF, RoleChoices.AV, RoleChoices.EG),
+            'AF': RoleChoices.AF
         }
 
 def status(request):

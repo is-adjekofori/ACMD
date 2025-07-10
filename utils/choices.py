@@ -13,6 +13,8 @@ class RoleChoices(models.TextChoices):
 	AF = 'AF', _('Airframe 40EW')
 	EG = 'EG', _('Engine 47EW')
 	DTO = 'DTO', _('Depo Transport Officer')
+	TOOL_ADMIN = 'TA', _('Tool Inventory Admin')
+	TOOL_PERSONNEL = 'TP', _('Tool Inventory Personnel')
 	
 	
 class RankChoices(models.TextChoices):

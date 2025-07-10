@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     'apps.user',
     'apps.return_inventory',
     'apps.work_order',
+    'apps.tool_inventory',
 ]
 
 

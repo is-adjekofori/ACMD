@@ -39,7 +39,7 @@ from .views import (
 
 urlpatterns = [
     path('', Index.as_view(), name='index'),
-    path('dashboard/admin/', AdminDashBoard.as_view(), name='admin_dashboard'),
+    path('admin/dashboard/', AdminDashBoard.as_view(), name='admin_dashboard'),
     path('inventory/delete/<int:pk>/', InventoryItemDelete.as_view(), name='delete_product'),
     path('inventory/', Inventory.as_view(), name='inventory'),
     path('inventory/add/', InventoryItemCreateOrUpdate.as_view(), name='add_inventory'),

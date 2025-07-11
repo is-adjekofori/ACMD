@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete Tool Stock{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1 class="h3 mb-2 text-gray-800">Delete Tool Stock</h1>
+    <p class="mb-4">Are you sure you want to delete the tool stock with serial number "{{ tool_stock.serial_number }}"? This action cannot be undone.</p>
+
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Confirm Deletion</h6>
+        </div>
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger">Delete</button>
+                <a href="{% url 'tool_inventory:tool_stock_list' %}" class="btn btn-secondary">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

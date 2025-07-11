@@ -15,4 +15,21 @@ urlpatterns = [
     path('categories/create/', views.ToolCategoryCreateView.as_view(), name='category_create'),
     path('categories/<int:pk>/update/', views.ToolCategoryUpdateView.as_view(), name='category_update'),
     path('categories/<int:pk>/delete/', views.ToolCategoryDeleteView.as_view(), name='category_delete'),
+
+    path('collectors/', views.ToolCollectorListView.as_view(), name='collector_list'),
+    path('collectors/create/', views.ToolCollectorCreateView.as_view(), name='collector_create'),
+    path('collectors/<int:pk>/update/', views.ToolCollectorUpdateView.as_view(), name='collector_update'),
+    path('collectors/<int:pk>/delete/', views.ToolCollectorDeleteView.as_view(), name='collector_delete'),
+    
+    path('users/', views.ToolUserListView.as_view(), name='user_list'),
+    path('users/<int:pk>', views.ToolUserDetailView.as_view(), name='user_detail'),
+    path('add-user/', views.ToolAdminAddUserView.as_view(), name='add_users'),
+    path('verify-email/', views.ToolUserVerifyEmailView.as_view(), name='verify_email'),
+    path('active-users/<int:pk>/update/', views.ToolUsersUpdateView.as_view(), name='user_update'),
+
+    # path('tool-stocks/', views.ToolStockListView.as_view(), name='tool_stock_list'),
+    # path('tool-stocks/create/', views.ToolStockCreateView.as_view(), name='tool_stock_create'),
+    # path('tool-stocks/<int:pk>/update/', views.ToolStockUpdateView.as_view(), name='tool_stock_update'),
+    # path('tool-stocks/<int:pk>/delete/', views.ToolStockDeleteView.as_view(), name='tool_stock_delete'),
+    #
 ]

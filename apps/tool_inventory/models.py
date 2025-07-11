@@ -10,6 +10,7 @@ class ToolCategory(models.Model):
     def __str__(self):
         return self.name
 
+
 class Tool(models.Model):
     name = models.CharField(max_length=200, unique=True, db_index=True)
     category = models.ForeignKey('ToolCategory', on_delete=models.PROTECT, related_name='tools')
@@ -22,6 +23,7 @@ class Tool(models.Model):
 
     def __str__(self):
         return self.name
+
 
 class ToolStock(models.Model):
     class ToolStockStatusChoices(models.TextChoices):
@@ -39,6 +41,7 @@ class ToolStock(models.Model):
     def __str__(self):
         return f"{self.tool.name} - {self.serial_number}"
 
+
 class ToolCollector(models.Model):
     first_name = models.CharField(max_length=30)
     last_name = models.CharField(max_length=30)
@@ -49,6 +52,7 @@ class ToolCollector(models.Model):
 
     def __str__(self):
         return f"{self.first_name} {self.last_name}"
+
 
 class ToolTransaction(models.Model):
     class TransactionTypeChoices(models.TextChoices):

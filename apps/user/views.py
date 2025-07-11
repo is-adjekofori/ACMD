@@ -10,7 +10,7 @@ from django.contrib.auth.models import auth
 
 from django.http import HttpResponseForbidden
 from django.urls import reverse_lazy, reverse
-from django.views.generic import (View, UpdateView, ListView, DetailView)
+from django.views.generic import (View, UpdateView, ListView, DetailView, CreateView)
 from django.shortcuts import (render, redirect)
 from django.contrib.auth.mixins import (LoginRequiredMixin)
 
@@ -24,7 +24,7 @@ from django.db.models import Q
 from django.forms.models import model_to_dict
 from django.core.files.uploadedfile import InMemoryUploadedFile  # For handling file uploads
 from django.contrib.auth import get_user_model
-from utils.choices import RoleChoices
+from utils.choices import RoleChoices, SystemUser
 from ..inventory.models import AuditLog
 
 CustomUser = get_user_model()
@@ -101,39 +101,11 @@ class CustomLoginView(View):
                                "Please enter a correct email and password. Note that both fields may be case-sensitive.")
 
         return render(request, 'user/login.html', {'form': form})
-
-
-class SignUpView(SupervisorMixin, View):
-    def get(self, request):
-        form = CustomUserCreationForm()
-        return render(
-            request, 'user/signup.html',
-            {'form': form, 'action': "Add user" if request.GET.get('fr') == 'sp' else "Sign Up"}
-        )
-
-    def post(self, request):
-        form = CustomUserCreationForm(request.POST)
-        if form.is_valid():
-            user = form.save(commit=False)
-            user.is_active = False  # Ensure the user is created as inactive
-            user.email_verified = False
-            user.save()
-
-            otp_code = send_otp_to_email(user.email, 'Verify your account')
-
-            request.session['otp_code'] = otp_code
-            request.session['user_id'] = user.id
-            request.session.modified = True
-
-            messages.success(request, "Account created. Check your email for the verification OTP.")
-            if request.GET.get('fr') == 'sp':
-                return redirect(f'{reverse("verify_email")}?fr=sp')
-            return redirect('verify_email')
-
-        return render(request, 'user/signup.html', {'form': form, 'action': "Sign Up"})
-
+   
 
 class VerifyEmailView(View):
+    success_url = 'active_user_update'
+
     def get(self, request):
         return render(request, 'user/verify_email.html')
 
@@ -143,15 +115,15 @@ class VerifyEmailView(View):
         user_id = request.session.get('user_id')
 
         if str(entered_otp) == session_otp:
+            print(request.session)
             user = CustomUser.objects.get(id=user_id)
             user.email_verified = True  # Mark email as verified
             messages.success(request, "Email verified successfully. You can now log in.")
-            if request.GET.get('fr') == 'sp':
-                user.is_active = True
-                user.save()
-                return redirect('active_user_update', pk=user.pk)
+            user.is_active = True
             user.save()
-            return redirect('login')
+            print(user.pk)
+            return redirect(self.success_url, pk=user.pk)
+           
         else:
             messages.error(request, "Invalid OTP. Please try again.")
         return render(request, 'user/verify_email.html')
@@ -243,7 +215,10 @@ class SupervisorActiveUsersView(AdminMixin, ListView):
     template_name = 'user/active_users.html'
     context_object_name = 'users'
     paginate_by = 30  # Number of users per page
-    
+    add_new_url_name = 'supervisor_pending_users'
+    detail_url_name = 'supervisor_user_detail'
+    update_url_name = 'tool_inventory:active_user_update'
+
     search_map = {
         'Name': 'last_name__icontains',
         'Email': 'email__icontains',
@@ -252,7 +227,7 @@ class SupervisorActiveUsersView(AdminMixin, ListView):
     
     def get_queryset(self):
         return construct_search_queryset(
-            super().get_queryset(),
+            super().get_queryset().filter(sys_user=SystemUser.PartsInventory, deleted=False),
             self.search_map,
             self.request.GET.get('q', None),
             self.request.GET.get('search-by', None)
@@ -263,22 +238,49 @@ class SupervisorActiveUsersView(AdminMixin, ListView):
         context['search_query'] = self.request.GET.get('q', '')
         context['search_by'] = self.request.GET.get('search-by', '')
         context['search_lst'] = self.search_map.keys()
+        context['add_new_url_name'] = self.add_new_url_name
+        context['detail_url_name'] = self.detail_url_name
+        context['update_url_name'] = self.update_url_name
+        
         return context
 
-class SupervisorAddUser(SupervisorMixin, View):
-    model = get_user_model()
-    context_object_name = 'users'
-    success_url = reverse_lazy('supervisor_pending_users')
 
-    def get(self, request):
-        return redirect(f"{reverse('signup')}?fr=sp")
-
+class SupervisorAddUser(AdminMixin, CreateView):
+    form_class = CustomUserCreationForm
+    success_url = reverse_lazy('verify_email')
+    template_name = 'user/signup.html'
+    
+    def form_valid(self, form, tool_user=False):
+        user = form.save(commit=False)
+        user.is_active = False  # Ensure the user is created as inactive
+        user.email_verified = False
+        if tool_user:
+            user.sys_user = SystemUser.ToolsInventory
+        self.object = form.save()
+        otp_code = send_otp_to_email(user.email, 'Verify your account')
+        self.request.session['otp_code'] = otp_code
+        self.request.session['user_id'] = user.id
+        self.request.session.modified = True
+        
+        messages.success(self.request, "Account created. Check your email for the verification OTP.")
+        return redirect(self.get_success_url())
+    
 
 class ActiveUsersUpdateView(AdminMixin, UpdateView):
     model = CustomUser
     template_name = 'user/user_update.html'
     fields = ['email', 'first_name', 'last_name', 'rank', 'role']
     success_url = reverse_lazy('supervisor_active_users')
+    
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+
+        # Filter the choices
+        form.fields['role'].choices = [
+            (choice[0], choice[1]) for choice in RoleChoices.choices
+            if choice[0] not in (RoleChoices.TOOL_ADMIN, RoleChoices.TOOL_PERSONNEL)
+        ]
+        return form
 
     def dispatch(self, request, *args, **kwargs):
         user = self.get_object()
@@ -297,16 +299,19 @@ class ActiveUsersUpdateView(AdminMixin, UpdateView):
                 user.role = RoleChoices.ECO
                 user.save()
 
-        user = form.save()
+        form.save()
 
+        self.finish_update(changes)
+        return super().form_valid(form)
+    
+    def finish_update(self, changes=None):
         # Log the update action in the AuditLog
         AuditLog.objects.create(
             user=self.request.user,  # The user who made the change
-            action=f"UPDATE",
-            item= f'{self.get_object().__str__()}',
-            details=f'UPDATE: {changes} by {self.request.user.__str__()}'
+            action_type=f"UPDATE",
+            action=f'{self.get_object().__str__()}',
+            description=f'UPDATE: {changes} by {self.request.user.__str__()}'
         )
-        return super().form_valid(form)
 
 
 class SupervisorUserDetailView(AdminMixin, DetailView):
@@ -318,7 +323,7 @@ class SupervisorUserDetailView(AdminMixin, DetailView):
         user = self.get_object()
         if not user.is_active:
             messages.error(request, "User must be active to view details.")
-            return redirect('user-list')
+            return redirect('tool_inventory:user_list')
         return super().dispatch(request, *args, **kwargs)
 
     def post(self, request, *args, **kwargs):
@@ -331,9 +336,9 @@ class SupervisorUserDetailView(AdminMixin, DetailView):
 
             AuditLog.objects.create(
                 user=request.user,
-                action='DELETE',
-                item=f"Delete #{user}",
-                details=f"Delete user by {user.__str__()} {request.user}"
+                action_type='DELETE',
+                action=f"Deleted #{user}",
+                description=f"Delete user by {user.__str__()} {request.user}"
             )
 
             messages.success(request, "User has been marked as deleted.")

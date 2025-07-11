@@ -39,4 +39,5 @@ def construct_search_queryset(queryset, search_map, query, search_by):
             for i in search_map.values():
                 _filter = _filter | Q(**{i: query})
             queryset = queryset.filter(_filter)
+    print(queryset, 'here')
     return queryset

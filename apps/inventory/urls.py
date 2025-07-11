@@ -34,12 +34,12 @@ from .views import (
     PendingRequestListView,
     search_items, RequestSelectStockPage, RejectRequestView,
     BatchRequestEditView, BatchRejectRequestView, BatchIssueRequestView,
-    RequisitionFormView, RequisitionFormView, CompletedRequestsView
+    RequisitionFormView, CompletedRequestsView
 )
 
 urlpatterns = [
     path('', Index.as_view(), name='index'),
-    path('admin/dashboard/', AdminDashBoard.as_view(), name='admin_dashboard'),
+    path('dashboard/admin/', AdminDashBoard.as_view(), name='admin_dashboard'),
     path('inventory/delete/<int:pk>/', InventoryItemDelete.as_view(), name='delete_product'),
     path('inventory/', Inventory.as_view(), name='inventory'),
     path('inventory/add/', InventoryItemCreateOrUpdate.as_view(), name='add_inventory'),

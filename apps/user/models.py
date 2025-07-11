@@ -51,7 +51,8 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
         max_length=3,
         choices=choices.RoleChoices,
     )
-    service_no =models.CharField(max_length=50, unique=True)
+    service_no = models.CharField(max_length=50, unique=True)
+    sys_user = models.CharField(max_length=3, db_index=True, choices=choices.SystemUser, default=choices.SystemUser.PartsInventory)
     date_joined = models.DateTimeField(default=timezone.now)
     approved_by = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True,
                                     related_name='approved_users')

@@ -65,3 +65,8 @@ class VolumeTypeChoices(models.TextChoices):
 	Rotables = "stockable", "Rotables"
 	Expendables = "non-stockable", "Expendables"
 	Consumables = "cons", "Consumables"
+	
+
+class SystemUser(models.TextChoices):
+	PartsInventory = "inv", "Parts Inventory"
+	ToolsInventory = "tls", "Tools Inventory"

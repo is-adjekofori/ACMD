@@ -1,5 +1,8 @@
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.shortcuts import get_object_or_404
 from django.urls import reverse_lazy
+from django.utils import timezone
+from django.views.decorators.http import condition
 from django.views.generic import DetailView, UpdateView, DeleteView, ListView, CreateView, TemplateView
 
 from utils.choices import RoleChoices, SystemUser
@@ -43,7 +46,7 @@ class ToolListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
             elif search_by == 'part_number':
                 queryset = queryset.filter(part_number__icontains=search_query)
             else: # Search all
-                queryset = queryset.filter(name__icontains=search_query) | queryset.filter(part_number__icontains=search_query)
+                queryset = queryset.filter(name__icontains=search_query)
         return queryset
 
     def get_context_data(self, **kwargs):
@@ -71,10 +74,58 @@ class ToolCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
         return self.request.user.role == RoleChoices.AF
 
 
-class ToolDetailView(LoginRequiredMixin, UserPassesTestMixin, DetailView):
-    model = Tool
-    template_name = 'tool_inventory/tool_detail.html'
-    context_object_name = 'tool'
+class ToolStockListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
+    model = ToolStock
+    template_name = 'tool_inventory/tool_stock_list.html'
+    context_object_name = 'tool_stocks'
+    paginate_by = 30
+    
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        search_query = self.request.GET.get('q')
+        search_by = self.request.GET.get('search-by')
+        _filter = self.request.GET.get('filter')
+        print(queryset.get().condition)
+
+        if _filter:
+            if _filter == "bad":
+                queryset = queryset.filter(condition="B")
+            elif _filter == "good":
+                queryset = queryset.filter(condition="G")
+            elif _filter == 'collected':
+                queryset = queryset.filter(status=ToolStock.ToolStockStatusChoices.COLLECTED)
+            elif _filter == 'in stock':
+                queryset = queryset.filter(status=ToolStock.ToolStockStatusChoices.IN_STOCK)
+            elif _filter == 'overdue':
+                queryset = queryset.filter(status=ToolStock.ToolStockStatusChoices.COLLECTED,
+                                           transactions__due_date__lt=timezone.now()).distinct()
+
+        if search_query:
+            if search_by == 'serial_number':
+                queryset = queryset.filter(serial_number__icontains=search_query)
+            elif search_by == 'status':
+                queryset = queryset.filter(status__icontains=search_query)
+            elif search_by == 'condition':
+                queryset = queryset.filter(condition__icontains=search_query)
+            elif search_by == 'location':
+                queryset = queryset.filter(location__icontains=search_query)
+            else:  # Search all
+                queryset = queryset.filter(
+                    serial_number__icontains=search_query) | queryset.filter(
+                    status__icontains=search_query) | queryset.filter(
+                    condition__icontains=search_query) | queryset.filter(
+                    location__icontains=search_query)
+        return queryset
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['tool'] = get_object_or_404(Tool, pk=self.kwargs.get('pk'))
+        context['search_query'] = self.request.GET.get('q', '')
+        context['search_by'] = self.request.GET.get('search-by', '')
+        context['search_lst'] = ['serial_number', 'status', 'condition', 'location']
+        context['filter'] = self.request.GET.get('filter')
+        
+        return context
 
     def test_func(self):
         return self.request.user.role == RoleChoices.AF
@@ -223,7 +274,47 @@ class ToolCollectorDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteVie
 
     def test_func(self):
         return self.request.user.role == RoleChoices.AF
-    
+
+
+# class ToolStockListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
+#     model = ToolStock
+#     template_name = 'tool_inventory/tool_stock_list.html'
+#     context_object_name = 'tool_stocks'
+#     paginate_by = 10
+#
+#     def get_queryset(self):
+#         queryset = super().get_queryset()
+#         search_query = self.request.GET.get('q')
+#         search_by = self.request.GET.get('search-by')
+#
+#         if search_query:
+#             if search_by == 'serial_number':
+#                 queryset = queryset.filter(serial_number__icontains=search_query)
+#             elif search_by == 'status':
+#                 queryset = queryset.filter(status__icontains=search_query)
+#             elif search_by == 'condition':
+#                 queryset = queryset.filter(condition__icontains=search_query)
+#             elif search_by == 'location':
+#                 queryset = queryset.filter(location__icontains=search_query)
+#             else:  # Search all
+#                 queryset = queryset.filter(
+#                     serial_number__icontains=search_query) | queryset.filter(
+#                     status__icontains=search_query) | queryset.filter(
+#                     condition__icontains=search_query) | queryset.filter(
+#                     location__icontains=search_query)
+#         return queryset
+#
+#     def get_context_data(self, **kwargs):
+#         context = super().get_context_data(**kwargs)
+#         context['search_query'] = self.request.GET.get('q', '')
+#         context['search_by'] = self.request.GET.get('search-by', '')
+#         context['search_lst'] = ['serial_number', 'status', 'condition', 'location']
+#         return context
+#
+#     def test_func(self):
+#         return self.request.user.role == RoleChoices.AF
+#
+#
     
 class ToolUserListView(SupervisorActiveUsersView):
     add_new_url_name = 'tool_inventory:add_users'
@@ -280,3 +371,5 @@ class ToolUsersUpdateView(ActiveUsersUpdateView):
 class ToolUserDetailView(SupervisorUserDetailView):
     def test_func(self):
         return self.request.user.role in (RoleChoices.AF, RoleChoices.TOOL_ADMIN)
+
+

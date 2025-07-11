@@ -152,7 +152,7 @@ Forms will be created for each model to handle data entry and validation. These 
 
 The views will handle the application's logic, rendering templates and processing user requests. The views will be class-based, inheriting from Django's generic views where possible, and will utilize the permission mixins from `utils.permission` to enforce role-based access control.
 
-- **Tool List/Detail Views:** `ToolListView`, `ToolDetailView`
+- **Tool List/Detail Views:** `ToolListView`, `ToolStockListView`
 - **Tool CRUD Views:** `ToolCreateView`, `ToolUpdateView`, `ToolDeleteView`
 - **Tool Stock CRUD Views:** `ToolStockCreateView`, `ToolStockUpdateView`, `ToolStockDeleteView`
 - **Collector CRUD Views:** `ToolCollectorListView`, `ToolCollectorCreateView`, `ToolCollectorUpdateView`, `ToolCollectorDeleteView`
@@ -168,9 +168,9 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
-    path('tools/', views.ToolListView.as_view(), name='tool_list'),
-    path('tools/<int:pk>/', views.ToolDetailView.as_view(), name='tool_detail'),
-    # ... other URLs
+	path('tools/', views.ToolListView.as_view(), name='tool_list'),
+	path('tools/<int:pk>/', views.ToolStockListView.as_view(), name='tool_detail'),
+	# ... other URLs
 ]
 ```
 

@@ -77,131 +77,132 @@
         </div>
         <div class="row">
           <div class="col-md-12">
-            <a href="#" class="text-decoration-none">
+            <a href="{% url 'tool_inventory:collector_list' %}" class="text-decoration-none">
               <!-- Box C: Total Collectors -->
               <div class="custom-card active-card p-4 transition-all" style="transition: all 0.3s ease">
                 <h6 class="text-muted fw-bold mb-2">Total Collectors</h6>
                 <h3 class="fw-bold text-dark">{{ total_collectors }}</h3>
               </div>
             </a>
-        </div>
-        <div class="row mt-4">
-          <h3 class="fw-bold">Management/Activities</h3>
+          </div>
+          <div class="row mt-4">
+            <h3 class="fw-bold">Management/Activities</h3>
 
-          <div class="col-md-12 mt-2">
-            <!-- Box A: Total Tools -->
-            <div class="custom-card border hover-light-blue rounded">
-              <div class="d-flex align-items-center gap-3 p-1">
-                <div class="d-flex justify-content-between align-items-end rounded border border-secondary bg-light p-4 flex-grow-1">
-                  <div class="d-flex flex-column gap-3">
-                    <div class="text-dark">
-                      <!-- Users Icon SVG -->
-                      <svg xmlns="http://www.w3.org/2000/svg" width="24px" height="24px" fill="currentColor" viewBox="0 0 256 256">
-                        <path
-                          d="M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Zm210.14,98.7a8,8,0,0,1-11.07-2.33A79.83,79.83,0,0,0,172,168a8,8,0,0,1,0-16,44,44,0,1,0-16.34-84.87,8,8,0,1,1-5.94-14.85,60,60,0,0,1,55.53,105.64,95.83,95.83,0,0,1,47.22,37.71A8,8,0,0,1,250.14,206.7Z"
-                        ></path>
-                      </svg>
+            <div class="col-md-12 mt-2">
+              <!-- Box A: Total Tools -->
+              <div class="custom-card border hover-light-blue rounded">
+                <div class="d-flex align-items-center gap-3 p-1">
+                  <div class="d-flex justify-content-between align-items-end rounded border border-secondary bg-light p-4 flex-grow-1">
+                    <div class="d-flex flex-column gap-3">
+                      <div class="text-dark">
+                        <!-- Users Icon SVG -->
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24px" height="24px" fill="currentColor" viewBox="0 0 256 256">
+                          <path
+                            d="M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Zm210.14,98.7a8,8,0,0,1-11.07-2.33A79.83,79.83,0,0,0,172,168a8,8,0,0,1,0-16,44,44,0,1,0-16.34-84.87,8,8,0,1,1-5.94-14.85,60,60,0,0,1,55.53,105.64,95.83,95.83,0,0,1,47.22,37.71A8,8,0,0,1,250.14,206.7Z"
+                          ></path>
+                        </svg>
+                      </div>
+                      <div class="d-flex flex-column gap-1">
+                        <h2 class="text-dark fs-6 fw-bold lh-sm mb-0">Manage Admins/Personnel</h2>
+                        <p class="text-muted fs-6 fw-normal lh-base mb-0">Manage administrators and personnel</p>
+                      </div>
                     </div>
-                    <div class="d-flex flex-column gap-1">
-                      <h2 class="text-dark fs-6 fw-bold lh-sm mb-0">Manage Admins/Personnel</h2>
-                      <p class="text-muted fs-6 fw-normal lh-base mb-0">Manage administrators and personnel</p>
-                    </div>
+                    <a role="button" href="{% url 'tool_inventory:user_list' %}" class="btn btn-outline-primary"><i class="bi bi-eye me-1"></i> View</a>
                   </div>
-                  <a role="button" href="{% url 'tool_inventory:user_list' %}" class="btn btn-outline-primary"><i class="bi bi-eye me-1"></i> View</a>
                 </div>
               </div>
             </div>
           </div>
-        </div>
 
-        <div class="row">
-          <div class="col-md-6">
-            <a href="#" class="text-decoration-none">
-              <!-- Box B: Total Categories -->
-              <div class="custom-card active-card px-4 py-3 d-flex flex-column gap-2 transition-all" style="transition: all 0.3s ease">
-                <div class="text-dark">
-                  <!-- ListChecks Icon SVG -->
-                  <svg xmlns="http://www.w3.org/2000/svg" width="24px" height="24px" fill="currentColor" viewBox="0 0 256 256">
-                    <path
-                      d="M224,128a8,8,0,0,1-8,8H128a8,8,0,0,1,0-16h88A8,8,0,0,1,224,128ZM128,72h88a8,8,0,0,0,0-16H128a8,8,0,0,0,0,16Zm88,112H128a8,8,0,0,0,0,16h88a8,8,0,0,0,0-16ZM82.34,42.34,56,68.69,45.66,58.34A8,8,0,0,0,34.34,69.66l16,16a8,8,0,0,0,11.32,0l32-32A8,8,0,0,0,82.34,42.34Zm0,64L56,132.69,45.66,122.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32Zm0,64L56,196.69,45.66,186.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32Z"
-                    ></path>
-                  </svg>
+          <div class="row">
+            <div class="col-md-6">
+              <a href="#" class="text-decoration-none">
+                <!-- Box B: Total Categories -->
+                <div class="custom-card active-card px-4 py-3 d-flex flex-column gap-2 transition-all" style="transition: all 0.3s ease">
+                  <div class="text-dark">
+                    <!-- ListChecks Icon SVG -->
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24px" height="24px" fill="currentColor" viewBox="0 0 256 256">
+                      <path
+                        d="M224,128a8,8,0,0,1-8,8H128a8,8,0,0,1,0-16h88A8,8,0,0,1,224,128ZM128,72h88a8,8,0,0,0,0-16H128a8,8,0,0,0,0,16Zm88,112H128a8,8,0,0,0,0,16h88a8,8,0,0,0,0-16ZM82.34,42.34,56,68.69,45.66,58.34A8,8,0,0,0,34.34,69.66l16,16a8,8,0,0,0,11.32,0l32-32A8,8,0,0,0,82.34,42.34Zm0,64L56,132.69,45.66,122.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32Zm0,64L56,196.69,45.66,186.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32Z"
+                      ></path>
+                    </svg>
+                  </div>
+                  <div class="d-flex flex-column gap-1">
+                    <h2 class="text-dark fs-6 fw-bold lh-sm mb-0">Audit Log</h2>
+                    <p class="text-muted fs-6 fw-normal lh-base mb-0">View the audit log</p>
+                  </div>
                 </div>
-                <div class="d-flex flex-column gap-1">
-                  <h2 class="text-dark fs-6 fw-bold lh-sm mb-0">Audit Log</h2>
-                  <p class="text-muted fs-6 fw-normal lh-base mb-0">View the audit log</p>
+              </a>
+            </div>
+            <div class="col-md-6">
+              <a href="#" class="text-decoration-none">
+                <!-- Box B: Total Categories -->
+                <div class="custom-card active-card px-4 py-3 d-flex flex-column gap-2 transition-all" style="transition: all 0.3s ease">
+                  <div class="text-dark">
+                    <!-- ClockCounterClockwise Icon SVG -->
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24px" height="24px" fill="currentColor" viewBox="0 0 256 256">
+                      <path
+                        d="M136,80v43.47l36.12,21.67a8,8,0,0,1-8.24,13.72l-40-24A8,8,0,0,1,120,128V80a8,8,0,0,1,16,0Zm-8-48A95.44,95.44,0,0,0,60.08,60.15C52.81,67.51,46.35,74.59,40,82V64a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H72a8,8,0,0,0,0-16H49c7.15-8.42,14.27-16.35,22.39-24.57a80,80,0,1,1,1.66,114.75,8,8,0,1,0-11,11.64A96,96,0,1,0,128,32Z"
+                      ></path>
+                    </svg>
+                  </div>
+                  <div class="d-flex flex-column gap-1">
+                    <h2 class="text-dark fs-6 fw-bold lh-sm mb-0">Recent Transactions</h2>
+                    <p class="text-muted fs-6 fw-normal lh-base mb-0">View recent transactions</p>
+                  </div>
                 </div>
-              </div>
-            </a>
-          </div>
-          <div class="col-md-6">
-            <a href="#" class="text-decoration-none">
-              <!-- Box B: Total Categories -->
-              <div class="custom-card active-card px-4 py-3 d-flex flex-column gap-2 transition-all" style="transition: all 0.3s ease">
-                <div class="text-dark">
-                  <!-- ClockCounterClockwise Icon SVG -->
-                  <svg xmlns="http://www.w3.org/2000/svg" width="24px" height="24px" fill="currentColor" viewBox="0 0 256 256">
-                    <path
-                      d="M136,80v43.47l36.12,21.67a8,8,0,0,1-8.24,13.72l-40-24A8,8,0,0,1,120,128V80a8,8,0,0,1,16,0Zm-8-48A95.44,95.44,0,0,0,60.08,60.15C52.81,67.51,46.35,74.59,40,82V64a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H72a8,8,0,0,0,0-16H49c7.15-8.42,14.27-16.35,22.39-24.57a80,80,0,1,1,1.66,114.75,8,8,0,1,0-11,11.64A96,96,0,1,0,128,32Z"
-                    ></path>
-                  </svg>
-                </div>
-                <div class="d-flex flex-column gap-1">
-                  <h2 class="text-dark fs-6 fw-bold lh-sm mb-0">Recent Transactions</h2>
-                  <p class="text-muted fs-6 fw-normal lh-base mb-0">View recent transactions</p>
-                </div>
-              </div>
-            </a>
+              </a>
+            </div>
           </div>
         </div>
       </div>
     </div>
   </div>
-</div>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script>
-  const ctx = document.getElementById('stockChart').getContext('2d');
-  const stockChart = new Chart(ctx, {
-      type: 'pie',
-      data: {
-          labels: ['In Stock', 'Collected'],
-          datasets: [{
-              data: [{{ in_stock_items }}, {{ collected_items }}],
-              backgroundColor: [
-                  'rgba(75, 192, 192, 0.8)', // Green for In Stock
-                  'rgba(255, 99, 132, 0.8)'  // Red for Collected
-              ],
-              borderColor: [
-                  'rgba(75, 192, 192, 1)',
-                  'rgba(255, 99, 132, 1)'
-              ],
-              borderWidth: 1
-          }]
-      },
-      options: {
-          responsive: true,
-          plugins: {
-              legend: {
-                  position: 'top',
-              },
-              tooltip: {
-                  callbacks: {
-                      label: function(context) {
-                          let label = context.label || '';
-                          if (label) {
-                              label += ': ';
-                          }
-                          if (context.parsed !== null) {
-                              label += context.parsed;
-                          }
-                          return label;
-                      }
-                  }
-              }
-          }
-      }
-  });
-</script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    const ctx = document.getElementById('stockChart').getContext('2d');
+    const stockChart = new Chart(ctx, {
+        type: 'pie',
+        data: {
+            labels: ['In Stock', 'Collected'],
+            datasets: [{
+                data: [{{ in_stock_items }}, {{ collected_items }}],
+                backgroundColor: [
+                    'rgba(75, 192, 192, 0.8)', // Green for In Stock
+                    'rgba(255, 99, 132, 0.8)'  // Red for Collected
+                ],
+                borderColor: [
+                    'rgba(75, 192, 192, 1)',
+                    'rgba(255, 99, 132, 1)'
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'top',
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            let label = context.label || '';
+                            if (label) {
+                                label += ': ';
+                            }
+                            if (context.parsed !== null) {
+                                label += context.parsed;
+                            }
+                            return label;
+                        }
+                    }
+                }
+            }
+        }
+    });
+  </script>
 
-<!-- Mini Nav Tabs for Supervisor and Commander -->
-{% endblock %}
+  <!-- Mini Nav Tabs for Supervisor and Commander -->
+  {% endblock %}
+</div>

@@ -1,5 +1,6 @@
 from django.db import models
 from django.conf import settings
+from django.utils import timezone
 
 class ToolCategory(models.Model):
     name = models.CharField(max_length=200, db_index=True)
@@ -20,9 +21,25 @@ class Tool(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    description = models.TextField()
+    inventory_low_limit = models.PositiveIntegerField()
 
     def __str__(self):
         return self.name
+    
+    def get_issued_inventory_count(self):
+        return self.stocks.filter(status=ToolStock.ToolStockStatusChoices.COLLECTED).count()
+    
+    def get_overdue_collection_count(self):
+        now = timezone.now()
+        return self.stocks.filter(
+            status=ToolStock.ToolStockStatusChoices.COLLECTED,
+            transactions__transaction_type=ToolTransaction.TransactionTypeChoices.ISSUE,
+            transactions__due_date__lt=now
+        ).distinct().count()
+
+    def get_allocable_stock_count(self):
+        return self.stocks.filter(status=ToolStock.ToolStockStatusChoices.IN_STOCK, condition="G").count()
 
 
 class ToolStock(models.Model):
@@ -33,7 +50,7 @@ class ToolStock(models.Model):
     tool = models.ForeignKey('Tool', on_delete=models.CASCADE, related_name="stocks")
     serial_number = models.CharField(max_length=200, unique=True)
     status = models.CharField(max_length=3, choices=ToolStockStatusChoices, default=ToolStockStatusChoices.IN_STOCK)
-    condition = models.CharField(max_length=200, blank=True, null=True)
+    condition = models.CharField(max_length=1, choices=[("G", "Good"), ("B", "Bad")], default="G")
     location = models.CharField(max_length=200, blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

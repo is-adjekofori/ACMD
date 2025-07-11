@@ -7,7 +7,6 @@ urlpatterns = [
     path('admin-dashboard/', views.ToolAdminDashboardView.as_view(), name='tool_admin_dashboard'),
     path('list/', views.ToolListView.as_view(), name='tool_list'),
     path('tools/create/', views.ToolCreateView.as_view(), name='tool_create'),
-    path('tools/<int:pk>/', views.ToolDetailView.as_view(), name='tool_detail'),
     path('tools/<int:pk>/update/', views.ToolUpdateView.as_view(), name='tool_update'),
     path('tools/<int:pk>/delete/', views.ToolDeleteView.as_view(), name='tool_delete'),
 
@@ -26,10 +25,8 @@ urlpatterns = [
     path('add-user/', views.ToolAdminAddUserView.as_view(), name='add_users'),
     path('verify-email/', views.ToolUserVerifyEmailView.as_view(), name='verify_email'),
     path('active-users/<int:pk>/update/', views.ToolUsersUpdateView.as_view(), name='user_update'),
-
-    # path('tool-stocks/', views.ToolStockListView.as_view(), name='tool_stock_list'),
-    # path('tool-stocks/create/', views.ToolStockCreateView.as_view(), name='tool_stock_create'),
-    # path('tool-stocks/<int:pk>/update/', views.ToolStockUpdateView.as_view(), name='tool_stock_update'),
-    # path('tool-stocks/<int:pk>/delete/', views.ToolStockDeleteView.as_view(), name='tool_stock_delete'),
-    #
-]
+    
+    path('<int:pk>/stocks/', views.ToolStockListView.as_view(), name='tool_detail'),
+    # path('stocks/<int:pk>/', views.ToolStockDetailView.as_view(), name='tool_detail'),
+    path('tool-stocks/', views.ToolStockListView.as_view(), name='tool_stock_list'),
+    ]

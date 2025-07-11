@@ -12,7 +12,7 @@ class ToolCategoryForm(forms.ModelForm):
 class ToolForm(forms.ModelForm):
     class Meta:
         model = Tool
-        fields = ['name', 'category', 'tool_image', 'quantity']
+        fields = ['name', 'category', 'tool_image', 'quantity', 'description']
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control'}),
             'category': forms.Select(attrs={'class': 'form-select'}),

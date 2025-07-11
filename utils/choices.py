@@ -70,3 +70,4 @@ class VolumeTypeChoices(models.TextChoices):
 class SystemUser(models.TextChoices):
 	PartsInventory = "inv", "Parts Inventory"
 	ToolsInventory = "tls", "Tools Inventory"
+	

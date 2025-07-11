@@ -8,7 +8,7 @@
 
     <ul class="nav flex-column mb-auto gap-1">
       <!-- Dashboard - visible to all authenticated users -->
-      <li class="nav-item {% if request.path == '/' or '/dashboard'  in request.path %}active{% endif %}">
+      <li class="nav-item {% if request.path == '/' or '/dashboard' in request.path %}active{% endif %}">
         <a class="side-nav-link d-flex align-items-center {% if request.path == '/' or '/dashboard' in request.path %}text-white bg-{{fg_color_theme}}{% else %}text-body{% endif %} rounded-2 py-2 px-3" href="{% url 'index' %}">
           <i class="bi bi-speedometer2 me-3"></i>
           <span>Dashboard</span>
@@ -155,12 +155,12 @@
           <span>Collection Requests</span>
         </a>
       </li>
-       {% if request.user.role == AF %}
+      {% if request.user.role == AF %}
       <li class="sidebar-heading mt-3 mb-2">
         <div class="text-uppercase text-muted small fw-bold px-3">Tool Inventory</div>
       </li>
       <li class="nav-item">
-        <a class="side-nav-link d-flex align-items-center {% if '/tools/admin-dashboard/' in request.path %}text-white bg-{{fg_color_theme}}{% else %}text-body{% endif %} rounded-2 py-2 px-3" href="{% url 'tool_inventory:tool_admin_dashboard' %}">
+        <a class="side-nav-link d-flex align-items-center {% if '/tools/' in request.path %}text-white bg-{{fg_color_theme}}{% else %}text-body{% endif %} rounded-2 py-2 px-3" href="{% url 'tool_inventory:tool_admin_dashboard' %}">
           <i class="bi bi-tools me-3"></i>
           <span>Tools</span>
         </a>

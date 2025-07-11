@@ -58,7 +58,7 @@
         <div class="row">
           <div class="col-md-6">
             <!-- Box A: Total Tools -->
-            <a href="#" class="text-decoration-none">
+            <a href="{% url 'tool_inventory:tool_list' %}" class="text-decoration-none">
               <div class="custom-card active-card p-4 transition-all" style="transition: all 0.3s ease">
                 <h6 class="text-muted fw-bold mb-2">Total Tools</h6>
                 <h3 class="fw-bold text-dark">{{ total_tools }}</h3>
@@ -67,7 +67,7 @@
           </div>
           <div class="col-md-6">
             <!-- Box B: Total Categories -->
-            <a href="#" class="text-decoration-none">
+            <a href="{% url 'tool_inventory:category_list' %}" class="text-decoration-none">
               <div class="custom-card active-card p-4 transition-all" style="transition: all 0.3s ease">
                 <h6 class="text-muted fw-bold mb-2">Total Categories</h6>
                 <h3 class="fw-bold text-dark">{{ total_categories }}</h3>

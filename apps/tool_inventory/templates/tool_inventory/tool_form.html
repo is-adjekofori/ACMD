@@ -13,9 +13,9 @@
             <h6 class="m-0 font-weight-bold text-primary">Tool Details</h6>
         </div>
         <div class="card-body">
-            <form method="post">
+            <form method="post" enctype="multipart/form-data">
                 {% csrf_token %}
-                {# Form fields will go here #}
+                {{ form.as_p }}
                 <button type="submit" class="btn btn-primary">Save</button>
                 <a href="{% url 'tool_inventory:tool_list' %}" class="btn btn-secondary">Cancel</a>
             </form>

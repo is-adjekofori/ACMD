@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ tool.name }} Details{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1 class="h3 mb-2 text-gray-800">Tool Details</h1>
+
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">{{ tool.name }}</h6>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4">
+                    {% if tool.tool_image %}
+                    <img src="{{ tool.tool_image.url }}" class="img-fluid rounded" alt="{{ tool.name }}">
+                    {% else %}
+                    <img src="../../media/inventory_images/placeholder.jpg" class="img-fluid rounded" alt="Placeholder Image">
+                    {% endif %}
+                </div>
+                <div class="col-md-8">
+                    <p><strong>Category:</strong> {{ tool.category.name }}</p>
+                    <p><strong>Part Number:</strong> {{ tool.part_number }}</p>
+                    <p><strong>Quantity:</strong> {{ tool.quantity }}</p>
+                    <p><strong>Added By:</strong> {{ tool.user.username }}</p>
+                    <p><strong>Created At:</strong> {{ tool.created_at }}</p>
+                    <p><strong>Last Updated:</strong> {{ tool.updated_at }}</p>
+                </div>
+            </div>
+            <hr>
+            <a href="{% url 'tool_inventory:tool_list' %}" class="btn btn-secondary">Back to List</a>
+            <a href="{% url 'tool_inventory:tool_update' tool.pk %}" class="btn btn-primary">Edit Tool</a>
+            <a href="{% url 'tool_inventory:tool_delete' tool.pk %}" class="btn btn-danger">Delete Tool</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

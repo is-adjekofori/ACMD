@@ -1,0 +1,117 @@
+{% extends 'admin/admin_base.html' %} {% block content %}
+<div class="container-fluid py-4">
+  <div class="row mb-4">
+    <div class="col-12">
+      <div class="container-fluid mb-5">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
+          <div class="mb-3 mb-md-0">
+            <h2 class="fw-bold mb-1">Tool Categories</h2>
+            <div class="bg-dark" style="height: 3px; width: 60px"></div>
+          </div>
+
+          <a href="{%url 'tool_inventory:category_create'%}" class="btn btn-outline-primary"> <i class="fas fa-plus-circle me-2"></i>Add New Category </a>
+        </div>
+
+        <!-- Optional breadcrumb navigation -->
+        <nav aria-label="breadcrumb" class="mb-4">
+          <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="{% url 'index' %}" class="text-decoration-none">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'tool_inventory:tool_admin_dashboard' %}" class="text-decoration-none">Tools Dashboard</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Tool Categories</li>
+          </ol>
+        </nav>
+      </div>
+	   <!-- Search Results Info -->
+  {% if search_query %}
+  <div class="alert alert-info d-flex align-items-center mb-4">
+    <i class="bi bi-info-circle me-2"></i>
+    <span>Showing results for "<strong>{{ search_query }}</strong>" - {{ categories|length }} Category(s) found</span>
+  </div>
+  {% endif %}
+
+
+      <div class="custom-card shadow-sm border-0">
+        <div class="pt-4 px-3">
+          <!-- Search and Filters -->
+          <div class="row mb-4">
+            <div class="col-md-8">
+              <form method="get" class="d-flex gap-2" style="width: 650px">
+                <div class="input-group">
+                  <input type="text" name="q" placeholder="Search by Category Name" class="form-control form-control-sm" value="{{ request.GET.q }}" />
+                  <button type="submit" class="btn btn-outline-secondary px-4"><i class="bi bi-search me-1"></i>Search</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Categories Table -->
+          <div class="table-responsive">
+            <table class="table table-hover align-middle">
+              <thead class="table-light">
+                <tr>
+                  <th scope="col" style="width: 5%">#</th>
+                  <th scope="col" style="width: 70%">Name</th>
+                  <th scope="col" style="width: 25%" class="text-center">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for category in categories %}
+                <tr>
+                  <td>{{ forloop.counter }}</td>
+                  <td>
+                    <span class="text-dark">{{ category.name }}</span>
+                  </td>
+
+                  <td class="text-center">
+                    <a href="{% url 'tool_inventory:category_update' category.id %}" class="btn btn-outline-primary btn-sm"> <i class="bi bi-pencil-square me-1"></i>Update </a>
+                    <a href="{% url 'tool_inventory:category_delete' category.id %}" class="btn btn-outline-danger btn-sm"> <i class="bi bi-trash me-1"></i>Delete </a>
+                  </td>
+                </tr>
+                {% empty %}
+                <tr>
+                  <td colspan="3" class="text-center py-4">
+                    <div class="empty-state">
+                      <i class="fas fa-tags fa-3x text-muted mb-3"></i>
+                      <p class="text-muted">No Tool Categories Found.</p>
+                    </div>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination -->
+          {% if page_obj.has_other_pages %}
+          <div class="d-flex justify-content-between align-items-center mt-4">
+            <p class="text-muted small">Showing {{ page_obj.start_index }} to {{ page_obj.end_index }} of {{ page_obj.paginator.count }} categories</p>
+            {% include 'pagination.html' %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .avatar-circle {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+  }
+
+</style>
+{% endblock %}

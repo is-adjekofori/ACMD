@@ -12,8 +12,8 @@ class ToolCategory(models.Model):
 
 class Tool(models.Model):
     name = models.CharField(max_length=200, unique=True, db_index=True)
-    category = models.ForeignKey('ToolCategory', on_delete=models.SET_NULL, blank=True, null=True, related_name='tools')
-    part_number = models.CharField(max_length=200, blank=False, null=False, unique=True, db_index=True)
+    category = models.ForeignKey('ToolCategory', on_delete=models.PROTECT, related_name='tools')
+    # part_number = models.CharField(max_length=200, blank=False, null=False, unique=True, db_index=True)
     tool_image = models.ImageField(upload_to='tool_images/', blank=True, null=True)
     quantity = models.PositiveIntegerField(default=0)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=False)

@@ -95,5 +95,5 @@ class ToolTransaction(models.Model):
         return f"{self.transaction_type} of {self.tool_stock} by {self.collector}"
     
     @classmethod
-    def get_transactions(cls, **kwargs):
-        return cls.objects.filter(**kwargs)
+    def get_transactions(cls, *args, **kwargs):
+        return cls.objects.filter(*args, **kwargs)

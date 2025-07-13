@@ -1,0 +1,161 @@
+<div class="custom-card shadow mb-5">
+  <div class="row card-body py-5">
+    <div class="col-md-6 border-end">
+      <div class="d-flex justify-content-center align-items-center h-100">
+        <div class="p-1 rounded-circle" style="border: 1px dashed #777b7e; width: 300px; height: 300px">
+          {% if user.profile_image %}
+          <img src="{{ user.profile_image.url }}" alt="Profile Image" class="rounded-circle profile-image w-100 h-100" style="object-fit: cover" />
+          {% else %}
+          <div class="rounded-circle bg-secondary-subtle d-flex justify-content-center align-items-center w-100 h-100">
+            <i class="fas fa-user text-muted" style="font-size: 80px"></i>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      <div class="px-5">
+        <span class="text-muted badge bagde-light border">Since {{ user.date_joined|date:"F d, Y" }}</span>
+      </div>
+    </div>
+    <div class="col-md-6 py-4 px-5 d-flex flex-column gap-4">
+      <div class="row mb-3">
+        <div class="col-12 align-items-center">
+          <div class="d-flex justify-content-end gap-3">
+            <a href="{% url edit_user_url_name user.id %}" class="btn btn-sm btn-success rounded-pill"><i class="bi bi-pencil-square"></i> Edit</a>
+          </div>
+        </div>
+      </div>
+      <!-- Personal Information -->
+      <div class="row">
+        <div class="d-flex align-items-center col-6">
+          <div class="p-2 rounded-circle bg-light me-3 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px">
+            <i class="bi bi-person text-primary"></i>
+          </div>
+          <div>
+            <small class="text-muted">First Name</small>
+            <p class="fw-bold mb-0 text-capitalize">{{ user.first_name|default:"Not Set" }}</p>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="d-flex align-items-center">
+            <div class="p-2 rounded-circle bg-light me-3 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px">
+              <i class="bi bi-person-fill text-primary"></i>
+            </div>
+            <div>
+              <small class="text-muted">Last Name</small>
+              <p class="fw-bold mb-0 text-capitalize">{{ user.last_name|default:"Not Set" }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contact Information -->
+      <div class="row">
+        <div class="d-flex align-items-center col-12">
+          <div class="p-2 rounded-circle bg-light me-3 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px">
+            <i class="bi bi-envelope-open"></i>
+          </div>
+          <div>
+            <small class="text-muted">Email Address</small>
+            <p class="fw-bold mb-0">{{ user.email }} <i class="bi bi-{% if user.email_verified %}check-circle text-success{% else %}exclamation-circle text-warning{% endif %}"></i></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Professional Information -->
+      <div class="row">
+        <div class="d-flex align-items-center col-6">
+          <div class="p-2 rounded-circle bg-light me-3 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px">
+            <i class="bi bi-shield-check"></i>
+          </div>
+          <div>
+            <small class="text-muted">Rank</small>
+            <p class="fw-bold mb-0">{{ user.get_rank_display }}</p>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="d-flex align-items-center">
+            <div class="p-2 rounded-circle bg-light me-3 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px">
+              <i class="bi bi-briefcase"></i>
+            </div>
+            <div>
+              <small class="text-muted">Role</small>
+              <p class="fw-bold mb-0">{{ user.get_role_display }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Service Information -->
+      <div class="row">
+        <div class="d-flex align-items-center col-6">
+          <div class="p-2 rounded-circle bg-light me-3 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px">
+            <i class="bi bi-hash"></i>
+          </div>
+          <div>
+            <small class="text-muted">Service No</small>
+            <p class="fw-bold mb-0">{{ user.service_no }}</p>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="d-flex align-items-center">
+            <div class="p-2 rounded-circle bg-light me-3 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px">
+              <i class="bi bi-gear text-secondary"></i>
+            </div>
+            <div>
+              <small class="text-muted">System User</small>
+              <p class="fw-bold mb-0">{{ user.get_sys_user_display }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Account Status -->
+      <div class="row">
+        <div class="d-flex align-items-center col-6">
+          <div class="d-flex align-items-center col-12">
+            <div class="d-flex align-items-center">
+              <div class="p-2 rounded-circle bg-light me-3 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px">
+                <i class="bi bi-{% if user.is_active %}person-check text-success{% else %}person-x text-danger{% endif %}"></i>
+              </div>
+              <div>
+                <small class="text-muted">Account Status</small>
+                <p class="fw-bold mb-0">
+                  {% if user.is_active %}
+                  <span class="text-success">Active</span>
+                  {% else %}
+                  <span class="text-danger">Inactive</span>
+                  {% endif %}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Approved By (if exists) -->
+      {% if user.approved_by %}
+      <div class="row">
+        <div class="d-flex align-items-center col-12">
+          <div class="p-2 rounded-circle bg-light me-3 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px">
+            <i class="bi bi-person-check"></i>
+          </div>
+          <div>
+            <small class="text-muted">Approved By</small>
+            <p class="fw-bold mb-0">{{ user.approved_by.get_full_name|default:user.approved_by.email }}</p>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Action Buttons -->
+      <div class="row mt-3">
+        <div class="col-12 align-items-center">
+          <div class="d-flex justify-content-end gap-3">
+            <a href="{% url suspend_user_url_name user.id %}" class="btn btn-lg btn-outline-secondary"><i class="bi bi-stopwatch"></i>{%if user.is_active%} Suspend {%else%} Unsuspend {%endif%}</a>
+            <a href="{% url delete_user_url_name user.id %}" class="btn btn-lg btn-danger"><i class="bi bi-trash"></i> Delete</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

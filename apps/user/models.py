@@ -41,7 +41,7 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
     signature = models.ImageField(upload_to='signatures/', blank=True, null=True)
     is_active = models.BooleanField(default=False)
     is_staff = models.BooleanField(default=False)
-    deleted = models.BooleanField(default=False)
+    
     rank = models.CharField(
         max_length=4,
         choices=choices.RankChoices.choices,

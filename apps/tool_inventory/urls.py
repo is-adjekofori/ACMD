@@ -24,10 +24,15 @@ urlpatterns = [
     path('users/', views.ToolUserListView.as_view(), name='user_list'),
     path('users/<int:pk>', views.ToolUserDetailView.as_view(), name='user_detail'),
     path('add-user/', views.ToolAdminAddUserView.as_view(), name='add_users'),
-    path('verify-email/', views.ToolUserVerifyEmailView.as_view(), name='verify_email'),
-    path('active-users/<int:pk>/update/', views.ToolUsersUpdateView.as_view(), name='user_update'),
+    path('verify-email/', views.ToolAdminVerifyEmailView.as_view(), name='verify_email'),
+    path('users/<int:pk>/update/', views.ToolAdminUpdateView.as_view(), name='user_update'),
+    path('users/<int:pk>/suspend/', views.ToolAdminSuspendUserView.as_view(), name='suspend_user'),
+    path('users/<int:pk>/delete/', views.ToolAdminDeleteView.as_view(), name='delete_user'),
     
     path('<int:pk>/stocks/', views.ToolStockListView.as_view(), name='tool_detail'),
     path('stocks/<int:pk>/', views.ToolStockDetailView.as_view(), name='tool_stock_detail'),
     path('tool-stocks/', views.ToolStockListView.as_view(), name='tool_stock_list'),
+    
+    path('transactions/', views.ToolStockListView.as_view(), name='transaction_list'),
+    
     ]

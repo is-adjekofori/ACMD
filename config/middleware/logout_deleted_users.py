@@ -4,7 +4,7 @@ from django.urls import reverse
 
 class LogoutDeletedUsersMiddleware:
     """
-    Middleware that automatically logs out users whose 'deleted' field is set to True
+    Middleware that automatically logs out users who are suspended i.e is_active = false
     or whose account is inactive.
     """
     def __init__(self, get_response):
@@ -13,7 +13,7 @@ class LogoutDeletedUsersMiddleware:
     def __call__(self, request):
         # Only check if the user is authenticated and not already on the login page
         if request.user.is_authenticated:
-            if request.user.deleted or not request.user.is_active:
+            if not request.user.is_active:
                 # Log out the user
                 logout(request)
                 # Redirect only if the user is not already on the login page

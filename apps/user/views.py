@@ -10,8 +10,8 @@ from django.contrib.auth.models import auth
 
 from django.http import HttpResponseForbidden
 from django.urls import reverse_lazy, reverse
-from django.views.generic import (View, UpdateView, ListView, DetailView, CreateView)
-from django.shortcuts import (render, redirect)
+from django.views.generic import (View, UpdateView, ListView, DetailView, CreateView, DeleteView)
+from django.shortcuts import (render, redirect, get_object_or_404)
 from django.contrib.auth.mixins import (LoginRequiredMixin)
 
 from config import settings
@@ -26,6 +26,7 @@ from django.core.files.uploadedfile import InMemoryUploadedFile  # For handling 
 from django.contrib.auth import get_user_model
 from utils.choices import RoleChoices, SystemUser
 from ..inventory.models import AuditLog
+from ..tool_inventory.models import ToolTransaction
 
 CustomUser = get_user_model()
 
@@ -88,7 +89,7 @@ class CustomLoginView(View):
 
                         return redirect('verify_email')
 
-                    if user.is_active and not user.deleted:
+                    if user.is_active:
                         login(request, user)
                         return redirect('index')
                     else:
@@ -200,6 +201,9 @@ class UpdateProfileView(LoginRequiredMixin, UpdateView):
     form_class = ProfileForm
     template_name = 'user/update_profile.html'
     success_url = reverse_lazy('index')  # Redirects after a successful update
+    
+    def get_queryset(self):
+        return self.model.objects.filter(sys_user=SystemUser.PartsInventory)
 
     def get_object(self):
         # This method will return the user who is currently logged in
@@ -217,7 +221,8 @@ class SupervisorActiveUsersView(AdminMixin, ListView):
     paginate_by = 30  # Number of users per page
     add_new_url_name = 'supervisor_pending_users'
     detail_url_name = 'supervisor_user_detail'
-    update_url_name = 'tool_inventory:active_user_update'
+    update_url_name = 'active_user_update'
+    dashboard_url_name = 'admin_dashboard'
 
     search_map = {
         'Name': 'last_name__icontains',
@@ -227,7 +232,7 @@ class SupervisorActiveUsersView(AdminMixin, ListView):
     
     def get_queryset(self):
         return construct_search_queryset(
-            super().get_queryset().filter(sys_user=SystemUser.PartsInventory, deleted=False),
+            super().get_queryset().filter(sys_user=SystemUser.PartsInventory),
             self.search_map,
             self.request.GET.get('q', None),
             self.request.GET.get('search-by', None)
@@ -241,6 +246,7 @@ class SupervisorActiveUsersView(AdminMixin, ListView):
         context['add_new_url_name'] = self.add_new_url_name
         context['detail_url_name'] = self.detail_url_name
         context['update_url_name'] = self.update_url_name
+        context['dashboard_url_name'] = self.dashboard_url_name
         
         return context
 
@@ -271,6 +277,9 @@ class ActiveUsersUpdateView(AdminMixin, UpdateView):
     template_name = 'user/user_update.html'
     fields = ['email', 'first_name', 'last_name', 'rank', 'role']
     success_url = reverse_lazy('supervisor_active_users')
+    
+    def get_queryset(self):
+        return self.model.objects.filter(sys_user=SystemUser.PartsInventory)
     
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
@@ -318,29 +327,79 @@ class SupervisorUserDetailView(AdminMixin, DetailView):
     model = CustomUser
     template_name = 'user/user_detail.html'
     context_object_name = 'user'
+    edit_user_url_name = "active_user_update"
+    delete_user_url_name = "delete_user"
+    suspend_user_url_name = "suspend_user"
 
-    def dispatch(self, request, *args, **kwargs):
-        user = self.get_object()
-        if not user.is_active:
-            messages.error(request, "User must be active to view details.")
-            return redirect('tool_inventory:user_list')
-        return super().dispatch(request, *args, **kwargs)
+    # def dispatch(self, request, *args, **kwargs):
+    #     user = self.get_object()
+    #     if not user.is_active:
+    #         messages.error(request, "User must be active to view details.")
+    #         self.request.META.get('HTTP_REFERER', reverse_lazy('index'))
+    #     return super().dispatch(request, *args, **kwargs)
+    
+    def get_queryset(self):
+        return self.model.objects.filter(sys_user=SystemUser.PartsInventory)
 
-    def post(self, request, *args, **kwargs):
-        user = self.get_object()
-        if 'delete' in request.POST:
-            if request.user.role != RoleChoices.CO:
-                return HttpResponseForbidden("You do not have permission to perform this action.")
-            user.deleted = True
-            user.save()
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['edit_user_url_name'] = self.edit_user_url_name
+        context['delete_user_url_name'] = self.delete_user_url_name
+        context['suspend_user_url_name'] = self.suspend_user_url_name
+        return context
 
-            AuditLog.objects.create(
-                user=request.user,
-                action_type='DELETE',
-                action=f"Deleted #{user}",
-                description=f"Delete user by {user.__str__()} {request.user}"
-            )
 
-            messages.success(request, "User has been marked as deleted.")
-            return redirect('supervisor_active_users')
-        return super().post(request, *args, **kwargs)
+class UserDeleteView(AdminMixin, DeleteView):
+    model = CustomUser
+    template_name = 'user/user_confirm_delete.html'
+    success_url = reverse_lazy('supervisor_active_users')
+
+    def get_queryset(self):
+        return self.model.objects.filter(sys_user=SystemUser.PartsInventory)
+
+    def get_object(self, queryset=None):
+        return get_object_or_404(self.get_queryset(), pk=self.kwargs.get('pk'))
+
+    def form_valid(self, form):
+        user_to_delete = self.get_object()
+        
+        # Log the deletion before deleting the user
+        AuditLog.objects.create(
+            user=self.request.user,
+            action_type="DELETE",
+            action=f"Deleted user: {user_to_delete}",
+            description=f"User {user_to_delete} was permanently deleted by {self.request.user}."
+        )
+        
+        messages.success(self.request, f"User {user_to_delete} has been successfully deleted.")
+        
+        # Call the parent class's form_valid to perform the actual deletion
+        return super().form_valid(form)
+
+
+class SuspendUserView(AdminMixin, View):
+    model = CustomUser
+    def finish_suspend(self, user):
+        # Log the suspension
+        AuditLog.objects.create(
+            user=self.request.user,
+            action_type="SUSPEND",
+            action=f"Suspended user: {user}",
+            description=f"User {user} was suspended by {self.request.user}."
+        )
+        
+        return redirect('supervisor_user_detail', pk=user.pk)
+    
+    def get_queryset(self):
+        return self.model.objects.filter(sys_user=SystemUser.PartsInventory)
+    
+    def get(self, request, *args, **kwargs):
+        user = get_object_or_404(self.get_queryset(), pk=self.kwargs.get('pk'))
+        user.is_active = not user.is_active
+        user.save(update_fields=['is_active'])
+        messages.info(self.request, f"User {user} has been successfully {'suspended' if not user.is_active else "unsuspended"}.")
+
+        return self.finish_suspend(user)
+        
+
+

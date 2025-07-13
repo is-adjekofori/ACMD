@@ -7,7 +7,7 @@ from .views import (
     ResetPasswordView,
     ResendOTPView,
     CustomLoginView, UpdateProfileView, SupervisorActiveUsersView, SupervisorAddUser, SupervisorUserDetailView,
-    ActiveUsersUpdateView,
+    ActiveUsersUpdateView, UserDeleteView, SuspendUserView
 )
 
 urlpatterns = [
@@ -24,5 +24,6 @@ urlpatterns = [
     path('add-user/', SupervisorAddUser.as_view(), name='supervisor_pending_users'),
     path('active-users/<int:pk>/', SupervisorUserDetailView.as_view(), name='supervisor_user_detail'),
     path('active-users/<int:pk>/update/', ActiveUsersUpdateView.as_view(), name='active_user_update'),
-
+    path('active-users/<int:pk>/delete/', UserDeleteView.as_view(), name='delete_user'),
+    path('active-users/<int:pk>/suspend/', SuspendUserView.as_view(), name='suspend_user'),
 ]

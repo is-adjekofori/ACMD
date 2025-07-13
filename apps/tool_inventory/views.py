@@ -1,5 +1,6 @@
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
-from django.shortcuts import get_object_or_404
+from django.db.models import Q
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
 from django.utils import timezone
 from django.views.decorators.http import condition
@@ -10,7 +11,7 @@ from utils.tools import construct_search_queryset
 from .forms import ToolForm, ToolCategoryForm, ToolCollectorForm, ToolStockForm
 from .models import Tool, ToolCategory, ToolCollector, ToolStock, ToolTransaction
 from ..user.views import SupervisorActiveUsersView, SupervisorAddUser, VerifyEmailView, ActiveUsersUpdateView, \
-    SupervisorUserDetailView
+    SupervisorUserDetailView, UserDeleteView, SuspendUserView
 
 
 class ToolAdminDashboardView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
@@ -313,10 +314,11 @@ class ToolUserListView(SupervisorActiveUsersView):
     add_new_url_name = 'tool_inventory:add_users'
     detail_url_name = 'tool_inventory:user_detail'
     update_url_name = 'tool_inventory:user_update'
+    dashboard_url_name = 'tool_inventory:tool_admin_dashboard'
 
     def get_queryset(self):
         return construct_search_queryset(
-            ListView.get_queryset(self).filter(sys_user=SystemUser.ToolsInventory, deleted=False),
+            ListView.get_queryset(self).filter(sys_user=SystemUser.ToolsInventory),
             self.search_map,
             self.request.GET.get('q', None),
             self.request.GET.get('search-by', None)
@@ -336,12 +338,15 @@ class ToolAdminAddUserView(SupervisorAddUser):
         return self.request.user.role in (RoleChoices.AF, RoleChoices.TOOL_ADMIN)
 
 
-class ToolUserVerifyEmailView(VerifyEmailView):
+class ToolAdminVerifyEmailView(VerifyEmailView):
     success_url = 'tool_inventory:active_user_update'
     
 
-class ToolUsersUpdateView(ActiveUsersUpdateView):
+class ToolAdminUpdateView(ActiveUsersUpdateView):
     success_url = reverse_lazy('tool_inventory:user_list')
+    
+    def get_queryset(self):
+        return self.model.objects.filter(sys_user=SystemUser.ToolsInventory)
     
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
@@ -363,9 +368,39 @@ class ToolUsersUpdateView(ActiveUsersUpdateView):
     
 class ToolUserDetailView(SupervisorUserDetailView):
     template_name = "tool_inventory/user_details.html"
+    edit_user_url_name = "tool_inventory:user_update"
+    delete_user_url_name = "tool_inventory:delete_user"
+    suspend_user_url_name = "tool_inventory:suspend_user"
     
+    def get_queryset(self):
+        return self.model.objects.filter(sys_user=SystemUser.ToolsInventory)
     
     def test_func(self):
         return self.request.user.role in (RoleChoices.AF, RoleChoices.TOOL_ADMIN)
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['transactions'] = ToolTransaction.get_transactions(Q(personnel_on_return=self.object) | Q(personnel_on_collect=self.object))
+        return context
+    
+    
+class ToolAdminDeleteView(UserDeleteView):
+    def test_func(self):
+        return self.request.user.role in (RoleChoices.AF, RoleChoices.TOOL_ADMIN)
+    
+    def get_queryset(self):
+        return self.model.objects.filter(sys_user=SystemUser.ToolsInventory)
 
+
+class ToolAdminSuspendUserView(SuspendUserView):
+    def finish_suspend(self, user):
+        return redirect('tool_inventory:user_detail', pk=user.pk)
+
+
+    def test_func(self):
+            return self.request.user.role in (RoleChoices.AF, RoleChoices.TOOL_ADMIN)
+    
+
+    def get_queryset(self):
+        return self.model.objects.filter(sys_user=SystemUser.ToolsInventory)
 

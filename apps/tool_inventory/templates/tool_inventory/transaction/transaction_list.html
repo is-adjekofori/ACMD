@@ -1,10 +1,43 @@
 {% load tool_filters %}
+
 <!-- Request Cards -->
 <div class="custom-card shadow border-0 rounded-3 mb-4">
   <div class="card-body py-3 px-2">
-    <!-- Search and Filters -->
-    <div class="p-2">
-      <h4 class="fw-bold">Recent Activities</h4>
+    <div class="row mb-4">
+      {%if main_list%}
+      <div class="row">
+        <div class="col-md-6">
+          <form method="get" class="d-flex gap-2">
+            <select name="search-by" class="form-select border-0 form-select-sm" aria-label="Default select example" style="width: 25%">
+              {% for i in search_lst %}
+              <option value="{{i}}" {% if search_by == i %}selected{% endif %}>{{i}}</option>
+
+              {% endfor %}
+            </select>
+            <div class="input-group">
+              <input type="text" name="q" placeholder="Search by Name or Categories" class="form-control form-control-sm" value="{{ request.GET.q }}" />
+              <button type="submit" class="btn btn-outline-secondary px-4"><i class="bi bi-search me-1"></i>Search</button>
+            </div>
+          </form>
+        </div>
+        <div class="col-md-6">
+          {% if search_query or search_by %}
+          <div class="alert alert-info py-2 d-flex justify-content-between align-items-center">
+            <div class="">
+              <i class="bi bi-info-circle me-2"></i>
+              <span>Showing results for "<strong class="text-capitalize"> {{search_by|default:""}} {{ search_query }}</strong>" - {{ transactions|length }} Transaction(s) found</span>
+            </div>
+            <a href="{% url 'tool_inventory:transaction_list' %}"><i class="bi bi-x-lg fw-bold"></i></a>
+          </div>
+
+          {% endif %}
+        </div>
+      </div>
+      {%else%}
+      <div class="col-md-6">
+        <h4 class="fw-bold">Recent Activities</h4>
+      </div>
+      {%endif%}
     </div>
 
     <div class="table-responsive">
@@ -45,9 +78,13 @@
           {% for transaction in transactions %}
           <tr>
             <td>
-              <a href="{% url 'tool_inventory:collector_detail' transaction.collector.id %}" class="link-offset-2 link-offset-3-hover link-underline link-underline-opacity-0 link-underline-opacity-75-hover">
-                <span>{{ transaction.collector }}</span>
-              </a>
+              <div class="d-flex gap-4 align-items-end">
+                <a href="{% url 'tool_inventory:collector_detail' transaction.collector.id %}" class="link-offset-2 link-offset-3-hover link-underline link-underline-opacity-0 link-underline-opacity-75-hover">
+                  <span class="fw-medium">{{ transaction.collector }}</span>
+                </a>
+              </div>
+                <small class="text-muted"><a href="{%url 'tool_inventory:tool_stock_detail' transaction.tool_stock.id%}" class="link-secondary link-offset-2 link-offset-3-hover link-underline link-underline-opacity-0 link-underline-opacity-75-hover"><i class="bi bi-arrow-return-right"></i> {{ transaction.tool_stock }}</a></s>
+
             </td>
             <td colspan="5">
               <table class="table table-borderless p-0">
@@ -63,7 +100,7 @@
                     {% else %}
                     <td width="20%" class="ps-3 text-center">-</td>
                     {% endif %} {% else %}
-                    <td width="4%" class="ps-3"><i class="bi bi-caret-up-fill text-success"></i></td>
+                    <td width="4%" class="ps-3"><i class="bi bi-caret-up-fill" style="color: #3dfc03;"></i></td>
                     <td width="33%" class="ps-3">
                       <a href="{% url 'tool_inventory:user_detail' transaction.personnel_on_return.id %}" class="link-secondary link-offset-2 link-offset-3-hover link-underline link-underline-opacity-0 link-underline-opacity-75-hover">
                         {{ transaction.personnel_on_return }}
@@ -80,7 +117,7 @@
                     {% endif %}
                   </tr>
                   <tr>
-                    <td width="4%" class="ps-3"><i class="bi bi-caret-down-fill text-danger"></i></td>
+                    <td width="4%" class="ps-3"><i class="bi bi-caret-down-fill" style="color: #fc0341;"></i></td>
                     <td width="33%" class="ps-3">
                       <a href="{% url 'tool_inventory:user_detail' transaction.personnel_on_collect.id %}" class="link-dark link-offset-2 link-offset-3-hover link-underline link-underline-opacity-0 link-underline-opacity-75-hover">
                         {{ transaction.personnel_on_collect }}

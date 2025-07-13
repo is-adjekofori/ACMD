@@ -48,7 +48,7 @@ class ToolStock(models.Model):
         COLLECTED = "COL", "Collected"
 
     tool = models.ForeignKey('Tool', on_delete=models.CASCADE, related_name="stocks")
-    serial_number = models.CharField(max_length=200, unique=True)
+    serial_number = models.CharField(max_length=200, unique=True, db_index=True)
     status = models.CharField(max_length=3, choices=ToolStockStatusChoices, default=ToolStockStatusChoices.IN_STOCK)
     condition = models.CharField(max_length=1, choices=[("G", "Good"), ("B", "Bad")], default="G")
     location = models.CharField(max_length=200, blank=True, null=True)
@@ -60,9 +60,9 @@ class ToolStock(models.Model):
 
 
 class ToolCollector(models.Model):
-    first_name = models.CharField(max_length=30)
-    last_name = models.CharField(max_length=30)
-    service_number = models.CharField(max_length=50, unique=True)
+    first_name = models.CharField(max_length=30, db_index=True)
+    last_name = models.CharField(max_length=30, db_index=True)
+    service_number = models.CharField(max_length=50, unique=True, db_index=True)
     email = models.EmailField(unique=True)
     phone_number = models.CharField(max_length=20, blank=True, null=True)
     fingerprint_data = models.BinaryField(blank=True, null=True) # For biometric integration
@@ -96,4 +96,4 @@ class ToolTransaction(models.Model):
     
     @classmethod
     def get_transactions(cls, *args, **kwargs):
-        return cls.objects.filter(*args, **kwargs)
+        return cls.objects.filter(*args, **kwargs)[:30]

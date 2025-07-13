@@ -35,8 +35,8 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
     
     email = models.EmailField(unique=True)
     email_verified = models.BooleanField(default=False)
-    first_name = models.CharField(max_length=30)
-    last_name = models.CharField(max_length=30)
+    first_name = models.CharField(max_length=30, db_index=True)
+    last_name = models.CharField(max_length=30, db_index=True)
     profile_image = models.ImageField(upload_to='profile_images/', blank=True, null=True)
     signature = models.ImageField(upload_to='signatures/', blank=True, null=True)
     is_active = models.BooleanField(default=False)

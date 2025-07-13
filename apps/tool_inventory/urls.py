@@ -33,6 +33,6 @@ urlpatterns = [
     path('stocks/<int:pk>/', views.ToolStockDetailView.as_view(), name='tool_stock_detail'),
     path('tool-stocks/', views.ToolStockListView.as_view(), name='tool_stock_list'),
     
-    path('transactions/', views.ToolStockListView.as_view(), name='transaction_list'),
+    path('transactions/', views.TransactionList.as_view(), name='transaction_list'),
     
     ]

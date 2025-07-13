@@ -1,9 +1,9 @@
+from django.contrib.auth import get_user_model
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
 from django.utils import timezone
-from django.views.decorators.http import condition
 from django.views.generic import DetailView, UpdateView, DeleteView, ListView, CreateView, TemplateView
 
 from utils.choices import RoleChoices, SystemUser
@@ -12,6 +12,9 @@ from .forms import ToolForm, ToolCategoryForm, ToolCollectorForm, ToolStockForm
 from .models import Tool, ToolCategory, ToolCollector, ToolStock, ToolTransaction
 from ..user.views import SupervisorActiveUsersView, SupervisorAddUser, VerifyEmailView, ActiveUsersUpdateView, \
     SupervisorUserDetailView, UserDeleteView, SuspendUserView
+
+
+CustomUser = get_user_model()
 
 
 class ToolAdminDashboardView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
@@ -44,22 +47,20 @@ class ToolListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
     def get_queryset(self):
         queryset = super().get_queryset()
         search_query = self.request.GET.get('q')
-        search_by = self.request.GET.get('search-by')
-
+        search_by = self.request.GET.get('search-by', '').replace(" ", "_").lower()
+        
         if search_query:
             if search_by == 'name':
                 queryset = queryset.filter(name__icontains=search_query)
-            elif search_by == 'part_number':
-                queryset = queryset.filter(part_number__icontains=search_query)
-            else: # Search all
-                queryset = queryset.filter(name__icontains=search_query)
+            elif search_by == 'category':
+                queryset = queryset.filter(category__name__icontains=search_query)
         return queryset
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['search_query'] = self.request.GET.get('q', '')
         context['search_by'] = self.request.GET.get('search-by', '')
-        context['search_lst'] = ['name', 'part_number'] # Fields available for searching
+        context['search_lst'] = ['Name', 'Category'] # Fields available for searching
         return context
 
     def test_func(self):
@@ -310,6 +311,7 @@ class ToolCollectorDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteVie
 # ===================================== USER MANAGEMENT =====================================
 # *******************************************************************************************
 
+
 class ToolUserListView(SupervisorActiveUsersView):
     add_new_url_name = 'tool_inventory:add_users'
     detail_url_name = 'tool_inventory:user_detail'
@@ -404,3 +406,71 @@ class ToolAdminSuspendUserView(SuspendUserView):
     def get_queryset(self):
         return self.model.objects.filter(sys_user=SystemUser.ToolsInventory)
 
+
+# *******************************************************************************************
+# ===================================== USER MANAGEMENT =====================================
+# *******************************************************************************************
+
+
+class TransactionList(LoginRequiredMixin, UserPassesTestMixin, ListView):
+    model = ToolTransaction
+    template_name = 'tool_inventory/transaction/main_transactions_list.html'
+    context_object_name = 'transactions'
+    paginate_by = 50
+    result_for = ''
+    
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        if "collector" in self.request.GET:
+            _id = self.request.GET.get('collector')
+            self.result_for = get_object_or_404(ToolCollector, pk=_id).__str__()
+            queryset = queryset.filter(collector_id=_id)
+        elif "personnel" in self.request.GET:
+            personnel_id = self.request.GET.get('personnel')
+            self.result_for = get_object_or_404(CustomUser, pk=personnel_id).__str__()
+            queryset = queryset.filter(Q(personnel_on_collect_id=personnel_id) | Q(personnel_on_return=personnel_id))
+        elif "stock" in self.request.GET:
+            _id = self.request.GET.get('stock')
+            self.result_for = get_object_or_404(ToolStock, pk=_id).__str__()
+            queryset = queryset.filter(tool_stock_id=self.request.GET.get('stock'))
+        
+        search_by = self.request.GET.get('search-by', '').replace(" ", "_").lower()
+        search_query = self.request.GET.get('q')
+        
+        if search_query:
+            if search_by == 'tool':
+                queryset = queryset.filter(tool_stock__tool__name__icontains=search_query)
+            elif search_by == 'stock':
+                queryset = queryset.filter(tool_stock__serial_number__icontains=search_query)
+            elif search_by == 'collector':
+                queryset = queryset.filter(
+                    Q(collector__last_name__icontains=search_query) |
+                    Q(collector__first_name__icontains=search_query) |
+                    Q(collector__service_number__icontains=search_query)
+                )
+            elif search_by == 'personnel':
+                queryset = queryset.filter(
+                    Q(personnel_on_collect__last_name__icontains=search_query) |
+                    Q(personnel_on_collect__first_name__icontains=search_query) |
+                    Q(personnel_on_return__first_name__icontains=search_query) |
+                    Q(personnel_on_return__last_name__icontains=search_query)
+                )
+                
+        return queryset
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['previous_url'] =  self.request.META.get('HTTP_REFERER', reverse_lazy('index'))
+        context['main_list'] =  True
+        context['search_query'] = self.request.GET.get('q', '') or self.result_for
+        context['search_by'] = self.request.GET.get('search-by', '')
+        context['search_lst'] = ['Stock', 'Personnel', 'Collector', 'Tool']
+    
+        return context
+    
+    def test_func(self):
+        return self.request.user.role in (RoleChoices.AF, RoleChoices.TOOL_ADMIN)
+
+
+
+    

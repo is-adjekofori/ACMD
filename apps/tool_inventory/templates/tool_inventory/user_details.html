@@ -30,10 +30,11 @@
 </div>
 {% endif %}
 <div class="container mt-4">
-  {% include 'user/user_profile_card.html' %} {% include 'tool_inventory/transaction/transaction_list.html' %} {% if transactions|length >= 10 %} {% endif %}
+  {% include 'user/user_profile_card.html' %} {% include 'tool_inventory/transaction/transaction_list.html' %} {% if transactions|length > 10 %}
   <div class="mb-5 text-end px-5">
     <a class="link-offset-2 link-offset-3-hover link-underline link-underline-opacity-0 link-underline-opacity-75-hover" href="{%url 'tool_inventory:transaction_list'%}?personnel={{user.id}}"> Show more <i class="bi bi-arrow-right"></i></a>
   </div>
+  {% endif %}
 </div>
 
 {% endblock %}

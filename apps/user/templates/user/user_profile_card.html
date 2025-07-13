@@ -151,7 +151,9 @@
       <div class="row mt-3">
         <div class="col-12 align-items-center">
           <div class="d-flex justify-content-end gap-3">
+            {%if not request.user == user%}
             <a href="{% url suspend_user_url_name user.id %}" class="btn btn-lg btn-outline-secondary"><i class="bi bi-stopwatch"></i>{%if user.is_active%} Suspend {%else%} Unsuspend {%endif%}</a>
+            {%endif%}
             <a href="{% url delete_user_url_name user.id %}" class="btn btn-lg btn-danger"><i class="bi bi-trash"></i> Delete</a>
           </div>
         </div>

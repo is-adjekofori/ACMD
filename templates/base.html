@@ -1,4 +1,4 @@
-{% load static %}
+{% load tool_filters %} {% load static %}
 
 <!DOCTYPE html>
 <html lang="en">
@@ -353,7 +353,7 @@
     {%block css %} {% endblock css %}
   </head>
   <body class="min-vh-100 h-100" id="bootstrap-overrides">
-    {% include 'inventory/navigation.html' %}
+    {% include 'inventory/navigation.html' %} {% now "Y-m-d" as today %}
     <div class="row w-100 mx-0 main-container z-0">
       <!-- base.html -->
       {% include 'sidebar.html' %}

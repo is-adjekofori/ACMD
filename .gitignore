@@ -20,4 +20,4 @@ Thumbs.db
 .coverage
 .tox/
 .eggs/
-tools/
+db_tools/

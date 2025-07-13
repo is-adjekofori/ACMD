@@ -1,0 +1,108 @@
+{% extends 'base.html' %} {% block content %}
+
+<div class="container-fluid px-5 py-3">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 px-3">
+    <!-- Page title with subtle underline -->
+    <div class="mb-3 mb-md-0">
+      <h2 class="fw-bold mb-1 text-capitalize">{{ tool_stock.tool.name }} <small class="badge bagde-light border text-dark text-uppercase">{{ tool_stock.serial_number }}</small></h2>
+      <div class="bg-dark" style="height: 3px; width: 60px"></div>
+    </div>
+  </div>
+
+  <nav aria-label="breadcrumb" class="mb-4 px-3">
+    <ol class="breadcrumb small">
+      <li class="breadcrumb-item"><a href="{% url 'tool_inventory:tool_admin_dashboard' %}" class="text-decoration-none">Dashboard</a></li>
+      <li class="breadcrumb-item active" aria-current="page"><a href="{% url 'tool_inventory:tool_list' %}" class="text-decoration-none">Tools</a></li>
+      <li class="breadcrumb-item active text-capitalize" aria-current="page"><a href="{% url 'tool_inventory:tool_detail' tool_stock.tool.pk %}" class="text-decoration-none">{{tool_stock.tool.name}}</a></li>
+      <li class="breadcrumb-item active" aria-current="page">{{ tool_stock.serial_number }}</li>
+    </ol>
+  </nav>
+</div>
+<!-- Alert Messages -->
+{% if messages %}
+<div class="container mt-4">
+  <div class="row">
+    {% for message in messages %}
+    <div class="col-lg-10 mx-auto">
+      <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %} shadow-sm">{{ message }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="container mt-4">
+  <div class="custom-card shadow mb-4">
+    <div class="card-body py-3">
+      <div class="row mt-3 px-4">
+        <div class="col-md-4 col-6">
+          <div class="d-flex align-items-center">
+            <div class="p-2 rounded-circle bg-light me-3 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px">
+              <i class="bi bi-list-ul text-primary"></i>
+            </div>
+            <div>
+              <small class="text-muted">Total Inventory</small>
+              <h4 class="mb-0">{{ tool.quantity }}</h4>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-8 col-6">
+          <div class="row">
+            <div class="col-md-4">
+              <div class="card bg-light py-0">
+                <div class="card-body">
+                  <p class="fw-bold text-muted">Location</p>
+                  <span class="fs-4 fw-bold"><i class="bi bi-bookshelf"></i> Observatory</span>
+                </div>
+              </div>
+            </div>
+            {% if tool_stock.condition == "B" %}
+            <div class="col-md-4">
+              <div class="card bg-danger-subtle border-danger py-0">
+                <div class="card-body">
+                  <p class="fw-bold text-danger">Condition</p>
+                  <span class="fs-4 fw-bold text-danger"><i class="bi bi-exclamation-octagon-fill"></i> Bad</span>
+                </div>
+              </div>
+            </div>
+            {% else %}
+
+            <div class="col-md-4">
+              <div class="card bg-success-subtle border-success py-0 text-success">
+                <div class="card-body">
+                  <p class="fw-bold">Condition</p>
+                  <span class="fs-4 fw-bold"><i class="bi bi-check2-circle"></i> Good</span>
+                </div>
+              </div>
+            </div>
+            {% endif %} {% if tool_stock.status == "INS" %}
+            <div class="col-md-4">
+              <div class="card bg-info-subtle border-info text-info py-0">
+                <div class="card-body">
+                  <p class="fw-bold">Status</p>
+                  <span class="fs-4 fw-bold"><i class="bi bi-cart-check"></i> Stocked</span>
+                </div>
+              </div>
+            </div>
+            {% else %}
+            <div class="col-md-4">
+              <div class="card bg-warning-subtle border-warning text-warning py-0">
+                <div class="card-body">
+                  <p class="fw-bold">Status</p>
+                  <span class="fs-4 fw-bold"><i class="bi bi-cart-x-fill"></i> Unavailable</span>
+                </div>
+              </div>
+            </div>
+            {% endif %}
+          </div>
+          <div class="text-end">
+            <small class="text-muted">Created <span class="text-primary">{{ tool_stock.created_at|date:"d M, Y - H:i" }}</span></small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% include 'tool_inventory/transaction/transaction_list.html' %}
+</div>
+
+{% endblock %}

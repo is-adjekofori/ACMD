@@ -17,6 +17,7 @@ urlpatterns = [
 
     path('collectors/', views.ToolCollectorListView.as_view(), name='collector_list'),
     path('collectors/create/', views.ToolCollectorCreateView.as_view(), name='collector_create'),
+    path('collectors/<int:pk>/', views.ToolCollectorDeleteView.as_view(), name='collector_detail'),
     path('collectors/<int:pk>/update/', views.ToolCollectorUpdateView.as_view(), name='collector_update'),
     path('collectors/<int:pk>/delete/', views.ToolCollectorDeleteView.as_view(), name='collector_delete'),
     
@@ -27,6 +28,6 @@ urlpatterns = [
     path('active-users/<int:pk>/update/', views.ToolUsersUpdateView.as_view(), name='user_update'),
     
     path('<int:pk>/stocks/', views.ToolStockListView.as_view(), name='tool_detail'),
-    # path('stocks/<int:pk>/', views.ToolStockDetailView.as_view(), name='tool_detail'),
+    path('stocks/<int:pk>/', views.ToolStockDetailView.as_view(), name='tool_stock_detail'),
     path('tool-stocks/', views.ToolStockListView.as_view(), name='tool_stock_list'),
     ]

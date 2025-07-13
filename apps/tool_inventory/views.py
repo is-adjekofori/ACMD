@@ -8,7 +8,7 @@ from django.views.generic import DetailView, UpdateView, DeleteView, ListView, C
 from utils.choices import RoleChoices, SystemUser
 from utils.tools import construct_search_queryset
 from .forms import ToolForm, ToolCategoryForm, ToolCollectorForm, ToolStockForm
-from .models import Tool, ToolCategory, ToolCollector, ToolStock
+from .models import Tool, ToolCategory, ToolCollector, ToolStock, ToolTransaction
 from ..user.views import SupervisorActiveUsersView, SupervisorAddUser, VerifyEmailView, ActiveUsersUpdateView, \
     SupervisorUserDetailView
 
@@ -26,12 +26,17 @@ class ToolAdminDashboardView(LoginRequiredMixin, UserPassesTestMixin, TemplateVi
         context['total_collectors'] = ToolCollector.objects.count()
         context['in_stock_items'] = ToolStock.objects.filter(status=ToolStock.ToolStockStatusChoices.IN_STOCK).count()
         context['collected_items'] = ToolStock.objects.filter(status=ToolStock.ToolStockStatusChoices.COLLECTED).count()
+        context['transactions'] = ToolTransaction.get_transactions()
+
         return context
 
+# *******************************************************************************************
+# =========================================== TOOL ==========================================
+# *******************************************************************************************
 
 class ToolListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
     model = Tool
-    template_name = 'tool_inventory/tool_list.html'
+    template_name = 'tool_inventory/tool/tool_list.html'
     context_object_name = 'tools'
     paginate_by = 10
 
@@ -63,7 +68,7 @@ class ToolListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
 class ToolCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
     model = Tool
     form_class = ToolForm
-    template_name = 'tool_inventory/tool_form.html'
+    template_name = 'tool_inventory/tool/tool_form.html'
     success_url = reverse_lazy('tool_inventory:tool_list') # Redirect to the tool list after successful creation
 
     def form_valid(self, form):
@@ -74,18 +79,41 @@ class ToolCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
         return self.request.user.role == RoleChoices.AF
 
 
+class ToolUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
+    model = Tool
+    form_class = ToolForm
+    template_name = 'tool_inventory/tool/tool_form.html'
+    context_object_name = 'tool'
+    success_url = reverse_lazy('tool_inventory:tool_list')
+
+    def test_func(self):
+        return self.request.user.role == RoleChoices.AF
+
+
+class ToolDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
+    model = Tool
+    template_name = 'tool_inventory/tool/tool_confirm_delete.html'
+    success_url = reverse_lazy('tool_inventory:tool_list')
+    context_object_name = 'tool'
+
+    def test_func(self):
+        return self.request.user.role == RoleChoices.AF
+
+# *******************************************************************************************
+# ======================================= TOOL STOCK ========================================
+# *******************************************************************************************
+
 class ToolStockListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
     model = ToolStock
-    template_name = 'tool_inventory/tool_stock_list.html'
+    template_name = 'tool_inventory/tool_stock/tool_stock_list.html'
     context_object_name = 'tool_stocks'
-    paginate_by = 30
+    paginate_by = 50
     
     def get_queryset(self):
-        queryset = super().get_queryset()
+        queryset = super().get_queryset().filter(tool=self.kwargs.get('pk'))
         search_query = self.request.GET.get('q')
         search_by = self.request.GET.get('search-by')
         _filter = self.request.GET.get('filter')
-        print(queryset.get().condition)
 
         if _filter:
             if _filter == "bad":
@@ -131,30 +159,26 @@ class ToolStockListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
         return self.request.user.role == RoleChoices.AF
 
 
-class ToolUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
-    model = Tool
-    form_class = ToolForm
-    template_name = 'tool_inventory/tool_form.html'
-    context_object_name = 'tool'
-    success_url = reverse_lazy('tool_inventory:tool_list')
+class ToolStockDetailView(LoginRequiredMixin, UserPassesTestMixin, DetailView):
+    model = ToolStock
+    template_name = 'tool_inventory/tool_stock/tool_stock_details.html'
+    context_object_name = 'tool_stock'
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['transactions'] = ToolTransaction.get_transactions(tool_stock=self.object)
+        return context
 
     def test_func(self):
         return self.request.user.role == RoleChoices.AF
 
-
-class ToolDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
-    model = Tool
-    template_name = 'tool_inventory/tool_confirm_delete.html'
-    success_url = reverse_lazy('tool_inventory:tool_list')
-    context_object_name = 'tool'
-
-    def test_func(self):
-        return self.request.user.role == RoleChoices.AF
-
+# *******************************************************************************************
+# ====================================== TOOL CATEGORY ======================================
+# *******************************************************************************************
 
 class ToolCategoryListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
     model = ToolCategory
-    template_name = 'tool_inventory/category_list.html'
+    template_name = 'tool_inventory/category/category_list.html'
     context_object_name = 'categories'
     paginate_by = 100
 
@@ -178,7 +202,7 @@ class ToolCategoryListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
 class ToolCategoryCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
     model = ToolCategory
     form_class = ToolCategoryForm
-    template_name = 'tool_inventory/tool_category_form.html'
+    template_name = 'tool_inventory/category/tool_category_form.html'
     success_url = reverse_lazy('tool_inventory:category_list')
 
     def test_func(self):
@@ -188,7 +212,7 @@ class ToolCategoryCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView
 class ToolCategoryUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
     model = ToolCategory
     form_class = ToolCategoryForm
-    template_name = 'tool_inventory/tool_category_form.html'
+    template_name = 'tool_inventory/category/tool_category_form.html'
     context_object_name = 'category'
     success_url = reverse_lazy('tool_inventory:category_list')
 
@@ -198,7 +222,7 @@ class ToolCategoryUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView
 
 class ToolCategoryDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
     model = ToolCategory
-    template_name = 'tool_inventory/tool_category_confirm_delete.html'
+    template_name = 'tool_inventory/category/tool_category_confirm_delete.html'
     success_url = reverse_lazy('tool_inventory:category_list')
     context_object_name = 'category'
 
@@ -206,9 +230,14 @@ class ToolCategoryDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView
         return self.request.user.role == RoleChoices.AF
 
 
+# *******************************************************************************************
+# ====================================== TOOL COLLECTOR =====================================
+# *******************************************************************************************
+
+
 class ToolCollectorListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
     model = ToolCollector
-    template_name = 'tool_inventory/collector_list.html'
+    template_name = 'tool_inventory/collector/collector_list.html'
     context_object_name = 'collectors'
     paginate_by = 10
 
@@ -248,7 +277,7 @@ class ToolCollectorListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
 class ToolCollectorCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
     model = ToolCollector
     form_class = ToolCollectorForm
-    template_name = 'tool_inventory/tool_collector_form.html'
+    template_name = 'tool_inventory/collector/tool_collector_form.html'
     success_url = reverse_lazy('tool_inventory:collector_list')
 
     def test_func(self):
@@ -258,7 +287,7 @@ class ToolCollectorCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateVie
 class ToolCollectorUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
     model = ToolCollector
     form_class = ToolCollectorForm
-    template_name = 'tool_inventory/tool_collector_form.html'
+    template_name = 'tool_inventory/collector/tool_collector_form.html'
     context_object_name = 'collector'
     success_url = reverse_lazy('tool_inventory:collector_list')
 
@@ -268,7 +297,7 @@ class ToolCollectorUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateVie
 
 class ToolCollectorDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
     model = ToolCollector
-    template_name = 'tool_inventory/tool_collector_confirm_delete.html'
+    template_name = 'tool_inventory/collector/tool_collector_confirm_delete.html'
     success_url = reverse_lazy('tool_inventory:collector_list')
     context_object_name = 'collector'
 
@@ -276,46 +305,10 @@ class ToolCollectorDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteVie
         return self.request.user.role == RoleChoices.AF
 
 
-# class ToolStockListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
-#     model = ToolStock
-#     template_name = 'tool_inventory/tool_stock_list.html'
-#     context_object_name = 'tool_stocks'
-#     paginate_by = 10
-#
-#     def get_queryset(self):
-#         queryset = super().get_queryset()
-#         search_query = self.request.GET.get('q')
-#         search_by = self.request.GET.get('search-by')
-#
-#         if search_query:
-#             if search_by == 'serial_number':
-#                 queryset = queryset.filter(serial_number__icontains=search_query)
-#             elif search_by == 'status':
-#                 queryset = queryset.filter(status__icontains=search_query)
-#             elif search_by == 'condition':
-#                 queryset = queryset.filter(condition__icontains=search_query)
-#             elif search_by == 'location':
-#                 queryset = queryset.filter(location__icontains=search_query)
-#             else:  # Search all
-#                 queryset = queryset.filter(
-#                     serial_number__icontains=search_query) | queryset.filter(
-#                     status__icontains=search_query) | queryset.filter(
-#                     condition__icontains=search_query) | queryset.filter(
-#                     location__icontains=search_query)
-#         return queryset
-#
-#     def get_context_data(self, **kwargs):
-#         context = super().get_context_data(**kwargs)
-#         context['search_query'] = self.request.GET.get('q', '')
-#         context['search_by'] = self.request.GET.get('search-by', '')
-#         context['search_lst'] = ['serial_number', 'status', 'condition', 'location']
-#         return context
-#
-#     def test_func(self):
-#         return self.request.user.role == RoleChoices.AF
-#
-#
-    
+# *******************************************************************************************
+# ===================================== USER MANAGEMENT =====================================
+# *******************************************************************************************
+
 class ToolUserListView(SupervisorActiveUsersView):
     add_new_url_name = 'tool_inventory:add_users'
     detail_url_name = 'tool_inventory:user_detail'
@@ -369,6 +362,9 @@ class ToolUsersUpdateView(ActiveUsersUpdateView):
     
     
 class ToolUserDetailView(SupervisorUserDetailView):
+    template_name = "tool_inventory/user_details.html"
+    
+    
     def test_func(self):
         return self.request.user.role in (RoleChoices.AF, RoleChoices.TOOL_ADMIN)
 

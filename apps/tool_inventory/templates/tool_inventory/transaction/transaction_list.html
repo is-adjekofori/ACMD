@@ -1,0 +1,135 @@
+{% load tool_filters %}
+<!-- Request Cards -->
+<div class="custom-card shadow border-0 rounded-3 mb-4">
+  <div class="card-body py-3 px-2">
+    <!-- Search and Filters -->
+    <div class="p-2">
+      <h4 class="fw-bold">Recent Activities</h4>
+    </div>
+
+    <div class="table-responsive">
+      <style>
+        .table td {
+          padding: 0.2rem;
+          vertical-align: middle;
+        }
+        .text-pulse-opacity {
+          animation: textOpacity 2s infinite;
+        }
+
+        @keyframes textOpacity {
+          0% {
+            opacity: 1;
+          }
+          50% {
+            opacity: 0.5;
+          }
+          100% {
+            opacity: 1;
+          }
+        }
+      </style>
+      <table class="table table-triped">
+        <thead class="bg-light">
+          <tr>
+            <th width="25%" class="py-3">Collector</th>
+            <th width="3%" class="py-3"></th>
+            <th width="25%" class="py-3">Name</th>
+            <th width="17%" class="py-3">Timestamp</th>
+            <th width="15%" class="py-3">Condition</th>
+            <th width="15%" class="py-3 text-center" data-bs-toggle="tooltip" data-bs-title="RET: Sock returned --------------- EXP: Return date is due --------">Due Date</th>
+          </tr>
+        </thead>
+
+        <tbody class="table-group-divider">
+          {% for transaction in transactions %}
+          <tr>
+            <td>
+              <a href="{% url 'tool_inventory:collector_detail' transaction.collector.id %}" class="link-offset-2 link-offset-3-hover link-underline link-underline-opacity-0 link-underline-opacity-75-hover">
+                <span>{{ transaction.collector }}</span>
+              </a>
+            </td>
+            <td colspan="5">
+              <table class="table table-borderless p-0">
+                <tbody>
+                  <tr>
+                    {% if not transaction.personnel_on_return %}
+                    <td width="4%" class="ps-3"></td>
+                    <td width="33%" class="ps-3">-</td>
+                    <td width="23%" class="ps-3">-</td>
+                    <td width="20%" class="ps-3">-</td>
+                    {% if transaction.due_date|date:"Y-m-d" < today %}
+                    <td width="20%" class="ps-3 text-center"><small class="fw-bold text-danger p-1 text-pulse-opacity">EXP</small></td>
+                    {% else %}
+                    <td width="20%" class="ps-3 text-center">-</td>
+                    {% endif %} {% else %}
+                    <td width="4%" class="ps-3"><i class="bi bi-caret-up-fill text-success"></i></td>
+                    <td width="33%" class="ps-3">
+                      <a href="{% url 'tool_inventory:user_detail' transaction.personnel_on_return.id %}" class="link-secondary link-offset-2 link-offset-3-hover link-underline link-underline-opacity-0 link-underline-opacity-75-hover">
+                        {{ transaction.personnel_on_return }}
+                      </a>
+                    </td>
+                    <td width="23%" class="ps-3">{{ transaction.transaction_date|smart_date }} <span class="f text-primary"> - {{ transaction.transaction_date|time:"H:i" }}</span></td>
+                    {% if transaction.condition_on_return == "G" %}
+                    <td width="20%" class="ps-3 fw-bold text-primary">Good</td>
+                    {% else %}
+                    <td width="20%" class="ps-3 fw-bold text-danger">Bad</td>
+                    {% endif %}
+
+                    <td width="20%" class="ps-3 text-center"><small class="fw-bold text-primary">RET</small></td>
+                    {% endif %}
+                  </tr>
+                  <tr>
+                    <td width="4%" class="ps-3"><i class="bi bi-caret-down-fill text-danger"></i></td>
+                    <td width="33%" class="ps-3">
+                      <a href="{% url 'tool_inventory:user_detail' transaction.personnel_on_collect.id %}" class="link-dark link-offset-2 link-offset-3-hover link-underline link-underline-opacity-0 link-underline-opacity-75-hover">
+                        {{ transaction.personnel_on_collect }}
+                      </a>
+                    </td>
+                    <td width="23%" class="ps-3">{{ transaction.collected_at|smart_date }} <span class="f text-primary"> - {{ transaction.collected_at|time:"H:i" }}</span></td>
+                    {% if not transaction.personnel_on_return %}
+                    <td width="20%" class="ps-3 fw-bold text-success">Good</td>
+                    {% else %}
+                    <td width="20%" class="ps-3">-</td>
+                    {% endif %}
+
+                    <td width="20%" class="ps-3 text-center">{{ transaction.due_date|smart_date }} <span class="f text-primary"> - {{ transaction.due_date|time:"H:i" }}</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </td>
+          </tr>
+
+          {% empty %}
+          <tr>
+            <td colspan="7" class="text-center py-4">
+              <div class="p-4 text-center">
+                <div class="py-5">
+                  <i class="bi bi-inbox text-secondary" style="font-size: 3rem"></i>
+                  <h5 class="mt-3">No Transaction Yet</h5>
+                  <p class="text-muted mb-4">There are no transactions available at the moment.</p>
+                </div>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <div class="d-flex justify-content-between align-items-center mt-4">
+      <p class="text-muted small">Showing {{ page_obj.start_index }} to {{ page_obj.end_index }} of {{ page_obj.paginator.count }} tools</p>
+      {% include 'pagination.html' %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js" integrity="sha384-I7E8VVD/ismYTF4hNIPjVp/Zjvgyol6VFvRkX/vR+Vc4jQkC+hVqc2pM8ODewa9r" crossorigin="anonymous"></script>
+<script>
+  setTimeout(() => {
+    const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+    const tooltipList = [...tooltipTriggerList].map((tooltipTriggerEl) => new bootstrap.Tooltip(tooltipTriggerEl));
+  }, 2000);
+</script>

@@ -1,6 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
-from django.db.models import Q
+from django.db.models import  Count, Q
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
 from django.utils import timezone
@@ -19,21 +19,52 @@ CustomUser = get_user_model()
 
 class ToolAdminDashboardView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
     template_name = 'tool_inventory/admin/tool_admin_dashboard.html'
-
+    
     def test_func(self):
         return self.request.user.role == RoleChoices.AF
-
+    
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        
+        # Basic counts
         context['total_tools'] = Tool.objects.count()
         context['total_categories'] = ToolCategory.objects.count()
         context['total_collectors'] = ToolCollector.objects.count()
-        context['in_stock_items'] = ToolStock.objects.filter(status=ToolStock.ToolStockStatusChoices.IN_STOCK).count()
-        context['collected_items'] = ToolStock.objects.filter(status=ToolStock.ToolStockStatusChoices.COLLECTED).count()
+        
+        # Stock status distribution
+        stock_amount = ToolStock.objects.all().count()
+        context['in_stock_items'] = ToolStock.objects.filter(
+                status=ToolStock.ToolStockStatusChoices.IN_STOCK
+            ).count()
+        context['collected_items'] = stock_amount - context['in_stock_items']
+        
+        # Condition distribution
+        context['good_condition'] = ToolStock.objects.filter(condition='G').count()
+        context['bad_condition'] = stock_amount - context['good_condition']
+        
+        # Category distribution
+        category_data = ToolStock.objects.values('tool__category__name').annotate(
+            count=Count('id')
+        ).order_by('-count')
+        
+        context['category_labels'] = [item['tool__category__name'] for item in category_data]
+        context['category_data'] = [item['count'] for item in category_data]
+        
+        # Combined status and condition data
+        context['in_stock_good'] = ToolStock.objects.filter(
+            status=ToolStock.ToolStockStatusChoices.IN_STOCK, condition='G'
+        ).count()
+        context['in_stock_bad'] = context['in_stock_items'] - context['in_stock_good']
+        context['collected_good'] = ToolStock.objects.filter(
+            status=ToolStock.ToolStockStatusChoices.COLLECTED, condition='G'
+        ).count()
+        context['collected_bad'] = context['collected_items'] - context['collected_good']
+        
         context['transactions'] = ToolTransaction.get_transactions()
-
+        
         return context
-
+    
+    
 # *******************************************************************************************
 # =========================================== TOOL ==========================================
 # *******************************************************************************************

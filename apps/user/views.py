@@ -8,24 +8,21 @@ from django.conf import settings
 from django.contrib.auth import login
 from django.contrib.auth.models import auth
 
-from django.urls import reverse_lazy, reverse
+from django.urls import reverse_lazy
 from django.views.generic import (View, UpdateView, ListView, DetailView, CreateView, DeleteView)
 from django.shortcuts import (render, redirect, get_object_or_404)
 from django.contrib.auth.mixins import (LoginRequiredMixin)
 
 from config import settings
 from utils.permission import (
-    SupervisorMixin,
     AdminMixin,
 )
 from django.contrib import messages
-from django.db.models import Q
 from django.forms.models import model_to_dict
 from django.core.files.uploadedfile import InMemoryUploadedFile  # For handling file uploads
 from django.contrib.auth import get_user_model
 from utils.choices import RoleChoices, SystemUser
 from ..inventory.models import AuditLog
-from ..tool_inventory.models import ToolTransaction
 
 CustomUser = get_user_model()
 
@@ -90,7 +87,7 @@ class CustomLoginView(View):
 
                     if user.is_active:
                         login(request, user)
-                        return redirect('index')
+                        return redirect('index' if user.role not in (RoleChoices.TOOL_ADMIN, RoleChoices.TOOL_PERSONNEL) else 'tool_inventory:tool_admin_dashboard')
                     else:
                         messages.error(request, "Your account is inactive. Please contact support.")
                 else:

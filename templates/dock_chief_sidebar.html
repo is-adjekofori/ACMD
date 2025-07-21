@@ -1,0 +1,127 @@
+<nav id="sidebar" class="col-md-3 col-lg-3 fixed-md-left d-lg-block sidebar z-2 bg-white shadow-sm border-end">
+  <div class="position-fixed col-md-3 col-lg-3 d-flex flex-column h-100 py-4 px-3">
+    <div class="sidebar-header mb-4">
+      <h5 class="text-{{fg_color_theme}} fw-bold mb-0">Dock Chief Department</h5>
+      <div class="text-muted small">Manage your resources</div>
+    </div>
+
+    <ul class="nav flex-column mb-auto gap-1">
+      <!-- Dashboard - visible to all authenticated users -->
+      <li class="nav-item {% if 'admin-dashboard/' in request.path %}active{% endif %}">
+        <a class="side-nav-link d-flex align-items-center {% if 'admin-dashboard/' in request.path %}text-white bg-{{fg_color_theme}}{% else %}text-body{% endif %} rounded-2 py-2 px-3" href="{% url 'tool_inventory:tool_admin_dashboard' %}">
+          <i class="bi bi-speedometer2 me-3"></i>
+          <span>Dashboard</span>
+        </a>
+      </li>
+
+      <!-- Admin section -->
+    </ul>
+  </div>
+</nav>
+
+<style>
+  /* Main sidebar styling */
+  #sidebar {
+    transition: all 0.3s;
+    min-height: 100vh;
+    font-size: 0.9rem;
+  }
+
+  /* Menu item styling */
+  .side-nav-link {
+    transition: all 0.2s;
+    color: #495057;
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .side-nav-link:hover:not(.active .side-nav-link) {
+    background-color: rgba(0, 0, 0, 0.05);
+  }
+
+  /* Section headings */
+  .sidebar-heading {
+    letter-spacing: 0.5px;
+    font-size: 0.75rem;
+  }
+
+  /* Badge positioning */
+  .badge {
+    font-size: 0.7rem;
+    font-weight: 500;
+  }
+
+  /* Profile picture container and hover functionality */
+  .profile-picture-container {
+    position: relative;
+    cursor: pointer;
+  }
+
+  .profile-info-modal {
+    position: absolute;
+    bottom: 60px;
+    left: -10px;
+    width: 260px;
+    background-color: white;
+    border-radius: 8px;
+    box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.15);
+    padding: 1rem;
+    z-index: 1000;
+    display: none;
+    transition: all 0.3s ease;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+  }
+
+  .profile-picture-container:hover .profile-info-modal {
+    display: block;
+  }
+
+  /* Ensure the hover stays active when moving to the modal */
+  .profile-info-modal:hover {
+    display: block;
+  }
+
+  /* Add a small arrow at the bottom of modal */
+  .profile-info-modal::after {
+    content: "";
+    position: absolute;
+    bottom: -10px;
+    left: 20px;
+    border-width: 10px 10px 0;
+    border-style: solid;
+    border-color: white transparent transparent;
+  }
+</style>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    // Profile hover functionality
+    const profileContainer = document.querySelector(".profile-picture-container");
+    const infoModal = document.querySelector(".profile-info-modal");
+
+    if (profileContainer && infoModal) {
+      profileContainer.addEventListener("mouseenter", function () {
+        infoModal.style.display = "block";
+      });
+
+      profileContainer.addEventListener("mouseleave", function (e) {
+        if (!infoModal.contains(e.relatedTarget)) {
+          infoModal.style.display = "none";
+        }
+      });
+
+      infoModal.addEventListener("mouseleave", function () {
+        infoModal.style.display = "none";
+      });
+    }
+
+    // Load Bootstrap Icons if not already included
+    if (!document.getElementById("bootstrap-icons")) {
+      const iconLink = document.createElement("link");
+      iconLink.id = "bootstrap-icons";
+      iconLink.rel = "stylesheet";
+      iconLink.href = "https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css";
+      document.head.appendChild(iconLink);
+    }
+  });
+</script>

@@ -223,6 +223,7 @@
         <h1 class="fw-bold mb-1">Tools Inventory</h1>
         <div class="bg-dark" style="height: 3px; width: 60px"></div>
       </div>
+      <a href="{% url 'tool_inventory:issue_tool_select_collector' %}" class="btn btn-primary btn-lg"><i class="bi bi-box-arrow-up-right me-2"></i>Issue Tool</a>
     </div>
 
     <!-- Optional breadcrumb navigation -->
@@ -327,7 +328,9 @@
         </div>
 
         <div class="row mt-4">
-          <h3 class="fw-bold">Management/Activities</h3>
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3 class="fw-bold mb-0">Management/Activities</h3>
+          </div>
 
           <div class="col-md-12 mt-2">
             <!-- Box A: Total Tools -->

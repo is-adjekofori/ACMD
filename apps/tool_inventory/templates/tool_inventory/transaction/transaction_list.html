@@ -10,7 +10,7 @@
           <form method="get" class="d-flex gap-2">
             <select name="search-by" class="form-select border-0 form-select-sm" aria-label="Default select example" style="width: 25%">
               {% for i in search_lst %}
-              <option value="{{i}}" {% if search_by == i %}selected{% endif %}>{{i}}</option>
+              <!-- <option value="{{i}}" {% if search_by == i %}selected{% endif %}>{{i}}</option> -->
 
               {% endfor %}
             </select>
@@ -83,8 +83,20 @@
                   <span class="fw-medium">{{ transaction.collector }}</span>
                 </a>
               </div>
-                <small class="text-muted"><a href="{%url 'tool_inventory:tool_stock_detail' transaction.tool_stock.id%}" class="link-secondary link-offset-2 link-offset-3-hover link-underline link-underline-opacity-0 link-underline-opacity-75-hover"><i class="bi bi-arrow-return-right"></i> {{ transaction.tool_stock }}</a></s>
+              {% if not hide_tools %}
+              <small class="text-muted">
+                <div class="dropdown">
+                  <i class="bi bi-arrow-return-right"></i>
+                  <a class="link-secondary link-offset-2 link-offset-3-hover link-underline link-underline-opacity-0 link-underline-opacity-75-hover" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"> View Tools</a>
 
+                  <ul class="dropdown-menu">
+                    {% for i in transaction.tool_stock.all %}
+                    <li><a href="{%url 'tool_inventory:tool_stock_detail' i.id%}" class="dropdown-item text-capitalize">{{ i.tool }} - {{ i.serial_number }} </a></li>
+                    {% endfor %}
+                  </ul>
+                </div>
+              </small>
+              {% endif %}
             </td>
             <td colspan="5">
               <table class="table table-borderless p-0">
@@ -100,7 +112,7 @@
                     {% else %}
                     <td width="20%" class="ps-3 text-center">-</td>
                     {% endif %} {% else %}
-                    <td width="4%" class="ps-3"><i class="bi bi-caret-up-fill" style="color: #3dfc03;"></i></td>
+                    <td width="4%" class="ps-3"><i class="bi bi-caret-up-fill" style="color: #3dfc03"></i></td>
                     <td width="33%" class="ps-3">
                       <a href="{% url 'tool_inventory:user_detail' transaction.personnel_on_return.id %}" class="link-secondary link-offset-2 link-offset-3-hover link-underline link-underline-opacity-0 link-underline-opacity-75-hover">
                         {{ transaction.personnel_on_return }}
@@ -117,7 +129,7 @@
                     {% endif %}
                   </tr>
                   <tr>
-                    <td width="4%" class="ps-3"><i class="bi bi-caret-down-fill" style="color: #fc0341;"></i></td>
+                    <td width="4%" class="ps-3"><i class="bi bi-caret-down-fill" style="color: #fc0341"></i></td>
                     <td width="33%" class="ps-3">
                       <a href="{% url 'tool_inventory:user_detail' transaction.personnel_on_collect.id %}" class="link-dark link-offset-2 link-offset-3-hover link-underline link-underline-opacity-0 link-underline-opacity-75-hover">
                         {{ transaction.personnel_on_collect }}
@@ -130,7 +142,7 @@
                     <td width="20%" class="ps-3">-</td>
                     {% endif %}
 
-                    <td width="20%" class="ps-3 text-center">{{ transaction.due_date|smart_date }} <span class="f text-primary"> - {{ transaction.due_date|time:"H:i" }}</span></td>
+                    <td width="20%" class="ps-3 text-center">{{ transaction.due_date|smart_date }}</td>
                   </tr>
                 </tbody>
               </table>

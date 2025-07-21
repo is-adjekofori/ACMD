@@ -76,16 +76,13 @@ class ToolTransaction(models.Model):
         ISSUE = "ISS", "Issue"
         RETURN = "RET", "Return"
 
-    tool_stock = models.ForeignKey('ToolStock', on_delete=models.CASCADE, related_name='transactions')
-    
+    tool_stock = models.ManyToManyField('ToolStock', related_name='transactions')
     collector = models.ForeignKey('ToolCollector', on_delete=models.CASCADE, related_name='transactions')
     transaction_date = models.DateTimeField(auto_now=True)
-    due_date = models.DateTimeField(blank=True, null=True)
+    due_date = models.DateField(blank=True, null=True)
     collected_at = models.DateTimeField(auto_now_add=True)
     personnel_on_collect = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=False, related_name="initiated_transactions")
-    
     transaction_type = models.CharField(max_length=3, choices=TransactionTypeChoices.choices)
-    
     return_date = models.DateTimeField(blank=True, null=True)
     condition_on_return =  models.CharField(max_length=1, choices=[("G", "Good"), ("B", "Bad")], default="G")
     personnel_on_return = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=False, related_name="finalized_transactions")
@@ -96,4 +93,4 @@ class ToolTransaction(models.Model):
     
     @classmethod
     def get_transactions(cls, *args, **kwargs):
-        return cls.objects.filter(*args, **kwargs)[:30]
+        return cls.objects.filter(*args, **kwargs).order_by('-transaction_date')[:30]

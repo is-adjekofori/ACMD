@@ -1,3 +1,6 @@
+import json
+from django.http import JsonResponse
+from django.views import View
 from django.contrib.auth import get_user_model
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.db.models import  Count, Q
@@ -5,7 +8,6 @@ from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
 from django.utils import timezone
 from django.views.generic import DetailView, UpdateView, DeleteView, ListView, CreateView, TemplateView
-
 from utils.choices import RoleChoices, SystemUser
 from utils.tools import construct_search_queryset
 from .forms import ToolForm, ToolCategoryForm, ToolCollectorForm, ToolStockForm
@@ -21,7 +23,7 @@ class ToolAdminDashboardView(LoginRequiredMixin, UserPassesTestMixin, TemplateVi
     template_name = 'tool_inventory/admin/tool_admin_dashboard.html'
     
     def test_func(self):
-        return self.request.user.role == RoleChoices.AF
+        return self.request.user.role in (RoleChoices.AF, RoleChoices.TOOL_ADMIN, RoleChoices.TOOL_PERSONNEL)
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -136,6 +138,7 @@ class ToolDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
 # ======================================= TOOL STOCK ========================================
 # *******************************************************************************************
 
+
 class ToolStockListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
     model = ToolStock
     template_name = 'tool_inventory/tool_stock/tool_stock_list.html'
@@ -200,10 +203,13 @@ class ToolStockDetailView(LoginRequiredMixin, UserPassesTestMixin, DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['transactions'] = ToolTransaction.get_transactions(tool_stock=self.object)
+        context['hide_tools'] = True
+        
         return context
 
     def test_func(self):
         return self.request.user.role == RoleChoices.AF
+
 
 # *******************************************************************************************
 # ====================================== TOOL CATEGORY ======================================
@@ -328,6 +334,15 @@ class ToolCollectorUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateVie
         return self.request.user.role == RoleChoices.AF
 
 
+class ToolCollectorDetailView(LoginRequiredMixin, UserPassesTestMixin, DetailView):
+    model = ToolCollector
+    template_name = 'tool_inventory/collector/tool_collector_detail.html'
+    context_object_name = 'collector'
+
+    def test_func(self):
+        return self.request.user.role == RoleChoices.AF
+
+
 class ToolCollectorDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
     model = ToolCollector
     template_name = 'tool_inventory/collector/tool_collector_confirm_delete.html'
@@ -439,8 +454,46 @@ class ToolAdminSuspendUserView(SuspendUserView):
 
 
 # *******************************************************************************************
-# ===================================== USER MANAGEMENT =====================================
+# ======================================= ISSUE TOOLS =======================================
 # *******************************************************************************************
+
+
+class IssueToolSelectToolsView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
+    template_name = 'tool_inventory/issue_tool/select_tools.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['collector'] = get_object_or_404(ToolCollector, pk=self.kwargs.get('collector_id'))
+        return context
+
+    def test_func(self):
+        return self.request.user.role in (RoleChoices.AF, RoleChoices.TOOL_ADMIN, RoleChoices.TOOL_PERSONNEL)
+
+
+class IssueToolSelectCollectorView(LoginRequiredMixin, UserPassesTestMixin, ListView):
+    model = ToolCollector
+    template_name = 'tool_inventory/issue_tool/select_collector.html'
+    context_object_name = 'collectors'
+    paginate_by = 50
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        search_query = self.request.GET.get('q')
+        if search_query:
+            queryset = queryset.filter(
+                Q(first_name__icontains=search_query) |
+                Q(last_name__icontains=search_query) |
+                Q(service_number__icontains=search_query)
+            )
+        return queryset
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['search_query'] = self.request.GET.get('q', '')
+        return context
+
+    def test_func(self):
+        return self.request.user.role in (RoleChoices.AF, RoleChoices.TOOL_ADMIN, RoleChoices.TOOL_PERSONNEL)
 
 
 class TransactionList(LoginRequiredMixin, UserPassesTestMixin, ListView):
@@ -501,6 +554,51 @@ class TransactionList(LoginRequiredMixin, UserPassesTestMixin, ListView):
     
     def test_func(self):
         return self.request.user.role in (RoleChoices.AF, RoleChoices.TOOL_ADMIN)
+    
+
+class CreateToolTransactionView(LoginRequiredMixin, View):
+    def post(self, request, *args, **kwargs):
+        collector = get_object_or_404(ToolCollector, pk=kwargs.get('collector_id'))
+        selected_tools_json = request.POST.get('selected_tools')
+        due_date = request.POST.get('due_date')
+        
+        print(selected_tools_json)
+
+        if selected_tools_json and due_date:
+            selected_tool_ids = json.loads(selected_tools_json)
+            tool_stocks = ToolStock.objects.filter(id__in=selected_tool_ids)
+            transaction = ToolTransaction.objects.create(
+                collector=collector,
+                due_date=due_date,
+                transaction_type=ToolTransaction.TransactionTypeChoices.ISSUE,
+                personnel_on_collect=request.user
+            )
+            transaction.tool_stock.add(*tool_stocks)
+            tool_stocks.update(status=ToolStock.ToolStockStatusChoices.COLLECTED)
+            return redirect('tool_inventory:tool_admin_dashboard')
+        return redirect(request.META.get('HTTP_REFERER'))
+
+
+class ToolStockAPISearchView(LoginRequiredMixin, View):
+    def get(self, request, *args, **kwargs):
+        search_query = request.GET.get('q', '')
+        if search_query:
+            tool_stocks = ToolStock.objects.filter(
+                serial_number__icontains=search_query,
+                status=ToolStock.ToolStockStatusChoices.IN_STOCK,
+                condition="G"
+            )[:10]  # Limit to 10 results for performance
+            data = [
+                {
+                    'id': stock.id,
+                    'serial_number': stock.serial_number,
+                    'tool_name': stock.tool.name,
+                    'tool_image': stock.tool.tool_image.url if stock.tool.tool_image else ''
+                }
+                for stock in tool_stocks
+            ]
+            return JsonResponse(data, safe=False)
+        return JsonResponse([], safe=False)
 
 
 

@@ -356,7 +356,8 @@
     {% include 'inventory/navigation.html' %} {% now "Y-m-d" as today %}
     <div class="row w-100 mx-0 main-container z-0">
       <!-- base.html -->
-      {% include 'sidebar.html' %}
+
+      {% if request.user.role in STAFF_ROLES or request.user.role in DH %} {% include 'inventory_sidebar.html' %} {%else%}{% include 'dock_chief_sidebar.html' %}{%endif%}
       <main role="main" class="col-sm-12 col-md-9 col-lg-9 m-0">
         {% if request.user.is_authenticated and not profile_complete %}
         <div class="alert alert-warning"><strong>Alert:</strong> You need to update your signature or profile. Go to your Dashboard.</div>

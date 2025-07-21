@@ -110,7 +110,7 @@ def theme(request):
             config['fg_color_theme'] = "success"
         elif request.user.role == RoleChoices.COMMANDER:
             config['fg_color_theme'] = "custom-yellow"
-        elif request.user.role in (RoleChoices.AF, RoleChoices.AV, RoleChoices.EG):
+        elif request.user.role in (RoleChoices.AF, RoleChoices.AV, RoleChoices.EG, RoleChoices.TOOL_PERSONNEL, RoleChoices.TOOL_ADMIN):
             config['fg_color_theme'] = "secondary"
         
     return config

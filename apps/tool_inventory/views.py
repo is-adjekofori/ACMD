@@ -3,6 +3,7 @@ from django.http import JsonResponse
 from django.views import View
 from django.contrib.auth import get_user_model
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.db import transaction
 from django.db.models import  Count, Q
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
@@ -10,8 +11,8 @@ from django.utils import timezone
 from django.views.generic import DetailView, UpdateView, DeleteView, ListView, CreateView, TemplateView
 from utils.choices import RoleChoices, SystemUser
 from utils.tools import construct_search_queryset
-from .forms import ToolForm, ToolCategoryForm, ToolCollectorForm, ToolStockForm
-from .models import Tool, ToolCategory, ToolCollector, ToolStock, ToolTransaction
+from .forms import ToolForm, ToolCategoryForm, ToolCollectorForm
+from .models import Tool, ToolCategory, ToolCollector, ToolStock, ToolLoan, ToolLoanItem
 from ..user.views import SupervisorActiveUsersView, SupervisorAddUser, VerifyEmailView, ActiveUsersUpdateView, \
     SupervisorUserDetailView, UserDeleteView, SuspendUserView
 
@@ -62,7 +63,9 @@ class ToolAdminDashboardView(LoginRequiredMixin, UserPassesTestMixin, TemplateVi
         ).count()
         context['collected_bad'] = context['collected_items'] - context['collected_good']
         
-        context['transactions'] = ToolTransaction.get_transactions()
+        context['loans'] = ToolLoanItem.get_loan_items()
+        
+        print( context['loans'])
         
         return context
     
@@ -162,7 +165,7 @@ class ToolStockListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
                 queryset = queryset.filter(status=ToolStock.ToolStockStatusChoices.IN_STOCK)
             elif _filter == 'overdue':
                 queryset = queryset.filter(status=ToolStock.ToolStockStatusChoices.COLLECTED,
-                                           transactions__due_date__lt=timezone.now()).distinct()
+                                           loan_items__due_date__lt=timezone.now()).distinct()
 
         if search_query:
             if search_by == 'serial_number':
@@ -202,7 +205,7 @@ class ToolStockDetailView(LoginRequiredMixin, UserPassesTestMixin, DetailView):
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['transactions'] = ToolTransaction.get_transactions(tool_stock=self.object)
+        context['loans'] = ToolLoanItem.get_loan_items(tool_stock=self.object)
         context['hide_tools'] = True
         
         return context
@@ -428,7 +431,7 @@ class ToolUserDetailView(SupervisorUserDetailView):
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['transactions'] = ToolTransaction.get_transactions(Q(personnel_on_return=self.object) | Q(personnel_on_collect=self.object))
+        context['loans'] = ToolLoanItem.get_loan_items(Q(personnel_on_return=self.object) | Q(personnel_on_collect=self.object))
         return context
     
     
@@ -497,22 +500,22 @@ class IssueToolSelectCollectorView(LoginRequiredMixin, UserPassesTestMixin, List
 
 
 class TransactionList(LoginRequiredMixin, UserPassesTestMixin, ListView):
-    model = ToolTransaction
+    model = ToolLoanItem
     template_name = 'tool_inventory/transaction/main_transactions_list.html'
     context_object_name = 'transactions'
     paginate_by = 50
     result_for = ''
     
     def get_queryset(self):
-        queryset = super().get_queryset()
+        queryset = super().get_queryset().order_by('-transaction_date')
         if "collector" in self.request.GET:
             _id = self.request.GET.get('collector')
             self.result_for = get_object_or_404(ToolCollector, pk=_id).__str__()
-            queryset = queryset.filter(collector_id=_id)
+            queryset = queryset.filter(loan__collector_id=_id)
         elif "personnel" in self.request.GET:
             personnel_id = self.request.GET.get('personnel')
             self.result_for = get_object_or_404(CustomUser, pk=personnel_id).__str__()
-            queryset = queryset.filter(Q(personnel_on_collect_id=personnel_id) | Q(personnel_on_return=personnel_id))
+            queryset = queryset.filter(Q(loan__personnel_on_collect_id=personnel_id) | Q(personnel_on_return_id=personnel_id))
         elif "stock" in self.request.GET:
             _id = self.request.GET.get('stock')
             self.result_for = get_object_or_404(ToolStock, pk=_id).__str__()
@@ -528,14 +531,14 @@ class TransactionList(LoginRequiredMixin, UserPassesTestMixin, ListView):
                 queryset = queryset.filter(tool_stock__serial_number__icontains=search_query)
             elif search_by == 'collector':
                 queryset = queryset.filter(
-                    Q(collector__last_name__icontains=search_query) |
-                    Q(collector__first_name__icontains=search_query) |
-                    Q(collector__service_number__icontains=search_query)
+                    Q(loan__collector__last_name__icontains=search_query) |
+                    Q(loan__collector__first_name__icontains=search_query) |
+                    Q(loan__collector__service_number__icontains=search_query)
                 )
             elif search_by == 'personnel':
                 queryset = queryset.filter(
-                    Q(personnel_on_collect__last_name__icontains=search_query) |
-                    Q(personnel_on_collect__first_name__icontains=search_query) |
+                    Q(loan__personnel_on_collect__last_name__icontains=search_query) |
+                    Q(loan__personnel_on_collect__first_name__icontains=search_query) |
                     Q(personnel_on_return__first_name__icontains=search_query) |
                     Q(personnel_on_return__last_name__icontains=search_query)
                 )
@@ -556,7 +559,8 @@ class TransactionList(LoginRequiredMixin, UserPassesTestMixin, ListView):
         return self.request.user.role in (RoleChoices.AF, RoleChoices.TOOL_ADMIN)
     
 
-class CreateToolTransactionView(LoginRequiredMixin, View):
+class CreateToolLoanView(LoginRequiredMixin, View):
+    @transaction.atomic
     def post(self, request, *args, **kwargs):
         collector = get_object_or_404(ToolCollector, pk=kwargs.get('collector_id'))
         selected_tools_json = request.POST.get('selected_tools')
@@ -567,13 +571,22 @@ class CreateToolTransactionView(LoginRequiredMixin, View):
         if selected_tools_json and due_date:
             selected_tool_ids = json.loads(selected_tools_json)
             tool_stocks = ToolStock.objects.filter(id__in=selected_tool_ids)
-            transaction = ToolTransaction.objects.create(
+            
+            loan = ToolLoan.objects.create(
                 collector=collector,
                 due_date=due_date,
-                transaction_type=ToolTransaction.TransactionTypeChoices.ISSUE,
                 personnel_on_collect=request.user
             )
-            transaction.tool_stock.add(*tool_stocks)
+            
+            ToolLoanItem.objects.bulk_create([
+                ToolLoanItem(
+                    tool_stock=stock,
+                    loan=loan,
+                    transaction_type=ToolLoanItem.TransactionTypeChoices.ISSUE,
+                )
+                for stock in tool_stocks
+            ])
+            
             tool_stocks.update(status=ToolStock.ToolStockStatusChoices.COLLECTED)
             return redirect('tool_inventory:tool_admin_dashboard')
         return redirect(request.META.get('HTTP_REFERER'))

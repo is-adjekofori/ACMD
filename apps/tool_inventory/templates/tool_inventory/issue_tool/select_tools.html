@@ -226,7 +226,7 @@
               <!-- Selected Tools Section -->
               <div class="col-lg-6 d-flex flex-column gap-4 p-4">
                 <div class="selected-container">
-                  <form method="post" action="{% url 'tool_inventory:create_tool_transaction' collector.id %}">
+                  <form method="post" action="{% url 'tool_inventory:create_tool_loan' collector.id %}">
                     <div class="">
                       <div class="d-flex align-items-center">
                         <div class="avatar-circle bg-secondary text-white me-2">{{ collector.first_name|first }}{{ collector.last_name|first }}</div>

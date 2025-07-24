@@ -441,7 +441,7 @@
     </div>
 
     <div class="mt-5" id="transaction">
-      {% include 'tool_inventory/transaction/transaction_list.html' %} {% if transactions|length > 10 %}
+      {% include 'tool_inventory/transaction/loan_list.html' %} {% if loans|length > 10 %}
       <div class="mb-5 text-end px-5">
         <a class="link-offset-2 link-offset-3-hover link-underline link-underline-opacity-0 link-underline-opacity-75-hover" href="{%url 'tool_inventory:transaction_list'%}"> Show more <i class="bi bi-arrow-right"></i></a>
       </div>

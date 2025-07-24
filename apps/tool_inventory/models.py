@@ -15,7 +15,6 @@ class ToolCategory(models.Model):
 class Tool(models.Model):
     name = models.CharField(max_length=200, unique=True, db_index=True)
     category = models.ForeignKey('ToolCategory', on_delete=models.PROTECT, related_name='tools')
-    # part_number = models.CharField(max_length=200, blank=False, null=False, unique=True, db_index=True)
     tool_image = models.ImageField(upload_to='tool_images/', blank=True, null=True)
     quantity = models.PositiveIntegerField(default=0)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=False)
@@ -34,8 +33,8 @@ class Tool(models.Model):
         now = timezone.now()
         return self.stocks.filter(
             status=ToolStock.ToolStockStatusChoices.COLLECTED,
-            transactions__transaction_type=ToolTransaction.TransactionTypeChoices.ISSUE,
-            transactions__due_date__lt=now
+            loan_items__transaction_type='ISS',
+            loan_items__loan__due_date__lt=now
         ).distinct().count()
 
     def get_allocable_stock_count(self):
@@ -71,26 +70,35 @@ class ToolCollector(models.Model):
         return f"{self.first_name} {self.last_name}"
 
 
-class ToolTransaction(models.Model):
-    class TransactionTypeChoices(models.TextChoices):
-        ISSUE = "ISS", "Issue"
-        RETURN = "RET", "Return"
-
-    tool_stock = models.ManyToManyField('ToolStock', related_name='transactions')
-    collector = models.ForeignKey('ToolCollector', on_delete=models.CASCADE, related_name='transactions')
-    transaction_date = models.DateTimeField(auto_now=True)
+class ToolLoan(models.Model):
+    collector = models.ForeignKey('ToolCollector', on_delete=models.CASCADE, related_name='loans')
     due_date = models.DateField(blank=True, null=True)
     collected_at = models.DateTimeField(auto_now_add=True)
-    personnel_on_collect = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=False, related_name="initiated_transactions")
-    transaction_type = models.CharField(max_length=3, choices=TransactionTypeChoices.choices)
-    return_date = models.DateTimeField(blank=True, null=True)
-    condition_on_return =  models.CharField(max_length=1, choices=[("G", "Good"), ("B", "Bad")], default="G")
-    personnel_on_return = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=False, related_name="finalized_transactions")
+    personnel_on_collect = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=False, related_name="initiated_loans")
     signature = models.ImageField(upload_to='tool_signatures/', blank=True, null=True)
 
     def __str__(self):
-        return f"{self.transaction_type} of {self.tool_stock} by {self.collector}"
+        return f"Loan to {self.collector} on {self.collected_at.strftime('%Y-%m-%d')}"
+
+    
+class ToolLoanItem(models.Model):
+    class TransactionTypeChoices(models.TextChoices):
+        ISSUE = "ISS", "Issue"
+        RETURN = "RET", "Return"
+        
+    tool_stock = models.ForeignKey(ToolStock, on_delete=models.CASCADE, related_name='loan_items')
+    loan =  models.ForeignKey(ToolLoan, on_delete=models.CASCADE, related_name='loan_items')
+    transaction_date = models.DateTimeField(auto_now=True)
+    personnel_on_return = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=False, related_name="finalized_loans")
+    transaction_type = models.CharField(max_length=3, choices=TransactionTypeChoices.choices)
+    return_date = models.DateTimeField(blank=True, null=True)
+    condition_on_return =  models.CharField(max_length=1, choices=[("G", "Good"), ("B", "Bad")], default="G")
+    
+    def __getattr__(self, item):
+        return getattr(self.loan, item)
     
     @classmethod
-    def get_transactions(cls, *args, **kwargs):
-        return cls.objects.filter(*args, **kwargs).order_by('-transaction_date')[:30]
+    def get_loan_items(cls, *args, **kwargs):
+        return cls.objects.select_related('loan', 'tool_stock').filter(*args, **kwargs).order_by('-transaction_date')[:30]
+    
+   

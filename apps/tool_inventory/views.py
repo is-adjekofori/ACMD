@@ -501,8 +501,8 @@ class IssueToolSelectCollectorView(LoginRequiredMixin, UserPassesTestMixin, List
 
 class TransactionList(LoginRequiredMixin, UserPassesTestMixin, ListView):
     model = ToolLoanItem
-    template_name = 'tool_inventory/transaction/main_transactions_list.html'
-    context_object_name = 'transactions'
+    template_name = 'tool_inventory/transaction/main_loans_list.html'
+    context_object_name = 'loans'
     paginate_by = 50
     result_for = ''
     
@@ -592,13 +592,51 @@ class CreateToolLoanView(LoginRequiredMixin, View):
         return redirect(request.META.get('HTTP_REFERER'))
 
 
+class ReturnToolView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
+    template_name = 'tool_inventory/return_tool.html'
+
+    def test_func(self):
+        return self.request.user.role in (RoleChoices.AF, RoleChoices.TOOL_ADMIN, RoleChoices.TOOL_PERSONNEL)
+
+    @transaction.atomic
+    def post(self, request, *args, **kwargs):
+        selected_tools_json = request.POST.get('selected_tools')
+
+        if selected_tools_json:
+            selected_tool_ids = json.loads(selected_tools_json)
+            tool_stocks = ToolStock.objects.filter(id__in=selected_tool_ids, status=ToolStock.ToolStockStatusChoices.COLLECTED)
+            now = timezone.now()
+            
+            transactions = []
+            for stock in tool_stocks:
+                loan_transaction = stock.loan_items.filter(transaction_type=ToolLoanItem.TransactionTypeChoices.ISSUE).latest('transaction_date')
+                loan_transaction.transaction_type = ToolLoanItem.TransactionTypeChoices.RETURN
+                loan_transaction.personnel_on_return = request.user
+                loan_transaction.transaction_date = loan_transaction.return_date = now
+                stock.condition = loan_transaction.condition_on_return = request.POST.get(f'condition-{stock.pk}')
+                stock.status = ToolStock.ToolStockStatusChoices.IN_STOCK
+
+                transactions.append(loan_transaction)
+                
+            ToolLoanItem.objects.bulk_update(
+                transactions,
+                ['transaction_type', 'personnel_on_return', 'return_date', 'condition_on_return', 'transaction_date'],
+                batch_size=100
+            )
+            ToolStock.objects.bulk_update(tool_stocks, ['condition', 'status'], batch_size=100)
+            
+            return redirect('tool_inventory:tool_admin_dashboard')
+        return redirect(request.META.get('HTTP_REFERER'))
+
+
 class ToolStockAPISearchView(LoginRequiredMixin, View):
     def get(self, request, *args, **kwargs):
         search_query = request.GET.get('q', '')
+        status = request.GET.get('status', ToolStock.ToolStockStatusChoices.IN_STOCK)
         if search_query:
             tool_stocks = ToolStock.objects.filter(
                 serial_number__icontains=search_query,
-                status=ToolStock.ToolStockStatusChoices.IN_STOCK,
+                status=status,
                 condition="G"
             )[:10]  # Limit to 10 results for performance
             data = [

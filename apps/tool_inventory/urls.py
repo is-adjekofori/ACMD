@@ -38,5 +38,6 @@ urlpatterns = [
     path('issue-tool/<int:collector_id>/select-tools/', views.IssueToolSelectToolsView.as_view(), name='issue_tool_select_tools'),
     path('api/tool-stock/search/', views.ToolStockAPISearchView.as_view(), name='tool_stock_api_search'),
     path('create-tool-loan/<int:collector_id>/', views.CreateToolLoanView.as_view(), name='create_tool_loan'),
+    path('return-tool/', views.ReturnToolView.as_view(), name='return_tool'),
     
     ]

@@ -393,9 +393,9 @@ class SuspendUserView(AdminMixin, View):
         user = get_object_or_404(self.get_queryset(), pk=self.kwargs.get('pk'))
         user.is_active = not user.is_active
         user.save(update_fields=['is_active'])
-        messages.info(self.request, f"User {user} has been successfully {'suspended' if not user.is_active else "unsuspended"}.")
+        messages.info(self.request, f"User {user} has been successfully {'suspended' if not user.is_active else 'unsuspended'}.")
 
         return self.finish_suspend(user)
         
-
+ 
 

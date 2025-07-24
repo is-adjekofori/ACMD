@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tool Collection Form</title>
+    <style>
+      @media print {
+        body {
+          margin: 0;
+        }
+        .no-print {
+          opacity: 0;
+        }
+      }
+
+      body {
+        font-family: Arial, sans-serif;
+        padding: 20px;
+        background-color: white;
+        margin: 0;
+      }
+
+      .form-title {
+        text-align: center;
+        font-size: 18px;
+        font-weight: bold;
+        margin-bottom: 20px;
+        text-transform: uppercase;
+      }
+      .nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+      }
+
+      .download-buttons {
+        text-align: center;
+        margin-bottom: 20px;
+        padding: 10px;
+        background-color: #f0f0f0;
+        border-radius: 5px;
+      }
+
+      .btn {
+        background-color: #007bff;
+        color: white;
+        padding: 10px 20px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 14px;
+        margin: 0 10px;
+        text-decoration: none;
+        display: inline-block;
+      }
+
+      .btn:hover {
+        background-color: #0056b3;
+      }
+
+      .form-table {
+        width: 100%;
+        border-collapse: collapse;
+        border: 2px solid #000;
+        margin: 0 auto;
+        page-break-inside: avoid;
+      }
+
+      .form-table td,
+      .form-table th {
+        border: 1px solid #000;
+        padding: 8px;
+        vertical-align: top;
+        text-align: center;
+        text-transform: capitalize;
+      }
+
+      .header-cell {
+        background-color: #f8f8f8;
+        font-weight: bold;
+        font-size: 11px;
+        padding: 8px 4px;
+        min-width: 80px;
+        height: 40px;
+      }
+
+      .input-cell {
+        height: 60px;
+        background-color: white;
+        width: 80px;
+        text-align: left;
+      }
+
+      .serial-header {
+        background-color: #e8e8e8;
+        font-weight: bold;
+        font-size: 11px;
+        padding: 8px 4px;
+        width: 50px;
+      }
+
+      .row-letter {
+        background-color: #f0f0f0;
+        font-weight: bold;
+        font-size: 10px;
+        height: 25px;
+      }
+
+      .data-row {
+        height: 60px;
+      }
+
+      .serial-cell {
+        background-color: #f5f5f5;
+        font-weight: bold;
+        text-align: center;
+      }
+
+      /* Print optimizations */
+      @page {
+        size: A4 landscape;
+        margin: 0.5in;
+      }
+
+      @media print {
+        .form-table {
+          font-size: 10px;
+        }
+        .header-cell {
+          font-size: 9px;
+          padding: 4px 2px;
+        }
+        .input-cell {
+          height: 50px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="nav">
+      <a href="{{ previous_url }}" class="btn no-print">Back</a>
+      <h2 class="form-title" style="margin-bottom: 0">Tool Loan Report</h2>
+      <button class="btn no-print" onclick="window.print()">🖨️ Print Form</button>
+    </div>
+
+    {% if start_date and end_date %}
+    <p style="text-align: center">Showing transactions from <strong>{{ start_date }}</strong> to <strong>{{ end_date }}</strong></p>
+    {% endif %}
+
+    <table class="form-table">
+      <thead>
+        <tr>
+          <th class="serial-header">SERIAL</th>
+          <th class="header-cell">DESCRIPTION OF TOOL</th>
+          <th class="header-cell">COLLECTED BY</th>
+          <th class="header-cell">WING</th>
+          <th class="header-cell">PHONE NUMBER</th>
+          <th class="header-cell">DATE IN</th>
+          <th class="header-cell">DATE OUT</th>
+          <th class="header-cell">SIGN IN</th>
+          <th class="header-cell">SIGN OUT</th>
+          <th class="header-cell">REMARK</th>
+        </tr>
+        <tr>
+          <th class="row-letter"></th>
+          <th class="row-letter">(a)</th>
+          <th class="row-letter">(b)</th>
+          <th class="row-letter">(c)</th>
+          <th class="row-letter">(d)</th>
+          <th class="row-letter">(e)</th>
+          <th class="row-letter">(f)</th>
+          <th class="row-letter">(g)</th>
+          <th class="row-letter">(h)</th>
+          <th class="row-letter">(i)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for loan in loans %}
+        <tr class="data-row">
+          <td class="serial-cell">{{ loan.loan.collector.service_number }}</td>
+          <td class="input-cell" style="text-align: left">{{ loan.tool_stock }}</td>
+          <td class="input-cell" style="text-align: left">{{ loan.loan.collector }}</td>
+          <td class="input-cell">{{ loan.loan.collector.wing }}</td>
+          <td class="input-cell">{{ loan.loan.collector.phone_number }}</td>
+          <td class="input-cell">{{ loan.return_date|date:"d/m/Y - H:i" }}</td>
+          <td class="input-cell">{{ loan.collected_at|date:"d/m/Y - H:i"|default:"-" }}</td>
+          <td class="input-cell" style="text-align: left">{{ loan.loan.personnel_on_collect|default:loan.loan.personnel_on_collect }}</td>
+          <td class="input-cell" style="text-align: left">{{ loan.personnel_on_return|default:"-" }}</td>
+          <td class="input-cell" style="text-align: left">{% if loan.transaction_type == 'RET' %} Returned - Condition: {{ loan.get_condition_on_return_display }} {% else %} Issued {% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="10" style="text-align: center; padding: 40px">
+            <p>No loan transactions found for the selected period.</p>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </body>
+</html>

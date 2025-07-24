@@ -9,11 +9,14 @@
     </div>
   </div>
 
-  <nav aria-label="" class="mb-4 px-3">
-    <a href="" class="">
-      <a class="link-offset-2 link-offset-3-hover link-underline link-underline-opacity-0 link-underline-opacity-75-hover" href="{{previous_url}}"> <i class="bi bi-arrow-left"></i> Back</a>
-    </a>
-  </nav>
+
+
+          <nav aria-label="breadcrumb" class="mb-4 px-3">
+      <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'tool_inventory:tool_admin_dashboard' %}" class="text-decoration-none">Dashboard</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Transactions</li>
+      </ol>
+    </nav>
 </div>
 <!-- Alert Messages -->
 {% if messages %}

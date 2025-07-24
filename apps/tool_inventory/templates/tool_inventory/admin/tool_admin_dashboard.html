@@ -382,7 +382,7 @@
             </a>
           </div>
           <div class="col-md-6">
-            <a href="#transaction" class="text-decoration-none">
+            <a href="{% url 'tool_inventory:transaction_list' %}" class="text-decoration-none">
               <div class="custom-card active-card px-4 py-3 d-flex flex-column gap-2 {% if transactions %} pulse-card {% endif %}" style="transition: all 0.3s ease">
                 <div class="text-dark">
                   <!-- ClockCounterClockwise Icon SVG -->

@@ -499,6 +499,11 @@ class IssueToolSelectCollectorView(LoginRequiredMixin, UserPassesTestMixin, List
         return self.request.user.role in (RoleChoices.AF, RoleChoices.TOOL_ADMIN, RoleChoices.TOOL_PERSONNEL)
 
 
+# *******************************************************************************************
+# ==================================== LOAN TRANSACTION =====================================
+# *******************************************************************************************
+
+
 class TransactionList(LoginRequiredMixin, UserPassesTestMixin, ListView):
     model = ToolLoanItem
     template_name = 'tool_inventory/transaction/main_loans_list.html'
@@ -627,6 +632,34 @@ class ReturnToolView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
             
             return redirect('tool_inventory:tool_admin_dashboard')
         return redirect(request.META.get('HTTP_REFERER'))
+    
+
+class LoanTransactionReportView(LoginRequiredMixin, UserPassesTestMixin, ListView):
+    template_name = 'tool_inventory/report/report.html'
+    model = ToolLoanItem
+    context_object_name = "loans"
+    paginate_by = 50
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        start_date = self.request.GET.get('start_date')
+        end_date = self.request.GET.get('end_date')
+
+        if start_date and end_date:
+            queryset = queryset.filter(transaction_date__date__range=[start_date, end_date])
+
+        return queryset
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['start_date'] = self.request.GET.get('start_date')
+        context['end_date'] = self.request.GET.get('end_date')
+        context['previous_url'] = self.request.META.get('HTTP_REFERER', reverse_lazy('tool_inventory:transaction_list'))
+        return context
+
+    def test_func(self):
+        return self.request.user.role in (RoleChoices.AF, RoleChoices.TOOL_ADMIN, RoleChoices.TOOL_PERSONNEL)
+
 
 
 class ToolStockAPISearchView(LoginRequiredMixin, View):

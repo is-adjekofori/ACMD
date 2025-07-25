@@ -13,6 +13,7 @@ from utils.choices import RoleChoices, SystemUser
 from utils.tools import construct_search_queryset
 from .forms import ToolForm, ToolCategoryForm, ToolCollectorForm
 from .models import Tool, ToolCategory, ToolCollector, ToolStock, ToolLoan, ToolLoanItem
+from .permission import ToolPersonnelPermission, ToolAdminPermission
 from ..user.views import SupervisorActiveUsersView, SupervisorAddUser, VerifyEmailView, ActiveUsersUpdateView, \
     SupervisorUserDetailView, UserDeleteView, SuspendUserView
 
@@ -74,7 +75,7 @@ class ToolAdminDashboardView(LoginRequiredMixin, UserPassesTestMixin, TemplateVi
 # =========================================== TOOL ==========================================
 # *******************************************************************************************
 
-class ToolListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
+class ToolListView(ToolPersonnelPermission, ListView):
     model = Tool
     template_name = 'tool_inventory/tool/tool_list.html'
     context_object_name = 'tools'
@@ -99,11 +100,8 @@ class ToolListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
         context['search_lst'] = ['Name', 'Category'] # Fields available for searching
         return context
 
-    def test_func(self):
-        return self.request.user.role == RoleChoices.AF
 
-
-class ToolCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
+class ToolCreateView(ToolAdminPermission, CreateView):
     model = Tool
     form_class = ToolForm
     template_name = 'tool_inventory/tool/tool_form.html'
@@ -113,36 +111,28 @@ class ToolCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
         form.instance.user = self.request.user
         return super().form_valid(form)
 
-    def test_func(self):
-        return self.request.user.role == RoleChoices.AF
 
-
-class ToolUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
+class ToolUpdateView(ToolAdminPermission, UpdateView):
     model = Tool
     form_class = ToolForm
     template_name = 'tool_inventory/tool/tool_form.html'
     context_object_name = 'tool'
     success_url = reverse_lazy('tool_inventory:tool_list')
 
-    def test_func(self):
-        return self.request.user.role == RoleChoices.AF
-
-
-class ToolDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
+  
+class ToolDeleteView(ToolAdminPermission, DeleteView):
     model = Tool
     template_name = 'tool_inventory/tool/tool_confirm_delete.html'
     success_url = reverse_lazy('tool_inventory:tool_list')
     context_object_name = 'tool'
 
-    def test_func(self):
-        return self.request.user.role == RoleChoices.AF
-
+    
 # *******************************************************************************************
 # ======================================= TOOL STOCK ========================================
 # *******************************************************************************************
 
 
-class ToolStockListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
+class ToolStockListView(ToolPersonnelPermission, ListView):
     model = ToolStock
     template_name = 'tool_inventory/tool_stock/tool_stock_list.html'
     context_object_name = 'tool_stocks'
@@ -194,11 +184,8 @@ class ToolStockListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
         
         return context
 
-    def test_func(self):
-        return self.request.user.role == RoleChoices.AF
 
-
-class ToolStockDetailView(LoginRequiredMixin, UserPassesTestMixin, DetailView):
+class ToolStockDetailView(ToolPersonnelPermission, DetailView):
     model = ToolStock
     template_name = 'tool_inventory/tool_stock/tool_stock_details.html'
     context_object_name = 'tool_stock'
@@ -210,15 +197,12 @@ class ToolStockDetailView(LoginRequiredMixin, UserPassesTestMixin, DetailView):
         
         return context
 
-    def test_func(self):
-        return self.request.user.role == RoleChoices.AF
-
 
 # *******************************************************************************************
 # ====================================== TOOL CATEGORY ======================================
 # *******************************************************************************************
 
-class ToolCategoryListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
+class ToolCategoryListView(ToolPersonnelPermission, ListView):
     model = ToolCategory
     template_name = 'tool_inventory/category/category_list.html'
     context_object_name = 'categories'
@@ -237,32 +221,23 @@ class ToolCategoryListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
         context['search_by'] = self.request.GET.get('search-by', '')
         return context
 
-    def test_func(self):
-        return self.request.user.role == RoleChoices.AF
 
-
-class ToolCategoryCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
+class ToolCategoryCreateView(ToolAdminPermission, CreateView):
     model = ToolCategory
     form_class = ToolCategoryForm
     template_name = 'tool_inventory/category/tool_category_form.html'
     success_url = reverse_lazy('tool_inventory:category_list')
+    
 
-    def test_func(self):
-        return self.request.user.role == RoleChoices.AF
-
-
-class ToolCategoryUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
+class ToolCategoryUpdateView(ToolAdminPermission, UpdateView):
     model = ToolCategory
     form_class = ToolCategoryForm
     template_name = 'tool_inventory/category/tool_category_form.html'
     context_object_name = 'category'
     success_url = reverse_lazy('tool_inventory:category_list')
 
-    def test_func(self):
-        return self.request.user.role == RoleChoices.AF
 
-
-class ToolCategoryDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
+class ToolCategoryDeleteView(ToolAdminPermission, DeleteView):
     model = ToolCategory
     template_name = 'tool_inventory/category/tool_category_confirm_delete.html'
     success_url = reverse_lazy('tool_inventory:category_list')
@@ -277,7 +252,7 @@ class ToolCategoryDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView
 # *******************************************************************************************
 
 
-class ToolCollectorListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
+class ToolCollectorListView(ToolPersonnelPermission, ListView):
     model = ToolCollector
     template_name = 'tool_inventory/collector/collector_list.html'
     context_object_name = 'collectors'
@@ -312,56 +287,41 @@ class ToolCollectorListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
         context['search_lst'] = ['first_name', 'last_name', 'service_number', 'email']
         return context
 
-    def test_func(self):
-        return self.request.user.role == RoleChoices.AF
 
-
-class ToolCollectorCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
+class ToolCollectorCreateView(ToolAdminPermission, CreateView):
     model = ToolCollector
     form_class = ToolCollectorForm
     template_name = 'tool_inventory/collector/tool_collector_form.html'
     success_url = reverse_lazy('tool_inventory:collector_list')
 
-    def test_func(self):
-        return self.request.user.role == RoleChoices.AF
 
-
-class ToolCollectorUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
+class ToolCollectorUpdateView(ToolAdminPermission, UpdateView):
     model = ToolCollector
     form_class = ToolCollectorForm
     template_name = 'tool_inventory/collector/tool_collector_form.html'
     context_object_name = 'collector'
     success_url = reverse_lazy('tool_inventory:collector_list')
 
-    def test_func(self):
-        return self.request.user.role == RoleChoices.AF
 
-
-class ToolCollectorDetailView(LoginRequiredMixin, UserPassesTestMixin, DetailView):
+class ToolCollectorDetailView(ToolPersonnelPermission, DetailView):
     model = ToolCollector
     template_name = 'tool_inventory/collector/tool_collector_detail.html'
     context_object_name = 'collector'
 
-    def test_func(self):
-        return self.request.user.role == RoleChoices.AF
 
-
-class ToolCollectorDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
+class ToolCollectorDeleteView(ToolAdminPermission, DeleteView):
     model = ToolCollector
     template_name = 'tool_inventory/collector/tool_collector_confirm_delete.html'
     success_url = reverse_lazy('tool_inventory:collector_list')
     context_object_name = 'collector'
 
-    def test_func(self):
-        return self.request.user.role == RoleChoices.AF
-
-
+    
 # *******************************************************************************************
 # ===================================== USER MANAGEMENT =====================================
 # *******************************************************************************************
 
 
-class ToolUserListView(SupervisorActiveUsersView):
+class ToolUserListView(ToolPersonnelPermission, SupervisorActiveUsersView):
     add_new_url_name = 'tool_inventory:add_users'
     detail_url_name = 'tool_inventory:user_detail'
     update_url_name = 'tool_inventory:user_update'
@@ -374,26 +334,20 @@ class ToolUserListView(SupervisorActiveUsersView):
             self.request.GET.get('q', None),
             self.request.GET.get('search-by', None)
         )
-    
-    def test_func(self):
-        return self.request.user.role == RoleChoices.AF
-    
-    
-class ToolAdminAddUserView(SupervisorAddUser):
+
+
+class ToolAdminAddUserView(ToolAdminPermission, SupervisorAddUser):
     success_url = reverse_lazy('tool_inventory:verify_email')
     
     def form_valid(self, form):
         return super().form_valid(form, tool_user=True)
     
-    def test_func(self):
-        return self.request.user.role in (RoleChoices.AF, RoleChoices.TOOL_ADMIN)
 
-
-class ToolAdminVerifyEmailView(VerifyEmailView):
+class ToolAdminVerifyEmailView(ToolAdminPermission, VerifyEmailView):
     success_url = 'tool_inventory:active_user_update'
     
 
-class ToolAdminUpdateView(ActiveUsersUpdateView):
+class ToolAdminUpdateView(ToolAdminPermission, ActiveUsersUpdateView):
     success_url = reverse_lazy('tool_inventory:user_list')
     
     def get_queryset(self):
@@ -412,12 +366,9 @@ class ToolAdminUpdateView(ActiveUsersUpdateView):
 
     def finish_update(self, changes=None):
         pass
+
     
-    def test_func(self):
-        return self.request.user.role in (RoleChoices.AF, RoleChoices.TOOL_ADMIN)
-    
-    
-class ToolUserDetailView(SupervisorUserDetailView):
+class ToolUserDetailView(ToolPersonnelPermission, SupervisorUserDetailView):
     template_name = "tool_inventory/user_details.html"
     edit_user_url_name = "tool_inventory:user_update"
     delete_user_url_name = "tool_inventory:delete_user"
@@ -426,31 +377,20 @@ class ToolUserDetailView(SupervisorUserDetailView):
     def get_queryset(self):
         return self.model.objects.filter(sys_user=SystemUser.ToolsInventory)
     
-    def test_func(self):
-        return self.request.user.role in (RoleChoices.AF, RoleChoices.TOOL_ADMIN)
-    
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['loans'] = ToolLoanItem.get_loan_items(Q(personnel_on_return=self.object) | Q(personnel_on_collect=self.object))
         return context
     
     
-class ToolAdminDeleteView(UserDeleteView):
-    def test_func(self):
-        return self.request.user.role in (RoleChoices.AF, RoleChoices.TOOL_ADMIN)
-    
+class ToolAdminDeleteView(ToolAdminPermission, UserDeleteView):
     def get_queryset(self):
         return self.model.objects.filter(sys_user=SystemUser.ToolsInventory)
 
 
-class ToolAdminSuspendUserView(SuspendUserView):
+class ToolAdminSuspendUserView(ToolAdminPermission, SuspendUserView):
     def finish_suspend(self, user):
         return redirect('tool_inventory:user_detail', pk=user.pk)
-
-
-    def test_func(self):
-            return self.request.user.role in (RoleChoices.AF, RoleChoices.TOOL_ADMIN)
-    
 
     def get_queryset(self):
         return self.model.objects.filter(sys_user=SystemUser.ToolsInventory)
@@ -461,7 +401,7 @@ class ToolAdminSuspendUserView(SuspendUserView):
 # *******************************************************************************************
 
 
-class IssueToolSelectToolsView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
+class IssueToolSelectToolsView(ToolPersonnelPermission, TemplateView):
     template_name = 'tool_inventory/issue_tool/select_tools.html'
 
     def get_context_data(self, **kwargs):
@@ -469,11 +409,8 @@ class IssueToolSelectToolsView(LoginRequiredMixin, UserPassesTestMixin, Template
         context['collector'] = get_object_or_404(ToolCollector, pk=self.kwargs.get('collector_id'))
         return context
 
-    def test_func(self):
-        return self.request.user.role in (RoleChoices.AF, RoleChoices.TOOL_ADMIN, RoleChoices.TOOL_PERSONNEL)
 
-
-class IssueToolSelectCollectorView(LoginRequiredMixin, UserPassesTestMixin, ListView):
+class IssueToolSelectCollectorView(ToolPersonnelPermission, ListView):
     model = ToolCollector
     template_name = 'tool_inventory/issue_tool/select_collector.html'
     context_object_name = 'collectors'
@@ -495,16 +432,13 @@ class IssueToolSelectCollectorView(LoginRequiredMixin, UserPassesTestMixin, List
         context['search_query'] = self.request.GET.get('q', '')
         return context
 
-    def test_func(self):
-        return self.request.user.role in (RoleChoices.AF, RoleChoices.TOOL_ADMIN, RoleChoices.TOOL_PERSONNEL)
-
 
 # *******************************************************************************************
 # ==================================== LOAN TRANSACTION =====================================
 # *******************************************************************************************
 
 
-class TransactionList(LoginRequiredMixin, UserPassesTestMixin, ListView):
+class TransactionList(ToolPersonnelPermission, ListView):
     model = ToolLoanItem
     template_name = 'tool_inventory/transaction/main_loans_list.html'
     context_object_name = 'loans'
@@ -560,11 +494,8 @@ class TransactionList(LoginRequiredMixin, UserPassesTestMixin, ListView):
     
         return context
     
-    def test_func(self):
-        return self.request.user.role in (RoleChoices.AF, RoleChoices.TOOL_ADMIN)
-    
 
-class CreateToolLoanView(LoginRequiredMixin, View):
+class CreateToolLoanView(ToolPersonnelPermission, View):
     @transaction.atomic
     def post(self, request, *args, **kwargs):
         collector = get_object_or_404(ToolCollector, pk=kwargs.get('collector_id'))
@@ -597,11 +528,8 @@ class CreateToolLoanView(LoginRequiredMixin, View):
         return redirect(request.META.get('HTTP_REFERER'))
 
 
-class ReturnToolView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
+class ReturnToolView(ToolPersonnelPermission, TemplateView):
     template_name = 'tool_inventory/return_tool.html'
-
-    def test_func(self):
-        return self.request.user.role in (RoleChoices.AF, RoleChoices.TOOL_ADMIN, RoleChoices.TOOL_PERSONNEL)
 
     @transaction.atomic
     def post(self, request, *args, **kwargs):
@@ -634,7 +562,7 @@ class ReturnToolView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
         return redirect(request.META.get('HTTP_REFERER'))
     
 
-class LoanTransactionReportView(LoginRequiredMixin, UserPassesTestMixin, ListView):
+class LoanTransactionReportView(ToolPersonnelPermission, ListView):
     template_name = 'tool_inventory/report/report.html'
     model = ToolLoanItem
     context_object_name = "loans"
@@ -657,12 +585,8 @@ class LoanTransactionReportView(LoginRequiredMixin, UserPassesTestMixin, ListVie
         context['previous_url'] = self.request.META.get('HTTP_REFERER', reverse_lazy('tool_inventory:transaction_list'))
         return context
 
-    def test_func(self):
-        return self.request.user.role in (RoleChoices.AF, RoleChoices.TOOL_ADMIN, RoleChoices.TOOL_PERSONNEL)
 
-
-
-class ToolStockAPISearchView(LoginRequiredMixin, View):
+class ToolStockAPISearchView(ToolPersonnelPermission, View):
     def get(self, request, *args, **kwargs):
         search_query = request.GET.get('q', '')
         status = request.GET.get('status', ToolStock.ToolStockStatusChoices.IN_STOCK)

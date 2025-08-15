@@ -12,3 +12,4 @@ class ToolPersonnelPermission(LoginRequiredMixin, UserPassesTestMixin):
 	
 	def test_func(self):
 		return self.request.user.role in (RoleChoices.AF, RoleChoices.TOOL_ADMIN, RoleChoices.TOOL_PERSONNEL)
+

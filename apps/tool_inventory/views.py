@@ -23,9 +23,14 @@ CustomUser = get_user_model()
 
 class ToolAdminDashboardView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
     template_name = 'tool_inventory/admin/tool_admin_dashboard.html'
-    
+
     def test_func(self):
         return self.request.user.role in (RoleChoices.AF, RoleChoices.TOOL_ADMIN, RoleChoices.TOOL_PERSONNEL)
+
+    def get_template_names(self):
+        if self.request.user.role == RoleChoices.TOOL_PERSONNEL:
+            return ['tool_inventory/personnel/tool_personnel_dashboard.html']
+        return [self.template_name]
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -321,7 +326,7 @@ class ToolCollectorDeleteView(ToolAdminPermission, DeleteView):
 # *******************************************************************************************
 
 
-class ToolUserListView(ToolPersonnelPermission, SupervisorActiveUsersView):
+class ToolUserListView(ToolAdminPermission, SupervisorActiveUsersView):
     add_new_url_name = 'tool_inventory:add_users'
     detail_url_name = 'tool_inventory:user_detail'
     update_url_name = 'tool_inventory:user_update'
@@ -379,7 +384,7 @@ class ToolUserDetailView(ToolPersonnelPermission, SupervisorUserDetailView):
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['loans'] = ToolLoanItem.get_loan_items(Q(personnel_on_return=self.object) | Q(personnel_on_collect=self.object))
+        context['loans'] = ToolLoanItem.get_loan_items(Q(personnel_on_return=self.object) | Q(loan__personnel_on_collect=self.object))
         return context
     
     

@@ -1,0 +1,656 @@
+{% extends 'base.html' %} {% block title %}Tool Inventory Personnel Dashboard{% endblock %} {% block content %}
+<style>
+  .active-card {
+    cursor: pointer;
+  }
+
+  .active-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+    background-color: #f8f9fa;
+  }
+
+  .active-card:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1) !important;
+  }
+
+  /* Ensure text color stays consistent */
+  a:hover .text-dark {
+    color: #212529 !important;
+  }
+
+  a:hover .text-muted {
+    color: #6c757d !important;
+  }
+
+  .pulse-card {
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0% {
+      transform: scale(1);
+      box-shadow: 0 0 0 0 rgba(0, 123, 255, 0.4);
+    }
+    50% {
+      transform: scale(1.02);
+      box-shadow: 0 0 0 4px rgba(0, 123, 255, 0.1);
+    }
+    100% {
+      transform: scale(1);
+      box-shadow: 0 0 0 0 rgba(0, 123, 255, 0);
+    }
+  }
+
+  .chart-card {
+    background: linear-gradient(135deg, #f8fafc 0%, #fafcff 100%);
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    border: 1px solid rgba(226, 232, 240, 0.8);
+    color: #334155;
+  }
+
+  .chart-container {
+    background: #ffffff;
+    border-radius: 15px;
+    padding: 20px;
+    margin: 10px 0;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    border: 1px solid #e2e8f0;
+  }
+
+  .filter-tabs {
+    background: #f1f5f9;
+    border-radius: 25px;
+    padding: 5px;
+    margin-bottom: 20px;
+    border: 1px solid #e2e8f0;
+  }
+
+  .filter-tab {
+    background: transparent;
+    border: none;
+    color: #64748b;
+    padding: 8px 16px;
+    border-radius: 20px;
+    margin: 0 2px;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    font-weight: 500;
+  }
+
+  .filter-tab.active {
+    background: #ffffff;
+    color: #334155;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    border: 1px solid #e2e8f0;
+  }
+
+  .filter-tab:hover {
+    background: #ffffff;
+    color: #334155;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  }
+
+  .card-header {
+    background: none;
+    border: none;
+    color: #1e293b;
+    font-size: 1.4rem;
+    font-weight: 600;
+    text-align: center;
+    margin-bottom: 1rem;
+  }
+
+  .stats-row {
+    display: flex;
+    justify-content: space-around;
+    margin-bottom: 20px;
+  }
+
+  .stat-item {
+    text-align: center;
+    color: #475569;
+    background: rgba(255, 255, 255, 0.7);
+    padding: 15px;
+    border-radius: 12px;
+    border: 1px solid rgba(226, 232, 240, 0.6);
+    backdrop-filter: blur(10px);
+    min-width: 80px;
+  }
+
+  .stat-number {
+    font-size: 1.8rem;
+    font-weight: bold;
+    display: block;
+    color: #1e293b;
+  }
+
+  .stat-label {
+    font-size: 0.9rem;
+    opacity: 0.8;
+    color: #64748b;
+  }
+
+  .user-avatar {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid #ffffff;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  }
+
+  .user-avatar-placeholder {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 1.5rem;
+    font-weight: bold;
+    border: 3px solid #ffffff;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  }
+
+  .user-name {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #1e293b;
+    margin-bottom: 2px;
+  }
+
+  .user-role {
+    font-size: 0.85rem;
+    color: #64748b;
+    background: #f1f5f9;
+    padding: 2px 8px;
+    border-radius: 12px;
+    display: inline-block;
+    margin-bottom: 4px;
+  }
+
+  .user-service {
+    font-size: 0.8rem;
+    color: #475569;
+    font-weight: 500;
+  }
+
+  .user-activity {
+    font-size: 0.75rem;
+    color: #64748b;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .status-indicator {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #10b981;
+    display: inline-block;
+    margin-right: 4px;
+  }
+
+  .status-indicator.offline {
+    background: #ef4444;
+  }
+
+  .status-indicator.away {
+    background: #f59e0b;
+  }
+
+  .user-info-section {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .activity-section {
+    text-align: right;
+    min-width: fit-content;
+  }
+</style>
+<div class="page-container">
+  <div class="container-fluid py-3">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
+      <!-- Page title with subtle underline -->
+      <div class="mb-3 mb-md-0">
+        <h1 class="fw-bold mb-1">Tools Inventory</h1>
+        <div class="bg-dark" style="height: 3px; width: 60px"></div>
+      </div>
+      <div class="d-flex gap-2">
+        <a href="{% url 'tool_inventory:issue_tool_select_collector' %}" class="btn btn-primary btn-lg"><i class="bi bi-box-arrow-up-right me-2"></i>Issue Tool</a>
+        <a href="{% url 'tool_inventory:return_tool' %}" class="btn btn-outline-primary btn-lg"><i class="bi bi-box-arrow-down-left me-2"></i>Return Tool</a>
+      </div>
+    </div>
+
+    <!-- Optional breadcrumb navigation -->
+    <nav aria-label="breadcrumb" class="mb-4">
+      <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'index' %}" class="text-decoration-none">Dashboard</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Tools Inventory</li>
+      </ol>
+    </nav>
+
+    <div class="row mb-4 pt-5">
+      <div class="col-md-6">
+        <div class="row">
+          <div class="col-md-12">
+            <!-- Interactive Dashboard Chart -->
+            <div class="chart-card p-4" style="height: 625px">
+              <span class="card-header">Tool Stock Analytics Dashboard</span>
+
+              <!-- Stats Summary -->
+              <div class="stats-row">
+                <div class="stat-item">
+                  <span class="stat-number">{{ total_tools }}</span>
+                  <span class="stat-label">Total Tools</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-number">{{ in_stock_items }}</span>
+                  <span class="stat-label">In Stock</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-number">{{ collected_items }}</span>
+                  <span class="stat-label">Collected</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-number">{{ good_condition }}</span>
+                  <span class="stat-label">Good Condition</span>
+                </div>
+              </div>
+
+              <!-- Filter Tabs -->
+              <div class="filter-tabs text-center">
+                <button class="filter-tab active" onclick="switchChart('status')">Stock Status</button>
+                <button class="filter-tab" onclick="switchChart('condition')">Condition</button>
+                <button class="filter-tab" onclick="switchChart('category')">Categories</button>
+                <button class="filter-tab" onclick="switchChart('combined')">Combined View</button>
+              </div>
+
+              <!-- Chart Container -->
+              <div class="chart-container">
+                <canvas id="stockChart" style="max-height: 400px"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-6">
+        <div class="custom-card">
+          <div class="card-body p-4 row">
+            <div class="col-4 border-end">
+              <div class="d-flex align-items-center">
+                <div class="p-2 rounded-circle bg-light me-3 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px">
+                  <i class="bi bi-tools"></i>
+                </div>
+                <div>
+                  <small class="text-muted">Total Tools</small>
+                  <p class="fw-bold mb-0 text-capitalize">{{ total_tools }}</p>
+                </div>
+              </div>
+              <div class="text-end px-1">
+                <a href="{% url 'tool_inventory:tool_list' %}" class="link-offset-2 link-offset-3-hover link-underline link-underline-opacity-0 link-underline-opacity-75-hover">View <i class="bi bi-arrow-right"></i></a>
+              </div>
+            </div>
+            <div class="col-4 border-end">
+              <div class="d-flex align-items-center">
+                <div class="p-2 rounded-circle bg-light me-3 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px">
+                  <i class="bi bi-tag"></i>
+                </div>
+                <div>
+                  <small class="text-muted">Total Categories</small>
+                  <p class="fw-bold mb-0 text-capitalize">{{ total_categories }}</p>
+                </div>
+              </div>
+              <div class="text-end px-1">
+                <a href="{% url 'tool_inventory:category_list' %}" class="link-offset-2 link-offset-3-hover link-underline link-underline-opacity-0 link-underline-opacity-75-hover">View <i class="bi bi-arrow-right"></i></a>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="d-flex align-items-center">
+                <div class="p-2 rounded-circle bg-light me-3 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px">
+                  <i class="bi bi-person"></i>
+                </div>
+                <div>
+                  <small class="text-muted">Total Collectors</small>
+                  <p class="fw-bold mb-0 text-capitalize">{{ total_collectors }}</p>
+                </div>
+              </div>
+              <div class="text-end px-1">
+                <a href="{% url 'tool_inventory:collector_list' %}" class="link-offset-2 link-offset-3-hover link-underline link-underline-opacity-0 link-underline-opacity-75-hover">View <i class="bi bi-arrow-right"></i></a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row mt-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3 class="fw-bold mb-0">Management/Activities</h3>
+          </div>
+
+        </div>
+<div class="row justify-content-center">
+            <div class="col-12">
+                <!-- Enhanced Profile Card -->
+                <div class="chart-card active-card p-4 mb-4">
+                    <!-- Header Section -->
+                    <div class="d-flex align-items-center justify-content-between mb-4">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-person-circle text-primary me-3" style="font-size: 1.5rem;"></i>
+                            <h3 class="card-header mb-0 text-start" style="font-size: 1.5rem;">My Profile</h3>
+                        </div>
+                        <a href="{% url 'tool_inventory:user_detail' request.user.pk %}" class="btn btn-primary d-flex align-items-center gap-2 shadow-sm">
+                            <i class="bi bi-pencil-square"></i>
+                            <span class="d-none d-sm-inline">View/Edit Profile</span>
+                        </a>
+                    </div>
+
+                    <!-- Profile Content -->
+                    <div class="chart-container">
+                        <div class="row g-4 align-items-center">
+                            <!-- Avatar Section -->
+                            <div class="col-md-3 text-center">
+                                <div class="position-relative d-inline-block">
+                                    <!-- Using placeholder for demo -->
+                                    <div class="user-avatar-placeholder" style="width: 100px; height: 100px; font-size: 2.5rem;">
+                                        {{ request.user.first_name.0 }}{{ request.user.last_name.0|upper }}
+                                    </div>
+                                    <span class="status-indicator position-absolute bottom-0 end-0" style="width: 16px; height: 16px; border: 3px solid white;"></span>
+                                </div>
+                            </div>
+
+                            <!-- User Info Section -->
+                            <div class="col-md-5">
+                                <div class="user-info-section">
+                                    <h4 class="user-name mb-2" style="font-size: 1.3rem;">{{ request.user.get_full_name|default:request.user }}</h4>
+                                    <div class="mb-3">
+                                        <span class="user-role badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25">{{ request.user.get_role_display|default:"User" }}</span>
+                                    </div>
+
+                                    <div class="d-flex flex-column gap-2">
+                                        <div class="d-flex align-items-center">
+                                            <i class="bi bi-card-text text-muted me-2"></i>
+                                            <span class="user-service"><strong>Service No:</strong> {{ request.user.service_no|default:"N/A" }}</span>
+                                        </div>
+                                        <div class="d-flex align-items-center">
+                                            <i class="bi bi-envelope text-muted me-2"></i>
+                                            <span class="user-service"><strong>Email:</strong> {{ request.user.email|default:"N/A" }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Status Section -->
+                            <div class="activity-section col-md-4 ">
+                  <div class="user-activity ">
+                    {% if request.user.is_active %}
+                    <span class="status-indicator"></span>
+                    <span>Active</span>
+                    {% else %}
+                    <span class="status-indicator offline"></span>
+                    <span>Inactive</span>
+                    {% endif %}
+                  </div>
+                  <div class="user-activity mt-1">
+                    <i class="fas fa-clock"></i>
+                    <span>{{ request.user.last_login|timesince }} ago</span>
+                  </div>
+                </div>
+
+                            </div>
+                        </div>
+
+
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+      </div>
+    </div>
+
+    <div class="mt-5" id="transaction">
+      {% include 'tool_inventory/transaction/loan_list.html' %} {% if loans|length > 10 %}
+      <div class="mb-5 text-end px-5">
+        <a class="link-offset-2 link-offset-3-hover link-underline link-underline-opacity-0 link-underline-opacity-75-hover" href="{%url 'tool_inventory:transaction_list'%}"> Show more <i class="bi bi-arrow-right"></i></a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    // Data from Django template
+    const stockData = {
+        status: {
+            labels: ['In Stock', 'Collected'],
+            data: [{{ in_stock_items }}, {{ collected_items }}],
+            colors: ['#10b981', '#ef4444']
+        },
+        condition: {
+            labels: ['Good', 'Bad'],
+            data: [{{ good_condition }}, {{ bad_condition }}],
+            colors: ['#22c55e', '#f59e0b']
+        },
+        category: {
+            labels: {{ category_labels|safe }},
+            data: {{ category_data|safe }},
+            colors: ['#3b82f6', '#8b5cf6', '#06b6d4', '#f97316', '#ec4899', '#84cc16', '#f43f5e']
+        },
+        combined: {
+            labels: ['In Stock - Good', 'In Stock - Bad', 'Collected - Good', 'Collected - Bad'],
+            data: [{{ in_stock_good }}, {{ in_stock_bad }}, {{ collected_good }}, {{ collected_bad }}],
+            colors: ['#059669', '#d97706', '#dc2626', '#7c2d12']
+        }
+    };
+
+    let currentChart = null;
+    let currentView = 'status';
+
+    const chartConfig = {
+        status: {
+            type: 'doughnut',
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '60%',
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            usePointStyle: true,
+                            pointStyle: 'circle',
+                            padding: 20,
+                            font: { size: 14, weight: '500' },
+                            color: '#374151',
+                            boxWidth: 12,
+                            boxHeight: 12
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                        titleColor: '#fff',
+                        bodyColor: '#fff',
+                        borderColor: '#374151',
+                        borderWidth: 1,
+                        cornerRadius: 8,
+                        callbacks: {
+                            label: function(context) {
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const percentage = ((context.parsed * 100) / total).toFixed(1);
+                                return `${context.label}: ${context.parsed} (${percentage}%)`;
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        condition: {
+            type: 'doughnut',
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '60%',
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            usePointStyle: true,
+                            pointStyle: 'circle',
+                            padding: 20,
+                            font: { size: 14, weight: '500' },
+                            color: '#374151',
+                            boxWidth: 12,
+                            boxHeight: 12
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                        titleColor: '#fff',
+                        bodyColor: '#fff',
+                        borderColor: '#374151',
+                        borderWidth: 1,
+                        cornerRadius: 8,
+                        callbacks: {
+                            label: function(context) {
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const percentage = ((context.parsed * 100) / total).toFixed(1);
+                                return `${context.label}: ${context.parsed} (${percentage}%)`;
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        category: {
+            type: 'polarArea',
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'right',
+                        labels: {
+                            usePointStyle: true,
+                            pointStyle: 'circle',
+                            padding: 15,
+                            font: { size: 12, weight: '500' },
+                            color: '#374151',
+                            boxWidth: 10,
+                            boxHeight: 10
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                        titleColor: '#fff',
+                        bodyColor: '#fff',
+                        borderColor: '#374151',
+                        borderWidth: 1,
+                        cornerRadius: 8,
+                        callbacks: {
+                            label: function(context) {
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const percentage = ((context.parsed * 100) / total).toFixed(1);
+                                return `${context.label}: ${context.parsed} (${percentage}%)`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    r: {
+                        beginAtZero: true,
+                        grid: { color: 'rgba(0, 0, 0, 0.1)' },
+                        pointLabels: { color: '#374151', font: { size: 11 } },
+                        ticks: { color: '#6b7280', font: { size: 10 } }
+                    }
+                }
+            }
+        },
+        combined: {
+            type: 'bar',
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                        titleColor: '#fff',
+                        bodyColor: '#fff',
+                        borderColor: '#374151',
+                        borderWidth: 1,
+                        cornerRadius: 8,
+                        callbacks: {
+                            label: function(context) {
+                                return `${context.label}: ${context.parsed.y} tools`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: 'rgba(0, 0, 0, 0.1)' },
+                        ticks: { color: '#6b7280' }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: '#6b7280', maxRotation: 45 }
+                    }
+                }
+            }
+        }
+    };
+
+    function createChart(view) {
+        const ctx = document.getElementById('stockChart').getContext('2d');
+        const data = stockData[view];
+        const config = chartConfig[view];
+
+        if (currentChart) {
+            currentChart.destroy();
+        }
+
+        currentChart = new Chart(ctx, {
+            type: config.type,
+            data: {
+                labels: data.labels,
+                datasets: [{
+                    data: data.data,
+                    backgroundColor: data.colors.map(color => color + '80'),
+                    borderColor: data.colors,
+                    borderWidth: 2,
+                    hoverBorderWidth: 3,
+                    hoverBorderColor: '#fff'
+                }]
+            },
+            options: config.options
+        });
+    }
+
+    function switchChart(view) {
+        currentView = view;
+
+        document.querySelectorAll('.filter-tab').forEach(tab => {
+            tab.classList.remove('active');
+        });
+        event.target.classList.add('active');
+
+        createChart(view);
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        createChart('status');
+    });
+  </script>
+
+  <!-- Mini Nav Tabs for Supervisor and Commander -->
+</div>
+{% endblock %}

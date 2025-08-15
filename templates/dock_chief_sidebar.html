@@ -13,6 +13,14 @@
           <span>Dashboard</span>
         </a>
       </li>
+      <li class="nav-item {% if 'admin-dashboard/' in request.path %}active{% endif %}">
+        <a class="side-nav-link d-flex align-items-center {% if 'tools/transactions/' in request.path %}text-white bg-{{fg_color_theme}}{% else %}text-body{% endif %} rounded-2 py-2 px-3" href="{% url 'tool_inventory:transaction_list' %}">
+          <i class="bi bi-stopwatch me-3"></i>
+          <span >Recent Transaction</span>
+        </a>
+      </li>
+
+
 
       <!-- Admin section -->
     </ul>
